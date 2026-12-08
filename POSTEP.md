@@ -6,14 +6,15 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-08 — Inicjalizacja projektu i dokumentacji**
-- Wdrożono strukturę dokumentacji współpracy z AI (`AGENTS.md`, `CEL_PROJEKTU.md`, `main.md`, `POSTEP.md`, `DECYZJE.md`, `SLOWNIK.md`, `chaty/`).
-- Utworzono pierwsze archiwum rozmowy: `chaty/2026-12-08_01_inicjalizacja_dokumentacji.txt`.
-- Zacommitowano i wypchnięto dokumentację na `origin/main`.
+**2026-12-08 — Zatwierdzenie koncepcji gry i wyboru technologii**
+- Zatwierdzono główną koncepcję gry (`D-002`), stos technologiczny PWA + React + TypeScript + Tailwind + Phaser/Matter.js + GitHub Pages (`D-003`) oraz model zapisu postaci (`D-004`).
+- Wypełniono `CEL_PROJEKTU.md`, zaktualizowano `DECYZJE.md` oraz architekturę w `main.md`.
+- Zarchiwizowano rozmowę w `chaty/2026-12-08_02_koncepcja_i_wytyczne.txt`.
 
 ## ➡️ Następne kroki (w kolejności)
-1. ⚪ Wypełnić `CEL_PROJEKTU.md` (co dokładnie budujemy, dla jakiej grupy wiekowej, kryteria v1.0).
-2. ⚪ Ustalić architekturę i pierwsze wymagania w `main.md` oraz `DECYZJE.md`.
+1. ⚪ Zbudować szkielet aplikacji (Vite + React + TS + Tailwind + PWA + Phaser) i podstawową nawigację (wybór/tworzenie profilu awatara → wybór misji).
+2. ⚪ Wdrożyć Etap 1 pierwszej misji (5 pytań opisowych o części auta → wybór auta → pytania o paliwo → 2–3 min jazdy w Phaser/Matter.js) wraz z bazą słówek (*Tiger & Friends*) i lektorem.
+3. ⚪ Skonfigurować automatyczny deploy na GitHub Pages (GitHub Actions).
 
 ---
 
@@ -40,7 +41,8 @@
 
 | Pomysł | Krótki opis | Gdzie omawiany | Stan |
 | :--- | :--- | :--- | :--- |
-| *(brak)* | | | |
+| **Multiplayer wielourządzeniowy (Etap 2)** | Gra na 2–4 osobne telefony jednocześnie przez kod pokoju / QR z użyciem **Colyseus** + przenoszenie profilu między urządzeniami. | `chaty/2026-12-08_02_koncepcja_i_wytyczne.txt` | 💡 pomysł |
+| **Kolejne mini-gry (Etap 2–4)** | Szczegółowa mechanika Angielskiej Pajęczyny, budowania mostu nad rzeką oraz finałowej bitwy na śnieżki (trajektoria + wiatr). | `chaty/2026-12-08_02_koncepcja_i_wytyczne.txt` | 💡 pomysł |
 
 ---
 

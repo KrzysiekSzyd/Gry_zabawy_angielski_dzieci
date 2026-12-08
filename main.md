@@ -12,8 +12,12 @@ Legenda statusów: `✅ działa` · `🟡 w trakcie / do weryfikacji` · `🔴 b
 
 | Warstwa | Technologia | Status |
 | :--- | :--- | :--- |
-| Interfejs | *(np. HTML/JS, React, Flutter…)* | ⚪ |
-| Backend / Dane | *(np. lokalnie, Firebase, SQL…)* | ⚪ |
+| Interfejs i awatar | React + TypeScript + Vite + Tailwind CSS (PWA) | ⚪ |
+| Fizyka mini-gier | Phaser + Matter.js | ⚪ |
+| Dźwięk i lektor | Web Speech API (TTS) + Howler.js / Web Audio (SFX) | ⚪ |
+| Zapis i Dane | `localStorage` (profile, ekwipunek, powtórki) + JSON (baza słówek) | ⚪ |
+| Hosting | GitHub Pages (GitHub Actions) | ⚪ |
+| Multiplayer (etap 2) | Colyseus (Node.js / WebSockets) | 💡 |
 
 ### 1.1. Struktura folderów kodu
 *(Do uzupełnienia przy starcie kodu.)*
