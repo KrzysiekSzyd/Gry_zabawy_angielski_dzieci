@@ -1,0 +1,48 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-08 12:43
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/749a34f4-6eb6-42a8-884d-31fc4aed7728
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-08 12:43]
+--------------------------------------------------------------------------------
+możesz zastosować to w tym projekcie?
+
+Attached files available in the workspace:
+- file:///home/antigravity/upload/1fb2a829-6166-4fec-bcd6-7aff827f737a/AGENTS.md
+- file:///home/antigravity/upload/1fb2a829-6166-4fec-bcd6-7aff827f737a/CEL_PROJEKTU.md
+- file:///home/antigravity/upload/1fb2a829-6166-4fec-bcd6-7aff827f737a/DECYZJE.md
+- file:///home/antigravity/upload/1fb2a829-6166-4fec-bcd6-7aff827f737a/POSTEP.md
+- file:///home/antigravity/upload/1fb2a829-6166-4fec-bcd6-7aff827f737a/main.md
+- file:///home/antigravity/upload/1fb2a829-6166-4fec-bcd6-7aff827f737a/SLOWNIK.md
+- file:///home/antigravity/upload/1fb2a829-6166-4fec-bcd6-7aff827f737a/chaty.zip
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-08 12:43]
+--------------------------------------------------------------------------------
+Wdrożono strukturę dokumentacji i współpracy z AI w repozytorium `Gry_zabawy_angielski_dzieci`:
+- Utworzono `AGENTS.md`, `CEL_PROJEKTU.md`, `DECYZJE.md`, `POSTEP.md`, `main.md`, `SLOWNIK.md` z uzupełnioną nazwą projektu (`Gry_zabawy_angielski_dzieci`) oraz datą (`2026-12-08`).
+- Rozpakowano `chaty/_SZABLON_CHATU.txt` i dostosowano go do projektu.
+- Utworzono pierwszą archiwizację rozmowy: `chaty/2026-12-08_01_inicjalizacja_dokumentacji.txt`.
+- Zaproponowano uzupełnienie `CEL_PROJEKTU.md` oraz ewentualny commit i push zmian na GitHub.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-08 12:50]
+--------------------------------------------------------------------------------
+ok, a jak trzeba to zaimplementować żeby od teraz obowiązywało to w kazdym chacie na tym projekcie? 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-08 12:50]
+--------------------------------------------------------------------------------
+Wyjaśniono, że plik `AGENTS.md` w katalogu głównym repozytorium jest już automatycznie wczytywany przez Antigravity na początku każdej rozmowy jako reguła projektu. Aby jednak obowiązywał w każdym nowym chacie, musi zostać zacommitowany i wypchnięty (`git push`) do gałęzi głównej na GitHubie (ponieważ nowe sesje klonują repozytorium z GitHuba). Zaproponowano wykonanie commita i pusha teraz.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-08 12:51]
+--------------------------------------------------------------------------------
+Zrobić teraz commit i push na origin/main - rozumiem że po tym inne czaty będa wiedziały co i jak jest wymagane? jeżeli tak to zrób to
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-08 12:51]
+--------------------------------------------------------------------------------
+Potwierdzono — po wypchnięciu na `origin/main` każda nowa rozmowa w tym projekcie automatycznie wczyta `AGENTS.md` oraz będzie miała dostęp do całej dokumentacji. Wykonano `git add`, `git commit` oraz `git push origin main`.
