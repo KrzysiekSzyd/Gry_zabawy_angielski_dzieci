@@ -6,15 +6,16 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-08 — Zatwierdzenie koncepcji gry i wyboru technologii**
-- Zatwierdzono główną koncepcję gry (`D-002`), stos technologiczny PWA + React + TypeScript + Tailwind + Phaser/Matter.js + GitHub Pages (`D-003`) oraz model zapisu postaci (`D-004`).
-- Wypełniono `CEL_PROJEKTU.md`, zaktualizowano `DECYZJE.md` oraz architekturę w `main.md`.
-- Zarchiwizowano rozmowę w `chaty/2026-12-08_02_koncepcja_i_wytyczne.txt`.
+**2026-12-08 — Szkielet PWA, kreator awatara i Etap 1 Misji 1 (Phaser + Matter.js)**
+- Zainicjalizowano projekt Vite + React + TypeScript + Tailwind CSS v4 + `vite-plugin-pwa` oraz workflow `.github/workflows/deploy.yml` pod GitHub Pages.
+- Zbudowano trwały zapis profili w `localStorage` (`src/utils/storage.ts`), warstwowy kreator awatara (`AvatarView.tsx`, `AvatarCreatorModal.tsx`), audio TTS + SFX (`src/utils/audio.ts`) oraz bazę słówek *Tiger & Friends* z powtórkami (`src/data/vocabulary.ts`).
+- Zaimplementowano Etap 1 Misji 1 (`Mission1Stage1.tsx` + `CarDriveGame.tsx` w Phaser 3 + Matter.js) i zweryfikowano kompilację `npm run build` (TypeScript + Vite + PWA).
+- Zaktualizowano `main.md` i dopisano sesję do `chaty/2026-12-08_02_koncepcja_i_wytyczne.txt`.
 
 ## ➡️ Następne kroki (w kolejności)
-1. ⚪ Zbudować szkielet aplikacji (Vite + React + TS + Tailwind + PWA + Phaser) i podstawową nawigację (wybór/tworzenie profilu awatara → wybór misji).
-2. ⚪ Wdrożyć Etap 1 pierwszej misji (5 pytań opisowych o części auta → wybór auta → pytania o paliwo → 2–3 min jazdy w Phaser/Matter.js) wraz z bazą słówek (*Tiger & Friends*) i lektorem.
-3. ⚪ Skonfigurować automatyczny deploy na GitHub Pages (GitHub Actions).
+1. 🟡 Wypchnąć kod na `origin/main` i włączyć GitHub Pages (Settings → Pages → Source: GitHub Actions), a następnie przetestować grę na telefonie i komputerze.
+2. ⚪ Dodać Etap 2 Misji 1: **Angielska Pajęczyna** (ratowanie przyjaciela z sieci).
+3. ⚪ Dodać Etap 3 (budowanie mostu) i Etap 4 (rzucanie śnieżkami z trajektorią).
 
 ---
 
@@ -26,10 +27,12 @@
 ---
 
 ## ✅ Działa poprawnie
-*(brak)*
+- Kompilacja TypeScript + Vite + PWA (`npm run build` kończy się kodem 0 i generuje `dist/sw.js`).
 
 ## 🟡 W trakcie / do weryfikacji
-*(brak)*
+- Ekran wyboru drużyny i kreator awatara (`ProfileSelectScreen.tsx`, `AvatarCreatorModal.tsx`) — do przetestowania w przeglądarce / na telefonie.
+- Etap 1 Misji 1 z jazdą autem w Phaser + Matter.js (`Mission1Stage1.tsx`, `CarDriveGame.tsx`) — do przetestowania w przeglądarce / na telefonie.
+- Automatyczny deploy na GitHub Pages (`.github/workflows/deploy.yml`).
 
 ## 🔴 Braki i znane problemy
 *(brak)*

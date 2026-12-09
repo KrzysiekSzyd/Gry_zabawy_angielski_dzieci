@@ -1,0 +1,37 @@
+{
+  "name": "gry_zabawy_angielski_dzieci",
+  "version": "1.0.0",
+  "description": "programy i zabawy dla dzieci do zbudowania umiejętności w języku angielskim",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KrzysiekSzyd/Gry_zabawy_angielski_dzieci.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/KrzysiekSzyd/Gry_zabawy_angielski_dzieci/issues"
+  },
+  "homepage": "https://github.com/KrzysiekSzyd/Gry_zabawy_angielski_dzieci#readme",
+  "dependencies": {
+    "lucide-react": "^1.89.0",
+    "phaser": "^4.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

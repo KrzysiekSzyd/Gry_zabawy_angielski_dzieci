@@ -1,0 +1,425 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Volume2, Turtle, Fuel, Car, Gift, Sparkles, ArrowRight } from 'lucide-react';
+import { CarOption, PhysicsLevel, PlayerProfile, QuizQuestion } from '../types/game';
+import { CAR_OPTIONS, generateCarPartQuestions, generateFuelQuestions } from '../data/vocabulary';
+import { AvatarItemDef, getRewardableItems } from '../data/avatarItems';
+import { AvatarView } from './AvatarView';
+import { CarDriveGame } from './CarDriveGame';
+import { playSfx, speakEnglish } from '../utils/audio';
+
+interface Mission1Stage1Props {
+  team: PlayerProfile[];
+  physicsLevel: PhysicsLevel;
+  onUpdateProfile: (updated: PlayerProfile) => void;
+  onExitToMenu: () => void;
+}
+
+type TurnPhase = 'car_parts' | 'choose_car' | 'fuel_quiz' | 'drive' | 'turn_summary' | 'chest_reward';
+
+interface TurnReward {
+  playerId: string;
+  playerName: string;
+  starsEarned: number;
+  unlockedItem?: AvatarItemDef;
+}
+
+export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
+  team,
+  physicsLevel,
+  onUpdateProfile,
+  onExitToMenu,
+}) => {
+  const [turnIndex, setTurnIndex] = useState(0);
+  const [phase, setPhase] = useState<TurnPhase>('car_parts');
+
+  const currentPlayer = team[turnIndex];
+
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
+    generateCarPartQuestions(currentPlayer.englishLevel, 5)
+  );
+  const [qIndex, setQIndex] = useState(0);
+  const [hadMistakeOnCurrent, setHadMistakeOnCurrent] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
+
+  const [selectedCar, setSelectedCar] = useState<CarOption>(CAR_OPTIONS[0]);
+  const [fuelPercent, setFuelPercent] = useState(50);
+  const [lastStars, setLastStars] = useState(0);
+  const [teamRewards, setTeamRewards] = useState<TurnReward[]>([]);
+
+  // Automatyczne czytanie pytania po angielsku przy zmianie pytania
+  useEffect(() => {
+    if ((phase === 'car_parts' || phase === 'fuel_quiz') && questions[qIndex]) {
+      const q = questions[qIndex];
+      const timer = window.setTimeout(() => {
+        speakEnglish(q.audioText, 0.92);
+      }, 250);
+      return () => window.clearTimeout(timer);
+    }
+  }, [phase, qIndex, questions]);
+
+  const startTurnForPlayer = (nextIdx: number) => {
+    const nextPlayer = team[nextIdx];
+    setTurnIndex(nextIdx);
+    setQuestions(generateCarPartQuestions(nextPlayer.englishLevel, 5));
+    setQIndex(0);
+    setHadMistakeOnCurrent(false);
+    setFeedback(null);
+    setFuelPercent(50);
+    setPhase('car_parts');
+  };
+
+  const handleAnswer = (optionIdx: number) => {
+    const currentQ = questions[qIndex];
+    if (!currentQ) return;
+
+    if (optionIdx === currentQ.correctIndex) {
+      playSfx('correct');
+
+      // Aktualizacja listy powtórek gracza
+      let updatedReview = [...currentPlayer.reviewWords];
+      if (!hadMistakeOnCurrent) {
+        // Poprawna odpowiedź bez błędu usuwa słówko z powtórek
+        updatedReview = updatedReview.filter((id) => id !== currentQ.wordId);
+      } else if (!updatedReview.includes(currentQ.wordId)) {
+        updatedReview.push(currentQ.wordId);
+      }
+      if (updatedReview.length !== currentPlayer.reviewWords.length) {
+        onUpdateProfile({ ...currentPlayer, reviewWords: updatedReview });
+      }
+
+      if (phase === 'fuel_quiz' && !hadMistakeOnCurrent) {
+        setFuelPercent((prev) => Math.min(100, prev + 15));
+        playSfx('fuel');
+      }
+
+      setFeedback({ type: 'ok', text: `Brawo! „${currentQ.promptEn}” — świetnie!` });
+
+      window.setTimeout(() => {
+        setFeedback(null);
+        setHadMistakeOnCurrent(false);
+        if (qIndex + 1 < questions.length) {
+          setQIndex((prev) => prev + 1);
+        } else if (phase === 'car_parts') {
+          setPhase('choose_car');
+        } else if (phase === 'fuel_quiz') {
+          setPhase('drive');
+        }
+      }, 650);
+    } else {
+      playSfx('wrong');
+      setHadMistakeOnCurrent(true);
+      if (!currentPlayer.reviewWords.includes(currentQ.wordId)) {
+        onUpdateProfile({
+          ...currentPlayer,
+          reviewWords: [...currentPlayer.reviewWords, currentQ.wordId],
+        });
+      }
+      setFeedback({
+        type: 'hint',
+        text: `Podpowiedź: ${currentQ.hintPl} Spróbuj jeszcze raz!`,
+      });
+      speakEnglish(currentQ.audioText, 0.72);
+    }
+  };
+
+  const handleFinishDrive = (starsEarned: number) => {
+    setLastStars(starsEarned);
+
+    // Przyznaj gwiazdki i losowy nowy przedmiot do awatara (na koniec tury lub misji)
+    const rewardable = getRewardableItems(currentPlayer.unlockedItems);
+    const unlockedItem =
+      rewardable.length > 0
+        ? rewardable[Math.floor(Math.random() * rewardable.length)]
+        : undefined;
+
+    const updatedProfile: PlayerProfile = {
+      ...currentPlayer,
+      stars: currentPlayer.stars + starsEarned,
+      missionsCompleted: currentPlayer.missionsCompleted + 1,
+      unlockedItems: unlockedItem
+        ? [...currentPlayer.unlockedItems, unlockedItem.id]
+        : currentPlayer.unlockedItems,
+    };
+    onUpdateProfile(updatedProfile);
+
+    setTeamRewards((prev) => [
+      ...prev,
+      {
+        playerId: currentPlayer.id,
+        playerName: currentPlayer.name,
+        starsEarned,
+        unlockedItem,
+      },
+    ]);
+
+    if (turnIndex + 1 < team.length) {
+      setPhase('turn_summary');
+    } else {
+      setPhase('chest_reward');
+    }
+  };
+
+  const renderQuizCard = (badgeText: string, icon: React.ReactNode) => {
+    const q = questions[qIndex];
+    if (!q) return null;
+
+    return (
+      <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-md border border-emerald-100 max-w-2xl mx-auto space-y-5">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-extrabold">
+            {icon}
+            {badgeText} ({qIndex + 1}/{questions.length})
+          </span>
+          {phase === 'fuel_quiz' && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 text-xs sm:text-sm font-black">
+              <Fuel className="w-4 h-4" />
+              Bak: {fuelPercent}%
+            </span>
+          )}
+        </div>
+
+        {/* Pasek postępu */}
+        <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-emerald-500 transition-all duration-300"
+            style={{ width: `${((qIndex + 1) / questions.length) * 100}%` }}
+          />
+        </div>
+
+        {/* Pytanie i lektor */}
+        <div className="bg-sky-50 rounded-2xl p-4 sm:p-5 border border-sky-100 space-y-3 text-center">
+          <p className="text-slate-700 font-bold text-base sm:text-lg">{q.promptPl}</p>
+
+          {!q.hideText && phase === 'fuel_quiz' && (
+            <p className="text-2xl sm:text-3xl font-black text-sky-800 tracking-wide">
+              „{q.promptEn}”
+            </p>
+          )}
+
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => speakEnglish(q.audioText, 0.92)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow"
+            >
+              <Volume2 className="w-4 h-4" />
+              Posłuchaj
+            </button>
+            <button
+              type="button"
+              onClick={() => speakEnglish(q.audioText, 0.65)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
+            >
+              <Turtle className="w-4 h-4" />
+              Wolniej
+            </button>
+          </div>
+        </div>
+
+        {/* Opcje odpowiedzi */}
+        <div className="grid grid-cols-2 gap-3">
+          {q.options.map((opt, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => handleAnswer(idx)}
+              className="flex flex-col items-center justify-center gap-2 p-4 sm:p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/50 active:scale-95 transition shadow-xs"
+            >
+              <span className="text-4xl sm:text-5xl">{opt.emoji}</span>
+              <span className="font-extrabold text-slate-800 text-base sm:text-lg">
+                {opt.label}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {feedback && (
+          <div
+            className={`p-3.5 rounded-2xl text-center font-bold text-sm sm:text-base ${
+              feedback.type === 'ok'
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-amber-100 text-amber-900'
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-sky-50 via-emerald-50 to-amber-50 p-4 sm:p-6">
+      <div className="max-w-4xl mx-auto space-y-5">
+        {/* Baner czyja jest tura */}
+        <header className="flex items-center justify-between bg-white rounded-3xl p-3.5 sm:p-4 shadow-sm border border-emerald-100">
+          <button
+            type="button"
+            onClick={onExitToMenu}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Wyjdź
+          </button>
+
+          {phase !== 'chest_reward' && (
+            <div className="flex items-center gap-3">
+              <AvatarView avatar={currentPlayer.avatar} size="sm" />
+              <div>
+                <p className="text-[11px] font-bold uppercase text-emerald-600">
+                  Teraz tura ({turnIndex + 1}/{team.length})
+                </p>
+                <p className="font-black text-slate-800 text-base sm:text-lg leading-tight">
+                  {currentPlayer.name}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="text-right hidden sm:block">
+            <p className="text-xs font-bold text-slate-400 uppercase">Misja 1 • Etap 1</p>
+            <p className="text-sm font-extrabold text-emerald-700">Leśny Rajd</p>
+          </div>
+        </header>
+
+        {/* Faza 1: 5 pytań o części auta */}
+        {phase === 'car_parts' &&
+          renderQuizCard('Części samochodu', <Car className="w-4 h-4" />)}
+
+        {/* Faza 2: Wybór auta */}
+        {phase === 'choose_car' && (
+          <div className="bg-white rounded-3xl p-6 shadow-md border border-emerald-100 max-w-2xl mx-auto text-center space-y-5">
+            <h2 className="text-2xl font-black text-slate-800">
+              🎉 Brawo {currentPlayer.name}! Znasz już części auta!
+            </h2>
+            <p className="text-slate-600 font-medium">
+              Wybierz samochód, którym pojedziesz przez las:
+            </p>
+            <div className="grid sm:grid-cols-3 gap-3">
+              {CAR_OPTIONS.map((car) => (
+                <button
+                  key={car.id}
+                  type="button"
+                  onClick={() => {
+                    playSfx('correct');
+                    setSelectedCar(car);
+                    setQuestions(
+                      generateFuelQuestions(currentPlayer.englishLevel, currentPlayer.reviewWords, 4)
+                    );
+                    setQIndex(0);
+                    setPhase('fuel_quiz');
+                  }}
+                  className="flex flex-col items-center gap-2 p-5 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition shadow-xs"
+                >
+                  <span className="text-5xl">{car.emoji}</span>
+                  <span className="font-black text-slate-800">{car.namePl}</span>
+                  <span className="text-xs font-bold text-slate-500">{car.nameEn}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Faza 3: Pytania o paliwo */}
+        {phase === 'fuel_quiz' &&
+          renderQuizCard('Zbieramy paliwo!', <Fuel className="w-4 h-4" />)}
+
+        {/* Faza 4: Jazda autem (Phaser + Matter.js) */}
+        {phase === 'drive' && (
+          <CarDriveGame
+            playerName={currentPlayer.name}
+            car={selectedCar}
+            fuelPercent={fuelPercent}
+            physicsLevel={physicsLevel}
+            onFinish={handleFinishDrive}
+          />
+        )}
+
+        {/* Podsumowanie tury przed przekazaniem kolejnej osobie */}
+        {phase === 'turn_summary' && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-amber-200 max-w-xl mx-auto text-center space-y-5">
+            <h2 className="text-2xl font-black text-emerald-700">
+              🏁 Świetna jazda, {currentPlayer.name}!
+            </h2>
+            <p className="text-lg font-bold text-slate-700">
+              Zebrane gwiazdki: <span className="text-amber-500">⭐ {lastStars}</span>
+            </p>
+            <div className="bg-sky-50 rounded-2xl p-4 border border-sky-100 space-y-2">
+              <p className="text-xs font-bold uppercase text-sky-600">Następna tura</p>
+              <div className="flex items-center justify-center gap-3">
+                <AvatarView avatar={team[turnIndex + 1].avatar} size="md" />
+                <span className="text-xl font-black text-slate-800">
+                  {team[turnIndex + 1].name}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                startTurnForPlayer(turnIndex + 1);
+              }}
+              className="inline-flex items-center gap-2 px-7 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+            >
+              Zaczynamy kolejną turę
+              <ArrowRight className="w-5 h-5" />
+            </button>
+          </div>
+        )}
+
+        {/* Finał etapu: Skrzynia Skarbów dla całej drużyny */}
+        {phase === 'chest_reward' && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-amber-300 max-w-2xl mx-auto text-center space-y-6">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-100 text-5xl shadow-inner">
+              🎁
+            </div>
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-black text-amber-700 flex items-center justify-center gap-2">
+                <Sparkles className="w-7 h-7 text-amber-500" />
+                Skrzynia Skarbów Otwarta!
+              </h2>
+              <p className="text-slate-600 font-medium mt-1">
+                Cała drużyna przejechała Leśny Rajd! Oto Wasze nagrody (zapisane na stałe):
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3 text-left">
+              {teamRewards.map((r) => (
+                <div
+                  key={r.playerId}
+                  className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-black text-slate-800 text-lg">{r.playerName}</span>
+                    <span className="font-black text-amber-600">⭐ +{r.starsEarned}</span>
+                  </div>
+                  {r.unlockedItem ? (
+                    <p className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
+                      <Gift className="w-4 h-4" />
+                      Nowy strój/dodatek: {r.unlockedItem.emoji} {r.unlockedItem.labelPl}!
+                    </p>
+                  ) : (
+                    <p className="text-xs font-bold text-slate-500">
+                      Masz już wszystkie przedmioty z tej skrzyni!
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                onExitToMenu();
+              }}
+              className="px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+            >
+              Wróć do Drużyny i Przymierz Nagrody!
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
