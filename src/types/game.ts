@@ -2,6 +2,7 @@ export type EnglishLevel = 1 | 2 | 3;
 export type PhysicsLevel = 1 | 2 | 3;
 
 export interface AvatarConfig {
+  characterPreset?: 'custom' | 'lili';
   skinColor: string;
   hairStyle: 'short' | 'long' | 'spiky' | 'pigtails';
   hairColor: string;
@@ -29,7 +30,9 @@ export type WordCategory =
   | 'animals'
   | 'clothes'
   | 'house'
-  | 'food';
+  | 'food'
+  | 'nature'
+  | 'actions';
 
 export interface WordItem {
   id: string;
@@ -63,4 +66,8 @@ export interface CarOption {
   colorHex: string;
   accentHex: string;
   emoji: string;
+  taglinePl: string;
+  maxSpeed: number; // maks. prędkość kątowa kół (rad/klatkę), np. 0.42–0.50
+  jumpPower: number; // siła skoku (ujemne vy), np. 10.2–11.8
+  suspensionStiffness: number; // np. 0.26–0.34
 }

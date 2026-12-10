@@ -11,10 +11,18 @@ interface Mission1Stage1Props {
   team: PlayerProfile[];
   physicsLevel: PhysicsLevel;
   onUpdateProfile: (updated: PlayerProfile) => void;
+  onStageComplete?: (starsByPlayer: Record<string, number>) => void;
   onExitToMenu: () => void;
 }
 
-type TurnPhase = 'car_parts' | 'choose_car' | 'fuel_quiz' | 'drive' | 'turn_summary' | 'chest_reward';
+type TurnPhase =
+  | 'car_parts'
+  | 'choose_car'
+  | 'fuel_quiz'
+  | 'drive'
+  | 'turn_summary'
+  | 'stage_complete'
+  | 'chest_reward';
 
 interface TurnReward {
   playerId: string;
@@ -27,6 +35,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
   team,
   physicsLevel,
   onUpdateProfile,
+  onStageComplete,
   onExitToMenu,
 }) => {
   const [turnIndex, setTurnIndex] = useState(0);
@@ -39,16 +48,19 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
   );
   const [qIndex, setQIndex] = useState(0);
   const [hadMistakeOnCurrent, setHadMistakeOnCurrent] = useState(false);
+  const [eliminatedIndices, setEliminatedIndices] = useState<number[]>([]);
+  const [isAdvancing, setIsAdvancing] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
 
   const [selectedCar, setSelectedCar] = useState<CarOption>(CAR_OPTIONS[0]);
   const [fuelPercent, setFuelPercent] = useState(50);
   const [lastStars, setLastStars] = useState(0);
+  const [stage1Stars, setStage1Stars] = useState<Record<string, number>>({});
   const [teamRewards, setTeamRewards] = useState<TurnReward[]>([]);
 
-  // Automatyczne czytanie pytania po angielsku przy zmianie pytania
+  // Automatyczne czytanie pytania po angielsku tylko w quizie paliwowym (żeby nie zdradzać odpowiedzi w zagadkach o aucie)
   useEffect(() => {
-    if ((phase === 'car_parts' || phase === 'fuel_quiz') && questions[qIndex]) {
+    if (phase === 'fuel_quiz' && questions[qIndex]) {
       const q = questions[qIndex];
       const timer = window.setTimeout(() => {
         speakEnglish(q.audioText, 0.92);
@@ -63,6 +75,8 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
     setQuestions(generateCarPartQuestions(nextPlayer.englishLevel, 5));
     setQIndex(0);
     setHadMistakeOnCurrent(false);
+    setEliminatedIndices([]);
+    setIsAdvancing(false);
     setFeedback(null);
     setFuelPercent(50);
     setPhase('car_parts');
@@ -70,10 +84,15 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
 
   const handleAnswer = (optionIdx: number) => {
     const currentQ = questions[qIndex];
-    if (!currentQ) return;
+    if (!currentQ || isAdvancing || eliminatedIndices.includes(optionIdx)) return;
 
     if (optionIdx === currentQ.correctIndex) {
+      setIsAdvancing(true);
       playSfx('correct');
+
+      if (phase === 'car_parts') {
+        speakEnglish(currentQ.audioText, 0.9);
+      }
 
       // Aktualizacja listy powtórek gracza
       let updatedReview = [...currentPlayer.reviewWords];
@@ -97,6 +116,8 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
       window.setTimeout(() => {
         setFeedback(null);
         setHadMistakeOnCurrent(false);
+        setEliminatedIndices([]);
+        setIsAdvancing(false);
         if (qIndex + 1 < questions.length) {
           setQIndex((prev) => prev + 1);
         } else if (phase === 'car_parts') {
@@ -108,6 +129,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
     } else {
       playSfx('wrong');
       setHadMistakeOnCurrent(true);
+      setEliminatedIndices((prev) => (prev.includes(optionIdx) ? prev : [...prev, optionIdx]));
       if (!currentPlayer.reviewWords.includes(currentQ.wordId)) {
         onUpdateProfile({
           ...currentPlayer,
@@ -118,14 +140,31 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
         type: 'hint',
         text: `Podpowiedź: ${currentQ.hintPl} Spróbuj jeszcze raz!`,
       });
-      speakEnglish(currentQ.audioText, 0.72);
+      if (phase === 'fuel_quiz') {
+        speakEnglish(currentQ.audioText, 0.72);
+      }
     }
   };
 
   const handleFinishDrive = (starsEarned: number) => {
     setLastStars(starsEarned);
 
-    // Przyznaj gwiazdki i losowy nowy przedmiot do awatara (na koniec tury lub misji)
+    const updatedStage1Stars = {
+      ...stage1Stars,
+      [currentPlayer.id]: (stage1Stars[currentPlayer.id] ?? 0) + starsEarned,
+    };
+    setStage1Stars(updatedStage1Stars);
+
+    if (onStageComplete) {
+      if (turnIndex + 1 < team.length) {
+        setPhase('turn_summary');
+      } else {
+        setPhase('stage_complete');
+      }
+      return;
+    }
+
+    // Tryb samodzielny (bez orkiestratora): przyznaj gwiazdki i nagrodę od razu
     const rewardable = getRewardableItems(currentPlayer.unlockedItems);
     const unlockedItem =
       rewardable.length > 0
@@ -163,6 +202,8 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
     const q = questions[qIndex];
     if (!q) return null;
 
+    const showAudioButtons = phase === 'fuel_quiz' || hadMistakeOnCurrent || isAdvancing;
+
     return (
       <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-md border border-emerald-100 max-w-2xl mx-auto space-y-5">
         <div className="flex items-center justify-between">
@@ -196,41 +237,58 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
             </p>
           )}
 
-          <div className="flex items-center justify-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => speakEnglish(q.audioText, 0.92)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow"
-            >
-              <Volume2 className="w-4 h-4" />
-              Posłuchaj
-            </button>
-            <button
-              type="button"
-              onClick={() => speakEnglish(q.audioText, 0.65)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
-            >
-              <Turtle className="w-4 h-4" />
-              Wolniej
-            </button>
-          </div>
+          {showAudioButtons ? (
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => speakEnglish(q.audioText, 0.92)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow"
+              >
+                <Volume2 className="w-4 h-4" />
+                Posłuchaj
+              </button>
+              <button
+                type="button"
+                onClick={() => speakEnglish(q.audioText, 0.65)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
+              >
+                <Turtle className="w-4 h-4" />
+                Wolniej
+              </button>
+            </div>
+          ) : (
+            <p className="text-xs font-bold text-sky-700/80">
+              Przeczytaj opis i wybierz pasującą część — potem usłyszysz wymowę po angielsku!
+            </p>
+          )}
         </div>
 
         {/* Opcje odpowiedzi */}
         <div className="grid grid-cols-2 gap-3">
-          {q.options.map((opt, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => handleAnswer(idx)}
-              className="flex flex-col items-center justify-center gap-2 p-4 sm:p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/50 active:scale-95 transition shadow-xs"
-            >
-              <span className="text-4xl sm:text-5xl">{opt.emoji}</span>
-              <span className="font-extrabold text-slate-800 text-base sm:text-lg">
-                {opt.label}
-              </span>
-            </button>
-          ))}
+          {q.options.map((opt, idx) => {
+            const isEliminated = eliminatedIndices.includes(idx);
+            const isCorrectAndDone = isAdvancing && idx === q.correctIndex;
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={isEliminated || isAdvancing}
+                onClick={() => handleAnswer(idx)}
+                className={`flex flex-col items-center justify-center gap-2 p-4 sm:p-5 rounded-2xl border-2 transition shadow-xs ${
+                  isCorrectAndDone
+                    ? 'border-emerald-500 bg-emerald-100 scale-[1.02]'
+                    : isEliminated
+                    ? 'border-slate-100 bg-slate-100 opacity-40 cursor-not-allowed grayscale'
+                    : 'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/50 active:scale-95'
+                }`}
+              >
+                <span className="text-4xl sm:text-5xl">{opt.emoji}</span>
+                <span className="font-extrabold text-slate-800 text-base sm:text-lg">
+                  {opt.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {feedback && (
@@ -262,7 +320,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
             Wyjdź
           </button>
 
-          {phase !== 'chest_reward' && (
+          {phase !== 'chest_reward' && phase !== 'stage_complete' && (
             <div className="flex items-center gap-3">
               <AvatarView avatar={currentPlayer.avatar} size="sm" />
               <div>
@@ -307,13 +365,20 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                       generateFuelQuestions(currentPlayer.englishLevel, currentPlayer.reviewWords, 4)
                     );
                     setQIndex(0);
+                    setHadMistakeOnCurrent(false);
+                    setEliminatedIndices([]);
+                    setIsAdvancing(false);
+                    setFeedback(null);
                     setPhase('fuel_quiz');
                   }}
-                  className="flex flex-col items-center gap-2 p-5 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition shadow-xs"
+                  className="flex flex-col items-center gap-1.5 p-5 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition shadow-xs"
                 >
                   <span className="text-5xl">{car.emoji}</span>
                   <span className="font-black text-slate-800">{car.namePl}</span>
                   <span className="text-xs font-bold text-slate-500">{car.nameEn}</span>
+                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full mt-1">
+                    {car.taglinePl}
+                  </span>
                 </button>
               ))}
             </div>
@@ -328,6 +393,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
         {phase === 'drive' && (
           <CarDriveGame
             playerName={currentPlayer.name}
+            playerAvatar={currentPlayer.avatar}
             car={selectedCar}
             fuelPercent={fuelPercent}
             physicsLevel={physicsLevel}
@@ -362,6 +428,45 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
               className="inline-flex items-center gap-2 px-7 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
             >
               Zaczynamy kolejną turę
+              <ArrowRight className="w-5 h-5" />
+            </button>
+          </div>
+        )}
+
+        {/* Przejście z Etapu 1 do Etapu 2: Angielska Pajęczyna */}
+        {phase === 'stage_complete' && onStageComplete && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-emerald-300 max-w-xl mx-auto text-center space-y-5">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-emerald-100 text-5xl shadow-inner">
+              🕸️
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-emerald-700">
+              🏁 Cała drużyna przejechała las!
+            </h2>
+            <p className="text-slate-600 font-medium">
+              Zebraliście w rajdzie <span className="font-black text-amber-600">⭐ {Object.values(stage1Stars).reduce((a, b) => a + b, 0)}</span>! Ale uwaga — z pobliskiej polany słychać wołanie o pomoc...
+            </p>
+            <div className="grid sm:grid-cols-2 gap-2.5 text-left">
+              {team.map((player) => (
+                <div
+                  key={player.id}
+                  className="flex items-center justify-between p-3 rounded-2xl bg-emerald-50 border border-emerald-200"
+                >
+                  <span className="font-extrabold text-slate-800">{player.name}</span>
+                  <span className="font-black text-amber-600">
+                    ⭐ +{stage1Stars[player.id] ?? 0}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                onStageComplete(stage1Stars);
+              }}
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+            >
+              Idź do Etapu 2: Angielska Pajęczyna 🕸️
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>

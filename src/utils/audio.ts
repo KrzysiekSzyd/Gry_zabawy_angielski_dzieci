@@ -50,7 +50,20 @@ export function speakEnglish(text: string, rate = 0.92) {
   }
 }
 
-export type SfxType = 'click' | 'correct' | 'wrong' | 'fuel' | 'star' | 'jump' | 'win';
+export type SfxType =
+  | 'click'
+  | 'correct'
+  | 'wrong'
+  | 'fuel'
+  | 'star'
+  | 'jump'
+  | 'win'
+  | 'smash'
+  | 'boost'
+  | 'mud'
+  | 'lap'
+  | 'snap'
+  | 'rescue';
 
 export function playSfx(type: SfxType) {
   if (isMuted) return;
@@ -108,6 +121,38 @@ export function playSfx(type: SfxType) {
       playTone(659.25, 0.14, 'triangle', 0.12, 0.16);
       playTone(783.99, 0.14, 'triangle', 0.24, 0.16);
       playTone(1046.5, 0.35, 'triangle', 0.36, 0.18);
+      break;
+    case 'smash':
+      playTone(160, 0.07, 'sawtooth', 0, 0.13);
+      playTone(115, 0.08, 'triangle', 0.04, 0.13);
+      playTone(90, 0.1, 'sawtooth', 0.07, 0.1);
+      break;
+    case 'boost':
+      playTone(320, 0.09, 'sine', 0, 0.13);
+      playTone(640, 0.1, 'triangle', 0.05, 0.14);
+      playTone(960, 0.14, 'sine', 0.11, 0.14);
+      break;
+    case 'mud':
+      playTone(180, 0.09, 'sine', 0, 0.12);
+      playTone(110, 0.13, 'sine', 0.05, 0.11);
+      break;
+    case 'lap':
+      playTone(587.33, 0.11, 'triangle', 0, 0.16);
+      playTone(739.99, 0.11, 'triangle', 0.1, 0.16);
+      playTone(880, 0.12, 'triangle', 0.2, 0.16);
+      playTone(1174.66, 0.28, 'triangle', 0.31, 0.18);
+      break;
+    case 'snap':
+      playTone(680, 0.05, 'triangle', 0, 0.14);
+      playTone(340, 0.09, 'sine', 0.03, 0.12);
+      playTone(860, 0.1, 'sine', 0.07, 0.11);
+      break;
+    case 'rescue':
+      playTone(523.25, 0.1, 'triangle', 0, 0.15);
+      playTone(659.25, 0.1, 'triangle', 0.09, 0.15);
+      playTone(783.99, 0.1, 'triangle', 0.18, 0.15);
+      playTone(1046.5, 0.14, 'triangle', 0.27, 0.17);
+      playTone(1318.5, 0.32, 'sine', 0.39, 0.18);
       break;
   }
 }

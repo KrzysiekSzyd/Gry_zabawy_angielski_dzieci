@@ -17,6 +17,7 @@ interface ProfileSelectScreenProps {
   onChangePhysicsLevel: (lvl: PhysicsLevel) => void;
   onToggleMute: () => void;
   onStartAdventure: () => void;
+  onQuickTestWeb: () => void;
 }
 
 export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
@@ -31,6 +32,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
   onChangePhysicsLevel,
   onToggleMute,
   onStartAdventure,
+  onQuickTestWeb,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<PlayerProfile | undefined>(undefined);
@@ -212,22 +214,41 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={selectedIds.length === 0}
-            onClick={() => {
-              playSfx('win');
-              onStartAdventure();
-            }}
-            className={`w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl text-lg font-black shadow-lg transition ${
-              selectedIds.length > 0
-                ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-amber-200 active:scale-95'
-                : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
-            }`}
-          >
-            <Play className="w-6 h-6 fill-current" />
-            Ruszamy na Misję!
-          </button>
+          <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <button
+              type="button"
+              disabled={selectedIds.length === 0}
+              onClick={() => {
+                playSfx('click');
+                onQuickTestWeb();
+              }}
+              className={`flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl text-sm font-extrabold border-2 transition ${
+                selectedIds.length > 0
+                  ? 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 active:scale-95'
+                  : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+              }`}
+              title="Przetestuj od razu Etap 2: Angielska Pajęczyna"
+            >
+              🕸️ Szybki test: Pajęczyna
+            </button>
+
+            <button
+              type="button"
+              disabled={selectedIds.length === 0}
+              onClick={() => {
+                playSfx('win');
+                onStartAdventure();
+              }}
+              className={`flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl text-lg font-black shadow-lg transition ${
+                selectedIds.length > 0
+                  ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-amber-200 active:scale-95'
+                  : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
+              }`}
+            >
+              <Play className="w-6 h-6 fill-current" />
+              Ruszamy na Misję!
+            </button>
+          </div>
         </section>
       </div>
 
