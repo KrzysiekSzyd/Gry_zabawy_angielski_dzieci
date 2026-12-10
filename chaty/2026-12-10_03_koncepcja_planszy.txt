@@ -1,0 +1,93 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-10 10:34
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/84a94954-be6a-4942-b7e2-4184f49d76aa
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-10 10:34]
+--------------------------------------------------------------------------------
+zastanawiam sie nad koncepcją planszy po której chodza postacie żeby było widoczna plansza w formie perspektywy , moga być różne ścieżki które prowadzą do różnych zadań a między czasie natrafiają się na te pajęczyny czy inne zadania, musiałby być tez status zrealizowania ale może do każdego miejsca będize można kilka razy wejść.
+możesz zaproponowac coś ?
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-10 10:34]
+--------------------------------------------------------------------------------
+Zaproponowano spójną z dotychczasowymi ustaleniami (D-002, D-003, CEL_PROJEKTU.md) koncepcję interaktywnej planszy przygody w perspektywie 2.5D, składającą się z 4 elementów:
+1. Trzy warianty perspektywy 2.5D: (A) pochylona plansza stołowa Pop-up 3D w CSS/SVG (rekomendowana — wykorzystuje istniejące awatary z AvatarView.tsx jako pionowe figurki z cieniem), (B) mapa z lotu ptaka pod kątem w stylu Super Mario World oraz (C) izometryczna plansza kafelkowa w Phaserze.
+2. Nieliniowy graf ścieżek z rozwidleniami prowadzącymi do dużych lokacji (Leśny Rajd, Most nad Rzeką, Bitwa na Śnieżki, finałowy Zamek Skarbów) oraz mniejszymi polami zdarzeń po drodze: Angielska Pajęczyna (blokada/ratunek 5 pytaniami), Zagadka Sowy (skrót), Skrzynka-bonus i Kamień Powtórek.
+3. Dwa modele ruchu postaci: (A) wspólna drużyna idąca jednym pionkiem/grupą awatarów (rekomendowana do kooperacji i ratowania z pajęczyny) vs (B) osobne pionki dla każdego gracza.
+4. System statusu bez blokowania pól po 1 razie: ocena 0–3 gwiazdki mistrzostwa + licznik wizyt (×N) na każdej lokacji, losowanie świeżych słówek z puli Tiger & Friends i reviewWords przy ponownych wejściach oraz wspólny cel wyprawy (3 klucze z dowolnych lokacji otwierają Zamek).
+
+Dołączono interaktywną makietę poglądową (plansza_perspektywa_podglad.html) oraz zadano 4 pytania otwarte (P-02) w celu zatwierdzenia wyboru przed wdrożeniem.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-10 12:22]
+--------------------------------------------------------------------------------
+Perspektywa A jest ok 
+Różne ścieżki też są ok, pewnie plansza powinna być w miarę duża żeby było widać że się przemieszczają. 
+Można dodać też latanie samolotem tak żeby wymijac inne przeszkody z perspektywy za samolotem. 
+
+Do do poruszania się na mapie to może każdy może chodzić gdzie chce i każdy gra w swoje gry ale mogą się spotkać na mapie. I porozmawiać ze sobą na zasadzie dumkow czy wysyłania wiadomości. 
+
+Możemy chodzi tak jak chcemy klikamy i idziemy - ale teraz się zastanawiam czy w takiej opcji gra turowa ma sens czy jednak nie przejść na live? 
+
+Pajęczyny muszą się pojawiać przynajmniej za każdym razem jak gdzieś idziemy 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-10 12:22]
+--------------------------------------------------------------------------------
+- Zapisano zatwierdzone elementy koncepcji w `DECYZJE.md` jako `D-005` (duża, pochylona plansza Pop-up 2.5D, różne ścieżki, ruch przez klikanie, wielokrotne wejścia ze statusem, gwarantowane pajęczyny przy każdym przemarszu oraz mini-gra samolotem z perspektywy zza ogona).
+- Zasygnalizowano sprzeczność trybu LIVE z dotychczasową decyzją `D-002` i `CEL_PROJEKTU.md` (turowa gra na jednym urządzeniu) oraz przedstawiono rekomendację: przy niezależnym chodzeniu graczy i spotkaniach z dymkami tryb turowy traci sens — naturalnym rozwiązaniem jest **tryb LIVE (2–4 osobne urządzenia w pokoju na kod)** uzupełniony o **tryb Solo**.
+- Omówiono lekką architekturę LIVE bez płatnych serwerów (GitHub Pages + darmowy Supabase Realtime / Firebase Realtime Database), dymki rozmów (gotowe kafelki po angielsku z lektorem + opcjonalny krótki tekst), mechanikę mini-gry samolotem (pseudo-3D zza ogona z bramkami ze słówkami) oraz balans gwarantowanych pajęczyn w drodze (krótka 2–3 pytania z opcją wołania pomocy LIVE).
+- Zaktualizowano `POSTEP.md` o pytanie otwarte `P-03` i czekamy na potwierdzenie zmiany `D-002` przed przejściem do wdrożenia.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-10 13:33]
+--------------------------------------------------------------------------------
+Jak zostanie gra turów to może zostać w tym miejscu jak jest? I jak będzie można grać w kilka osób? Na różnych urządzeniach? Czy na jednym? 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-10 13:33]
+--------------------------------------------------------------------------------
+- Wyjaśniono, że aplikacja w **każdym wariancie zostaje na GitHub Pages** (`D-003`). Przy grze turowej na **jednym urządzeniu („podaj telefon”)** nie potrzeba żadnych dodatkowych serwisów (wszystko działa lokalnie na GitHub Pages + `localStorage`).
+- Porównano 3 opcje gry w kilka osób:
+  1. Turowa na 1 urządzeniu („podaj telefon”): samo GitHub Pages, osobne pionki na mapie, dymki zostawiane na turę kolejnego gracza.
+  2. Turowa na 2–4 osobnych urządzeniach: GitHub Pages + darmowy pośrednik Realtime (np. Supabase/Firebase), ale gracze czekają na swoją kolej w trakcie 2–3 minutowych mini-gier innych osób.
+  3. LIVE na 2–4 osobnych urządzeniach (+ tryb Solo): GitHub Pages + ten sam darmowy pośrednik Realtime; każdy chodzi i gra równolegle bez czekania, widzi znajomych na żywo, rozmawia dymkami i ratuje na żywo z pajęczyny.
+- Zaproponowano bezpieczne wdrożenie dwuetapowe na wspólnej architekturze mapy z osobnymi pionkami: Krok A teraz na samym GitHub Pages (tryb Solo + turowy „podaj telefon”), a Krok B jako dopięcie pokoju LIVE na 2–4 urządzenia przez darmowy Supabase/Firebase bez przepisywania gry. Zaktualizowano `POSTEP.md`.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-10 15:59]
+--------------------------------------------------------------------------------
+Zostawmy grę na ten moment na jednym telefonie. 
+Pasuje mi opcja turowa, trzeba też chyba wprowadzić poziom energii żeby dzieci wiedziały ile mogą zrobić ruchu. 
+
+Zostawiamy grę turowa na jednym telefonie
+
+Wiadomości mogą mieć formę niespodzianek jako grzybków które znikają po przeczytaniu. 
+
+Pajęczyna każda ma 5 pytań, może być to Uzupełnianie zdania lub wpisywanie nazwy przedmiotu oraz to co jest teraz. Trudność będziemy dostosowywać 
+
+Czy już jest wszystko wiadome? 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-10 15:59]
+--------------------------------------------------------------------------------
+- Potwierdzono kompletność wymagań, zamknięto pytanie otwarte `P-03` i zapisano decyzję `D-006` w `DECYZJE.md` (gra turowa na jednym urządzeniu na GitHub Pages, energia tury ⚡ ograniczająca ruch, Grzybki-Wiadomości 🍄 znikające po przeczytaniu oraz 5-pytaniowa Angielska Pajęczyna w 3 formatach: wybór/ze słuchu, uzupełnianie zdania, wpisywanie nazwy przedmiotu).
+- Dopisano nowe pojęcia do `SLOWNIK.md` i zaktualizowano `POSTEP.md`.
+- Przedstawiono krótki, 3-paczkowy plan wdrożenia przed rozpoczęciem zmian w kodzie: Paczka 1 (rozbudowa bazy zadań w `vocabulary.ts`, `SpiderWebModal.tsx`, duża plansza 2.5D „Pop-up” w `AdventureBoardScreen.tsx` z energią tury, grzybkami i podpięciem `Mission1Stage1.tsx`), Paczka 2 (`Lot Samolotem` zza ogona), Paczka 3 (`Most nad Rzeką`, `Bitwa na Śnieżki`, `Zamek Skarbów`).
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-10 18:10]
+--------------------------------------------------------------------------------
+Akceptuje, wykonaj i wyślij na pages
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-10 18:21]
+--------------------------------------------------------------------------------
+Zaimplementowano Paczkę 1, zweryfikowano build oraz działanie w przeglądarce, zaktualizowano dokumentację i wypchnięto zmiany na `origin/main`:
+- Typy i dane: rozbudowano `src/types/game.ts`, `src/data/vocabulary.ts` (dodano 24 zadania zdaniowe `SENTENCE_QUESTIONS_POOL`, presety `MUSHROOM_PRESETS`, generatory `generateSpiderWebQuestions` i `generateLocationChallengeQuestions`), utworzono `src/data/boardMap.ts` (10 lokacji na planszy 1200×860, ścieżki, dekoracje) oraz rozszerzono `src/utils/storage.ts` o zapis sesji planszy (`druzyna_slow_board_v1`).
+- Komponenty: dodano `AdventureBoardScreen.tsx` (duża plansza 2.5D „Pop-up”, przesuwanie mapy, energia tury `3⚡`, wielokrotne wejścia i gwiazdki 0–3, przekazanie telefonu), `SpiderWebModal.tsx` (5 nitek w 3 formatach: choice/sentence/spelling + pomoc kolegi), `MushroomModal.tsx` (sadzenie i odbiór znikających grzybków), `LocationChallengeModal.tsx` (tymczasowe zadania dla Lotniska/Mostu/Śnieżek/Polany Sowy + Zamek Skarbów), dostosowano `Mission1Stage1.tsx` i podpięto planszę w `App.tsx` oraz style 3D w `index.css`.
+- Weryfikacja: `npm ci && npm run build` zakończony kodem 0; test end-to-end w przeglądarce (tworzenie profili Ala i Kuba, plansza 2.5D i przełączenie widoku, posadzenie i zebranie Grzybka-Wiadomości, wejście na sąsiednie pole do 5-pytaniowej Angielskiej Pajęczyny, przekazanie tury) przeszedł bez błędów konsoli; poprawiono kadrowanie kamery, uniesienie tabliczki aktywnego pola nad pionkiem oraz zawijanie tekstu presetów grzybka i powtórzono `npm run build` (sukces).
+- Zaktualizowano `main.md` i `POSTEP.md`.

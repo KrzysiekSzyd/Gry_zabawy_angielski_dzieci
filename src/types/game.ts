@@ -64,3 +64,80 @@ export interface CarOption {
   accentHex: string;
   emoji: string;
 }
+
+export type WebQuestionType = 'choice' | 'sentence' | 'spelling';
+
+export interface SpiderWebQuestion {
+  id: string;
+  wordId: string;
+  type: WebQuestionType;
+  promptPl: string;
+  emoji: string;
+  audioText: string;
+  hideText?: boolean;
+  sentenceBefore?: string;
+  sentenceAfter?: string;
+  options?: {
+    label: string;
+    emoji?: string;
+  }[];
+  correctIndex?: number;
+  expectedAnswer?: string;
+  letterBank?: string[];
+  meaningPl?: string;
+  hintPl: string;
+}
+
+export type BoardNodeKind =
+  | 'camp'
+  | 'car_rally'
+  | 'airport'
+  | 'bridge'
+  | 'snowballs'
+  | 'meadow'
+  | 'owl_crossroad'
+  | 'castle';
+
+export interface BoardNodeDef {
+  id: string;
+  namePl: string;
+  shortLabel: string;
+  subtitlePl: string;
+  emoji: string;
+  kind: BoardNodeKind;
+  x: number;
+  y: number;
+  givesKey?: boolean;
+  themeColor: string;
+  comingSoonNote?: string;
+}
+
+export interface MushroomMessage {
+  id: string;
+  nodeId: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: AvatarConfig;
+  emoji: string;
+  textEn?: string;
+  textPl: string;
+  createdAt: number;
+}
+
+export interface NodeProgress {
+  stars: number;
+  visits: number;
+  keyCollected: boolean;
+}
+
+export interface BoardSessionState {
+  teamIds: string[];
+  activeTurnIndex: number;
+  energyLeft: number;
+  maxEnergy: number;
+  turnNumber: number;
+  plantedMushroomThisTurn: boolean;
+  playerPositions: Record<string, string>;
+  nodeProgress: Record<string, NodeProgress>;
+  mushrooms: MushroomMessage[];
+}

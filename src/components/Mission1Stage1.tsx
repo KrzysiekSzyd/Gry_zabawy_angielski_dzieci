@@ -12,6 +12,11 @@ interface Mission1Stage1Props {
   physicsLevel: PhysicsLevel;
   onUpdateProfile: (updated: PlayerProfile) => void;
   onExitToMenu: () => void;
+  onCompleteSinglePlayer?: (result: {
+    starsEarned: number;
+    masteryStars: 1 | 2 | 3;
+    unlockedItem?: AvatarItemDef;
+  }) => void;
 }
 
 type TurnPhase = 'car_parts' | 'choose_car' | 'fuel_quiz' | 'drive' | 'turn_summary' | 'chest_reward';
@@ -28,6 +33,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
   physicsLevel,
   onUpdateProfile,
   onExitToMenu,
+  onCompleteSinglePlayer,
 }) => {
   const [turnIndex, setTurnIndex] = useState(0);
   const [phase, setPhase] = useState<TurnPhase>('car_parts');
@@ -259,7 +265,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
-            Wyjdź
+            {onCompleteSinglePlayer ? 'Plansza' : 'Wyjdź'}
           </button>
 
           {phase !== 'chest_reward' && (
@@ -277,7 +283,9 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
           )}
 
           <div className="text-right hidden sm:block">
-            <p className="text-xs font-bold text-slate-400 uppercase">Misja 1 • Etap 1</p>
+            <p className="text-xs font-bold text-slate-400 uppercase">
+              {onCompleteSinglePlayer ? 'Lokacja na Planszy' : 'Misja 1 • Etap 1'}
+            </p>
             <p className="text-sm font-extrabold text-emerald-700">Leśny Rajd</p>
           </div>
         </header>
@@ -379,7 +387,9 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                 Skrzynia Skarbów Otwarta!
               </h2>
               <p className="text-slate-600 font-medium mt-1">
-                Cała drużyna przejechała Leśny Rajd! Oto Wasze nagrody (zapisane na stałe):
+                {onCompleteSinglePlayer
+                  ? 'Leśny Rajd ukończony! Nagrody zapisane w profilu bohatera:'
+                  : 'Cała drużyna przejechała Leśny Rajd! Oto Wasze nagrody (zapisane na stałe):'}
               </p>
             </div>
 
@@ -411,11 +421,24 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
               type="button"
               onClick={() => {
                 playSfx('click');
-                onExitToMenu();
+                if (onCompleteSinglePlayer) {
+                  const first = teamRewards[0];
+                  const stars = first?.starsEarned ?? lastStars;
+                  const masteryStars: 1 | 2 | 3 = stars >= 12 ? 3 : stars >= 6 ? 2 : 1;
+                  onCompleteSinglePlayer({
+                    starsEarned: stars,
+                    masteryStars,
+                    unlockedItem: first?.unlockedItem,
+                  });
+                } else {
+                  onExitToMenu();
+                }
               }}
               className="px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
             >
-              Wróć do Drużyny i Przymierz Nagrody!
+              {onCompleteSinglePlayer
+                ? 'Wróć na Planszę Przygody!'
+                : 'Wróć do Drużyny i Przymierz Nagrody!'}
             </button>
           </div>
         )}

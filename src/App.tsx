@@ -3,7 +3,7 @@ import { AvatarConfig, EnglishLevel, PhysicsLevel, PlayerProfile } from './types
 import { createProfile, deleteProfile, loadProfiles, updateProfile } from './utils/storage';
 import { getMuted, setMuted } from './utils/audio';
 import { ProfileSelectScreen } from './components/ProfileSelectScreen';
-import { Mission1Stage1 } from './components/Mission1Stage1';
+import { AdventureBoardScreen } from './components/AdventureBoardScreen';
 
 export function App() {
   const [profiles, setProfiles] = useState<PlayerProfile[]>(() => loadProfiles());
@@ -13,7 +13,7 @@ export function App() {
   });
   const [physicsLevel, setPhysicsLevel] = useState<PhysicsLevel>(1);
   const [muted, setMutedState] = useState<boolean>(() => getMuted());
-  const [screen, setScreen] = useState<'profiles' | 'mission1'>('profiles');
+  const [screen, setScreen] = useState<'profiles' | 'board'>('profiles');
 
   const handleToggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -58,11 +58,13 @@ export function App() {
     .map((id) => profiles.find((p) => p.id === id))
     .filter((p): p is PlayerProfile => Boolean(p));
 
-  if (screen === 'mission1' && activeTeam.length > 0) {
+  if (screen === 'board' && activeTeam.length > 0) {
     return (
-      <Mission1Stage1
+      <AdventureBoardScreen
         team={activeTeam}
         physicsLevel={physicsLevel}
+        muted={muted}
+        onToggleMute={handleToggleMute}
         onUpdateProfile={handleUpdateProfile}
         onExitToMenu={() => setScreen('profiles')}
       />
@@ -81,7 +83,7 @@ export function App() {
       onDeleteProfile={handleDeleteProfile}
       onChangePhysicsLevel={setPhysicsLevel}
       onToggleMute={handleToggleMute}
-      onStartAdventure={() => setScreen('mission1')}
+      onStartAdventure={() => setScreen('board')}
     />
   );
 }
