@@ -12,7 +12,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'avatars/lili_head.png'],
       manifest: {
         name: 'Drużyna Słów — Przygoda po Angielsku',
         short_name: 'Drużyna Słów',

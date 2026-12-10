@@ -307,7 +307,7 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
   const handleCorrect = () => {
     if (!currentQ || transitionLock) return;
     setTransitionLock(true);
-    playSfx('correct');
+    playSfx('snap');
 
     // Usuń słówko z powtórek, jeśli rozwiązane bez błędu
     if (!hadMistake && latestProfileRef.current.reviewWords.includes(currentQ.wordId)) {
@@ -335,7 +335,7 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
       if (qIndex + 1 < questions.length) {
         setQIndex((prev) => prev + 1);
       } else {
-        playSfx('win');
+        playSfx('rescue');
         applyProfilePatch({
           stars: latestProfileRef.current.stars + 5,
         });

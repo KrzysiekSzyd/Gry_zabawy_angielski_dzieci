@@ -5,6 +5,7 @@ const STORAGE_KEY = 'druzyna_slow_profiles_v1';
 const BOARD_STORAGE_KEY = 'druzyna_slow_board_v1';
 
 export const DEFAULT_AVATAR: AvatarConfig = {
+  characterPreset: 'custom',
   skinColor: '#fde68a',
   hairStyle: 'short',
   hairColor: '#78350f',
@@ -14,13 +15,44 @@ export const DEFAULT_AVATAR: AvatarConfig = {
   pet: 'pet_none',
 };
 
+export const LILI_DEFAULT_AVATAR: AvatarConfig = {
+  characterPreset: 'lili',
+  skinColor: '#fed7aa',
+  hairStyle: 'long',
+  hairColor: '#2c1e18',
+  outfit: 'outfit_lili',
+  hat: 'hat_none',
+  accessory: 'acc_none',
+  pet: 'pet_none',
+};
+
 export function loadProfiles(): PlayerProfile[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    if (raw === null) {
+      const starterLili: PlayerProfile = {
+        id: 'starter_lili',
+        name: 'Lili',
+        englishLevel: 2,
+        avatar: { ...LILI_DEFAULT_AVATAR },
+        unlockedItems: [...STARTER_ITEMS],
+        stars: 0,
+        reviewWords: [],
+        missionsCompleted: 0,
+      };
+      saveProfiles([starterLili]);
+      return [starterLili];
+    }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((p) => ({
+      ...p,
+      avatar: { characterPreset: 'custom', ...p.avatar },
+      unlockedItems: Array.from(
+        new Set([...STARTER_ITEMS, ...(Array.isArray(p.unlockedItems) ? p.unlockedItems : [])])
+      ),
+    }));
   } catch {
     return [];
   }

@@ -148,7 +148,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
   // Centruj kamerę z lekkim spojrzeniem przed siebie (w głąb mapy), aby sąsiednie pola były dobrze widoczne
   useEffect(() => {
     const target = walkOverridePos || { x: currentNode.x, y: currentNode.y };
-    centerOnCoords(target.x, Math.max(95, target.y - 115), tiltAngle);
+    centerOnCoords(target.x, Math.max(95, target.y - 138), tiltAngle);
   }, [currentNode.x, currentNode.y, walkOverridePos, tiltAngle, centerOnCoords]);
 
   const showToast = (msg: string) => {
@@ -443,7 +443,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
               type="button"
               onClick={() => {
                 playSfx('click');
-                centerOnCoords(currentNode.x, Math.max(95, currentNode.y - 115), tiltAngle);
+                centerOnCoords(currentNode.x, Math.max(95, currentNode.y - 138), tiltAngle);
               }}
               className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"
               title="Wyśrodkuj na moim pionku"

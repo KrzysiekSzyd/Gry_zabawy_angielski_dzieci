@@ -91,3 +91,8 @@ Zaimplementowano Paczkę 1, zweryfikowano build oraz działanie w przeglądarce,
 - Komponenty: dodano `AdventureBoardScreen.tsx` (duża plansza 2.5D „Pop-up”, przesuwanie mapy, energia tury `3⚡`, wielokrotne wejścia i gwiazdki 0–3, przekazanie telefonu), `SpiderWebModal.tsx` (5 nitek w 3 formatach: choice/sentence/spelling + pomoc kolegi), `MushroomModal.tsx` (sadzenie i odbiór znikających grzybków), `LocationChallengeModal.tsx` (tymczasowe zadania dla Lotniska/Mostu/Śnieżek/Polany Sowy + Zamek Skarbów), dostosowano `Mission1Stage1.tsx` i podpięto planszę w `App.tsx` oraz style 3D w `index.css`.
 - Weryfikacja: `npm ci && npm run build` zakończony kodem 0; test end-to-end w przeglądarce (tworzenie profili Ala i Kuba, plansza 2.5D i przełączenie widoku, posadzenie i zebranie Grzybka-Wiadomości, wejście na sąsiednie pole do 5-pytaniowej Angielskiej Pajęczyny, przekazanie tury) przeszedł bez błędów konsoli; poprawiono kadrowanie kamery, uniesienie tabliczki aktywnego pola nad pionkiem oraz zawijanie tekstu presetów grzybka i powtórzono `npm run build` (sukces).
 - Zaktualizowano `main.md` i `POSTEP.md`.
+
+--------------------------------------------------------------------------------
+[NOTATKA ZE SCALENIA — 2026-12-10 18:24]
+--------------------------------------------------------------------------------
+Połączono Paczkę 1 z najnowszymi zmianami na `origin/main` (commit `7d38e2b`: postać Lili z portretem `public/avatars/lili_head.png`, przebudowana fizyka auta w Phaser 4 + Matter.js, nowe efekty SFX `snap`/`rescue`, `Mission1Flow.tsx` oraz `Mission1Stage2Web.tsx`). Przenumerowano plik rozmowy na `2026-12-10_04_koncepcja_planszy.txt`, a decyzje planszy/energii/grzybków zapisano jako `D-008` i `D-009` w `DECYZJE.md`.

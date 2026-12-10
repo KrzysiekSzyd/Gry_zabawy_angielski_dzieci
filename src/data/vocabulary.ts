@@ -15,6 +15,10 @@ export const CAR_OPTIONS: CarOption[] = [
     colorHex: '#10b981',
     accentHex: '#fef08a',
     emoji: '🚙',
+    taglinePl: 'Świetna przyczepność w górkach',
+    maxSpeed: 0.44,
+    jumpPower: 10.6,
+    suspensionStiffness: 0.30,
   },
   {
     id: 'fox',
@@ -23,6 +27,10 @@ export const CAR_OPTIONS: CarOption[] = [
     colorHex: '#f97316',
     accentHex: '#fed7aa',
     emoji: '🏎️',
+    taglinePl: 'Najszybszy na prostej i rampach!',
+    maxSpeed: 0.50,
+    jumpPower: 10.2,
+    suspensionStiffness: 0.34,
   },
   {
     id: 'thunder',
@@ -31,6 +39,10 @@ export const CAR_OPTIONS: CarOption[] = [
     colorHex: '#3b82f6',
     accentHex: '#bae6fd',
     emoji: '🚐',
+    taglinePl: 'Sprężysty skok nad przeszkodami!',
+    maxSpeed: 0.42,
+    jumpPower: 11.8,
+    suspensionStiffness: 0.26,
   },
 ];
 
@@ -148,6 +160,24 @@ export const VOCABULARY_POOL: WordItem[] = [
   { id: 'hou_table', en: 'table', pl: 'stół', emoji: '🪑', category: 'house', level: 2 },
   { id: 'hou_kitchen', en: 'kitchen', pl: 'kuchnia', emoji: '🍳', category: 'house', level: 3 },
   { id: 'hou_bedroom', en: 'bedroom', pl: 'sypialnia', emoji: '🛌', category: 'house', level: 3 },
+
+  // Przyroda i las (Tiger 1–3, idealne do Etapu 2: Angielska Pajęczyna)
+  { id: 'nat_tree', en: 'tree', pl: 'drzewo', emoji: '🌳', category: 'nature', level: 1 },
+  { id: 'nat_sun', en: 'sun', pl: 'słońce', emoji: '☀️', category: 'nature', level: 1 },
+  { id: 'nat_bird', en: 'bird', pl: 'ptak', emoji: '🐦', category: 'nature', level: 1 },
+  { id: 'nat_forest', en: 'forest', pl: 'las', emoji: '🌲', category: 'nature', level: 2 },
+  { id: 'nat_river', en: 'river', pl: 'rzeka', emoji: '🏞️', category: 'nature', level: 2 },
+  { id: 'nat_rain', en: 'rain', pl: 'deszcz', emoji: '🌧️', category: 'nature', level: 2 },
+  { id: 'nat_bear', en: 'bear', pl: 'niedźwiedź', emoji: '🐻', category: 'nature', level: 2 },
+  { id: 'nat_fox', en: 'fox', pl: 'lis', emoji: '🦊', category: 'nature', level: 2 },
+  { id: 'nat_bridge', en: 'bridge', pl: 'most', emoji: '🌉', category: 'nature', level: 3 },
+  { id: 'nat_owl', en: 'owl', pl: 'sowa', emoji: '🦉', category: 'nature', level: 3 },
+
+  // Czynności na dworze (Tiger 1–3)
+  { id: 'act_jump', en: 'jump', pl: 'skakać', emoji: '🦘', category: 'actions', level: 1 },
+  { id: 'act_run', en: 'run', pl: 'biegać', emoji: '🏃', category: 'actions', level: 1 },
+  { id: 'act_swim', en: 'swim', pl: 'pływać', emoji: '🏊', category: 'actions', level: 2 },
+  { id: 'act_climb', en: 'climb', pl: 'wspinać się', emoji: '🧗', category: 'actions', level: 2 },
 ];
 
 export interface SentenceQuestionDef {
@@ -701,8 +731,8 @@ export function generateLocationChallengeQuestions(
     airport: ['colors', 'numbers', 'clothes'],
     bridge: ['numbers', 'house', 'car_parts'],
     snowballs: ['clothes', 'colors', 'animals'],
-    meadow: ['animals', 'food'],
-    owl_crossroad: ['animals', 'numbers'],
+    meadow: ['animals', 'food', 'nature', 'actions'],
+    owl_crossroad: ['animals', 'numbers', 'nature'],
     castle: ['house', 'clothes', 'colors', 'animals'],
   };
 
@@ -824,11 +854,83 @@ export function generateFuelQuestions(
       audioText: word.en,
       hideText: isListeningMode,
       options: allOptions.map((o) => ({
-        label: isListeningMode ? o.pl : `${o.pl}`,
+        label: o.pl,
         emoji: o.emoji,
       })),
       correctIndex,
       hintPl: `„${word.en}” znaczy po polsku „${word.pl}”.`,
     };
   });
+}
+
+function buildVocabQuizQuestion(
+  word: WordItem,
+  idx: number,
+  level: EnglishLevel,
+  isReview: boolean,
+  prefix: string
+): QuizQuestion {
+  const sameCat = VOCABULARY_POOL.filter((w) => w.id !== word.id && w.category === word.category);
+  const otherCat = VOCABULARY_POOL.filter((w) => w.id !== word.id && w.category !== word.category);
+  const distractors = shuffle([...sameCat, ...shuffle(otherCat)]).slice(0, 3);
+  const allOptions = shuffle([word, ...distractors]);
+  const correctIndex = allOptions.findIndex((o) => o.id === word.id);
+
+  const isListeningMode = level >= 2 && idx % 2 === 1;
+
+  return {
+    id: `${prefix}_${word.id}_${idx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    wordId: word.id,
+    promptPl: isListeningMode
+      ? `${isReview ? '🔁 Powtórka! ' : ''}Posłuchaj lektora i kliknij właściwe słowo, żeby przeciąć nić:`
+      : `${isReview ? '🔁 Powtórka! ' : ''}Przetnij nić pajęczyny! Co znaczy to słowo po angielsku?`,
+    promptEn: word.en,
+    audioText: word.en,
+    hideText: isListeningMode,
+    options: allOptions.map((o) => ({
+      label: o.pl,
+      emoji: o.emoji,
+    })),
+    correctIndex,
+    hintPl: `„${word.en}” znaczy po polsku „${word.pl}”.`,
+  };
+}
+
+export function generateWebRescueQuestion(
+  level: EnglishLevel,
+  reviewWordIds: string[],
+  excludeWordIds: string[] = [],
+  stepIndex = 0
+): QuizQuestion {
+  const levelPool = VOCABULARY_POOL.filter((w) => w.level <= level);
+  const available = levelPool.filter((w) => !excludeWordIds.includes(w.id));
+  const pool = available.length > 0 ? available : levelPool;
+
+  const reviewCandidates = shuffle(pool.filter((w) => reviewWordIds.includes(w.id)));
+  const forestCandidates = shuffle(
+    pool.filter((w) => !reviewWordIds.includes(w.id) && (w.category === 'nature' || w.category === 'actions' || w.category === 'animals'))
+  );
+  const otherCandidates = shuffle(pool.filter((w) => !reviewWordIds.includes(w.id)));
+
+  const word =
+    reviewCandidates[0] ?? forestCandidates[0] ?? otherCandidates[0] ?? levelPool[0];
+  const isReview = reviewWordIds.includes(word.id);
+
+  return buildVocabQuizQuestion(word, stepIndex, level, isReview, 'web');
+}
+
+export function generateWebRescueQuestions(
+  level: EnglishLevel,
+  reviewWordIds: string[],
+  count = 5
+): QuizQuestion[] {
+  const questions: QuizQuestion[] = [];
+  const usedIds: string[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const q = generateWebRescueQuestion(level, reviewWordIds, usedIds, i);
+    usedIds.push(q.wordId);
+    questions.push(q);
+  }
+  return questions;
 }
