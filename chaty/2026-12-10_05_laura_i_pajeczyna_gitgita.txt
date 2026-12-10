@@ -53,6 +53,9 @@ Zaktualizowano dokumentację (`DECYZJE.md` D-008/D-009, `SLOWNIK.md`, `main.md`,
 Tak zrób comit i wypchnij na pages
 
 --------------------------------------------------------------------------------
-[ASYSTENT — 2026-12-10 10:53]
+[ASYSTENT — 2026-12-10 10:59]
 --------------------------------------------------------------------------------
-Zaktualizowano `POSTEP.md` i `chaty/2026-12-10_04_laura_i_pajeczyna_gitgita.txt`, zacommitowano wszystkie zmiany (postać Laura, ilustrowana Pajęczyna pająka Gitgita oraz dokumentacja) i wypchnięto na `origin/main` pod automatyczną publikację na GitHub Pages.
+Scalono zmiany lokalne z `origin/main` (`8d4b364` — Paczka 1: Plansza 2.5D „Pop-up”, energia tury, Grzybki-Wiadomości i 5-pytaniowa Pajęczyna):
+- Rozwiązano konflikty w `src/types/game.ts`, `src/utils/storage.ts` oraz dokumentacji (`DECYZJE.md` z przenumerowanymi decyzjami na `D-010` i `D-011`, `SLOWNIK.md`, `main.md`, `POSTEP.md`, przeniesienie archiwum na `chaty/2026-12-10_05_laura_i_pajeczyna_gitgita.txt`).
+- Zintegrowano ilustrowaną scenę pajęczyny pająka Gitgita (`public/images/gitgit_web_scene.jpg`) także w `src/components/SpiderWebModal.tsx` na głównej planszy 2.5D (5 nici na promieniach sieci, podpis `🕷️ Pająk Gitgit`, uwięziony awatar w środku sieci i zachowane 3 formaty pytań `QuestionSolver`).
+- Zweryfikowano `npm run build` (kod 0) oraz test połączonej aplikacji w przeglądarce (plansza 2.5D z Lili i Laurą + `SpiderWebModal`), po czym zacommitowano scalenie i wypchnięto na `origin/main` pod automatyczną publikację na GitHub Pages.

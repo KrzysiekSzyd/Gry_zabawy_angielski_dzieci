@@ -1,8 +1,9 @@
-import { AvatarConfig, EnglishLevel, PlayerProfile } from '../types/game';
+import { AvatarConfig, BoardSessionState, EnglishLevel, PlayerProfile } from '../types/game';
 import { STARTER_ITEMS } from '../data/avatarItems';
 
 const STORAGE_KEY = 'druzyna_slow_profiles_v1';
 const SEEDED_LAURA_KEY = 'druzyna_slow_seeded_laura_v1';
+const BOARD_STORAGE_KEY = 'druzyna_slow_board_v1';
 
 export const DEFAULT_AVATAR: AvatarConfig = {
   characterPreset: 'custom',
@@ -152,4 +153,35 @@ export function deleteProfile(id: string): PlayerProfile[] {
   const all = loadProfiles().filter((p) => p.id !== id);
   saveProfiles(all);
   return all;
+}
+
+export function loadBoardSession(): BoardSessionState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(BOARD_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.teamIds)) return null;
+    return parsed as BoardSessionState;
+  } catch {
+    return null;
+  }
+}
+
+export function saveBoardSession(session: BoardSessionState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Ignoruj błędy zapisu
+  }
+}
+
+export function clearBoardSession(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(BOARD_STORAGE_KEY);
+  } catch {
+    // Ignoruj błędy zapisu
+  }
 }
