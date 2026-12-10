@@ -2,6 +2,7 @@ import { AvatarConfig, EnglishLevel, PlayerProfile } from '../types/game';
 import { STARTER_ITEMS } from '../data/avatarItems';
 
 const STORAGE_KEY = 'druzyna_slow_profiles_v1';
+const SEEDED_LAURA_KEY = 'druzyna_slow_seeded_laura_v1';
 
 export const DEFAULT_AVATAR: AvatarConfig = {
   characterPreset: 'custom',
@@ -25,6 +26,30 @@ export const LILI_DEFAULT_AVATAR: AvatarConfig = {
   pet: 'pet_none',
 };
 
+export const LAURA_DEFAULT_AVATAR: AvatarConfig = {
+  characterPreset: 'laura',
+  skinColor: '#fed7aa',
+  hairStyle: 'long',
+  hairColor: '#2c1e18',
+  outfit: 'outfit_laura',
+  hat: 'hat_none',
+  accessory: 'acc_none',
+  pet: 'pet_none',
+};
+
+function createStarterLaura(): PlayerProfile {
+  return {
+    id: 'starter_laura',
+    name: 'Laura',
+    englishLevel: 2,
+    avatar: { ...LAURA_DEFAULT_AVATAR },
+    unlockedItems: [...STARTER_ITEMS],
+    stars: 0,
+    reviewWords: [],
+    missionsCompleted: 0,
+  };
+}
+
 export function loadProfiles(): PlayerProfile[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -40,18 +65,48 @@ export function loadProfiles(): PlayerProfile[] {
         reviewWords: [],
         missionsCompleted: 0,
       };
-      saveProfiles([starterLili]);
-      return [starterLili];
+      const starterLaura = createStarterLaura();
+      saveProfiles([starterLili, starterLaura]);
+      try {
+        window.localStorage.setItem(SEEDED_LAURA_KEY, '1');
+      } catch {
+        // Ignoruj błędy zapisu flagi migracji
+      }
+      return [starterLili, starterLaura];
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.map((p) => ({
+    const normalized: PlayerProfile[] = parsed.map((p) => ({
       ...p,
       avatar: { characterPreset: 'custom', ...p.avatar },
       unlockedItems: Array.from(
         new Set([...STARTER_ITEMS, ...(Array.isArray(p.unlockedItems) ? p.unlockedItems : [])])
       ),
     }));
+
+    let seededLaura = false;
+    try {
+      seededLaura = window.localStorage.getItem(SEEDED_LAURA_KEY) === '1';
+    } catch {
+      seededLaura = true;
+    }
+
+    if (!seededLaura) {
+      const hasLaura = normalized.some(
+        (p) => p.id === 'starter_laura' || p.avatar.characterPreset === 'laura'
+      );
+      if (!hasLaura) {
+        normalized.push(createStarterLaura());
+        saveProfiles(normalized);
+      }
+      try {
+        window.localStorage.setItem(SEEDED_LAURA_KEY, '1');
+      } catch {
+        // Ignoruj błędy zapisu flagi migracji
+      }
+    }
+
+    return normalized;
   } catch {
     return [];
   }

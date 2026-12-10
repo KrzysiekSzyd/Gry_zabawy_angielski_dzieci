@@ -110,6 +110,10 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
     const skinColorNum = parseInt(playerAvatar.skinColor.replace('#', ''), 16);
     const hairColorNum = parseInt(playerAvatar.hairColor.replace('#', ''), 16);
 
+    const isIllustratedDriver =
+      playerAvatar.characterPreset === 'lili' || playerAvatar.characterPreset === 'laura';
+    const driverHatOffsetY = playerAvatar.characterPreset === 'laura' ? -33 : -32;
+
     class DriveScene extends Phaser.Scene {
       chassis!: Phaser.Physics.Matter.Image;
       carVisual!: Phaser.GameObjects.Image;
@@ -150,8 +154,10 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
       }
 
       preload() {
-        if (playerAvatar.characterPreset === 'lili') {
-          this.load.image('driver_lili', `${import.meta.env.BASE_URL}avatars/lili_head.png`);
+        if (isIllustratedDriver) {
+          const headFile =
+            playerAvatar.characterPreset === 'laura' ? 'laura_head.png' : 'lili_head.png';
+          this.load.image('driver_portrait', `${import.meta.env.BASE_URL}avatars/${headFile}`);
         }
       }
 
@@ -358,8 +364,8 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
         mg.generateTexture('finish_gate', 72, 140);
         mg.destroy();
 
-        // 13. Osobna czapka kierowcy (dla postaci Lili z obrazkiem w kabinie)
-        if (playerAvatar.characterPreset === 'lili' && playerAvatar.hat !== 'hat_none') {
+        // 13. Osobna czapka kierowcy (dla ilustrowanych postaci Lili i Laury w kabinie)
+        if (isIllustratedDriver && playerAvatar.hat !== 'hat_none') {
           const hg = this.make.graphics({ x: 0, y: 0 });
           if (playerAvatar.hat === 'hat_cap') {
             hg.fillStyle(0x2563eb, 1);
@@ -440,8 +446,8 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
           cg.fillCircle(116, 42, 5);
         }
 
-        // Mini awatar kierowcy w kabinie (dla Lili używamy oryginalnego sprite'a na warstwie wyżej)
-        if (playerAvatar.characterPreset !== 'lili') {
+        // Mini awatar kierowcy w kabinie (dla Lili i Laury używamy oryginalnego sprite'a na warstwie wyżej)
+        if (!isIllustratedDriver) {
           const ax = 64;
           const ay = 27;
           // Włosy
@@ -545,14 +551,15 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
 
         this.carVisual = this.add.image(spawnX, spawnY, 'car_visual').setOrigin(0.5, 0.66).setDepth(11);
 
-        if (playerAvatar.characterPreset === 'lili' && this.textures.exists('driver_lili')) {
+        if (isIllustratedDriver && this.textures.exists('driver_portrait')) {
+          const headSize = playerAvatar.characterPreset === 'laura' ? 28 : 26;
           this.driverHeadSprite = this.add
-            .image(spawnX - 4, spawnY - 22, 'driver_lili')
-            .setDisplaySize(26, 26)
+            .image(spawnX - 4, spawnY - 22, 'driver_portrait')
+            .setDisplaySize(headSize, headSize)
             .setDepth(11.4);
           if (this.textures.exists('driver_hat')) {
             this.driverHatSprite = this.add
-              .image(spawnX - 4, spawnY - 32, 'driver_hat')
+              .image(spawnX - 4, spawnY + driverHatOffsetY, 'driver_hat')
               .setDepth(11.6);
           }
         }
@@ -632,7 +639,7 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
           this.driverHeadSprite.setPosition(sx - 4, sy - 22).setRotation(0);
         }
         if (this.driverHatSprite) {
-          this.driverHatSprite.setPosition(sx - 4, sy - 32).setRotation(0);
+          this.driverHatSprite.setPosition(sx - 4, sy + driverHatOffsetY).setRotation(0);
         }
         this.upsideDownMs = 0;
         this.lastGroundedTime = this.time.now;
@@ -1071,7 +1078,7 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
             .setRotation(this.chassis.rotation);
         }
         if (this.driverHatSprite) {
-          const hatPos = toWorld(-4, -32);
+          const hatPos = toWorld(-4, driverHatOffsetY);
           this.driverHatSprite
             .setPosition(hatPos.x, hatPos.y)
             .setRotation(this.chassis.rotation);

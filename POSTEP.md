@@ -6,16 +6,15 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-10 — Postać Lili z pełnym przebieraniem oraz Etap 2 Misji 1: Angielska Pajęczyna**
-- Wycięto portret głowy i ciemnych włosów Lili na przezroczystym tle (`public/avatars/lili_head.png`, włączone do PWA w `vite.config.ts`) i wdrożono hybrydowy model postaci w `AvatarView.tsx` oraz `AvatarCreatorModal.tsx` (przełącznik „Lili (Ilustracja)” vs „Własny Awatar”, pełne przebieranie strojów, czapek, okularów/szalika i zwierzaków, nowy strój startowy `outfit_lili` „Sweterek Lili”).
-- Dodano automatyczny profil startowy Lili przy pierwszym uruchomieniu (`src/utils/storage.ts`) oraz portret Lili z czapką w kabinie samochodu (`src/components/CarDriveGame.tsx`).
-- Rozbudowano `src/data/vocabulary.ts` o 14 słówek leśnych/czynności (`nature`, `actions`) i generator `generateWebRescueQuestions`, dodano SFX `snap` i `rescue` w `src/utils/audio.ts`.
-- Zbudowano Etap 2 Misji 1 (`src/components/Mission1Stage2Web.tsx`) z animowaną pajęczyną i 5 przecinanymi nićmi (tryb 1 gracza ratuje zwierzaka/Leśnego Tygryska; tryb 2–4 graczy ratuje przyjaciela z drużyny), orkiestrator `src/components/Mission1Flow.tsx` (`Etap 1 → Etap 2 → wspólna Skrzynia Skarbów`) oraz przycisk `🕸️ Szybki test: Pajęczyna` w `ProfileSelectScreen.tsx`.
-- Zweryfikowano build `npm run build` (kod 0) oraz przetestowano w przeglądarce wszystkie scenariusze (0 błędów JS): świeży start z Lili, przebieranie Lili, Pajęczyna 1p i 2p, Skrzynia Skarbów, portret Lili w kabinie auta i przejście Etap 1 → Etap 2.
-- Zacommitowano i wypchnięto wszystkie zmiany (nowa fizyka auta, postać Lili z edytorem, Etap 2 Angielska Pajęczyna oraz dokumentacja) na `origin/main` pod automatyczny deploy na GitHub Pages.
+**2026-12-10 — Postać Laura oraz ilustrowana Pajęczyna pająka Gitgita (wysłane na GitHub Pages)**
+- Wycięto portret głowy i koczka **Laury** na przezroczystym tle (`public/avatars/laura_head.png`), dodano strój startowy `outfit_laura` **„Sweterek ze Słońcem”** (bez balonika, włączone do PWA w `vite.config.ts`) oraz wdrożono pełne przebieranie Laury (stroje, czapki, okulary/gogle, szalik, zwierzaki) i 3-opcjowy wybór stylu w `AvatarView.tsx` i `AvatarCreatorModal.tsx`.
+- Dodano automatyczny profil startowy **Laury** obok **Lili** przy pierwszym starcie i jednorazową migrację dla istniejących zapisów w `src/utils/storage.ts`, a także portret Laury (z czapką) za kierownicą auta w `src/components/CarDriveGame.tsx`.
+- Przygotowano ilustrowaną scenę **Pajęczyny pająka Gitgita** (`public/images/gitgit_web_scene.jpg`) z czysto usuniętym stworkiem ze środka sieci i przebudowano `src/components/Mission1Stage2Web.tsx` (układ 2-kolumnowy na desktopie, 5 interaktywnych nici dopasowanych do promieni pajęczyny, podpis `🕷️ Pająk Gitgit`, neutralne płciowo komunikaty oraz zejście uwolnionej postaci pod pustą sieć).
+- Zweryfikowano lokalnie `npm run build` (kod 0), logikę migracji `storage.ts` w Node oraz testy w przeglądarce (0 błędów JS i sieciowych): profil startowy Lili i Laury, edytor Laury z okularami i czapką, pełny ratunek na Pajęczynie Gitgita oraz jazdę autem przez Laurę.
+- Zacommitowano i wypchnięto wszystkie zmiany (Laura, Pajęczyna pająka Gitgita, decyzje `D-008`–`D-009` i dokumentacja) na `origin/main` pod automatyczny deploy na GitHub Pages.
 
 ## ➡️ Następne kroki (w kolejności)
-1. 🟡 Przetestować wdrożoną wersję na GitHub Pages (szczególnie jazdę autem, Lili i Pajęczynę na telefonie i komputerze).
+1. 🟡 Przetestować wdrożoną wersję na GitHub Pages (szczególnie Laurę, Pajęczynę pająka Gitgita i jazdę autem na telefonie i komputerze).
 2. ⚪ Rozbudowa bazy słówek *Tiger & Friends* 1–3 + panel „Słowniczek / Powtórki” oraz Sklepik za gwiazdki.
 3. ⚪ Mapa Misji oraz Etap 3 (budowanie mostu nad rzeką) i Etap 4 (bitwa na śnieżki z trajektorią i wiatrem).
 
@@ -29,16 +28,16 @@
 ---
 
 ## ✅ Działa poprawnie
-- Kompilacja TypeScript + Vite + PWA (`npm run build` kończy się kodem 0 i generuje `dist/sw.js` oraz `dist/avatars/lili_head.png`).
+- Kompilacja TypeScript + Vite + PWA (`npm run build` kończy się kodem 0 i generuje `dist/sw.js`, `dist/avatars/lili_head.png`, `dist/avatars/laura_head.png`, `dist/images/gitgit_web_scene.jpg`).
 - Aplikacja uruchamia się poprawnie (potwierdzone przez użytkownika i zweryfikowane w przeglądarce).
-- Profil startowy **Lili**, hybrydowy kreator/edytor z pełnym przebieraniem (`Sweterek Lili`, stroje, czapki, okulary, zwierzaki) i zapis profili w `localStorage` (`AvatarView.tsx`, `AvatarCreatorModal.tsx`, `ProfileSelectScreen.tsx`) — przetestowane w przeglądarce.
+- Profile startowe **Lili** i **Laury**, jednorazowa migracja w `storage.ts`, hybrydowy kreator/edytor 3 stylów z pełnym przebieraniem (`Sweterek Lili`, `Sweterek ze Słońcem`, stroje, czapki, okulary, zwierzaki) i zapis profili w `localStorage` (`AvatarView.tsx`, `AvatarCreatorModal.tsx`, `ProfileSelectScreen.tsx`) — przetestowane lokalnie.
 - Quiz części auta (bez zdradzania odpowiedzi głosem, z wygaszaniem błędnych opcji) oraz quiz paliwowy (`Mission1Stage1.tsx`) — przetestowane w przeglądarce.
-- Jazda autem w Phaser 4 + Matter.js (`CarDriveGame.tsx`) z 3-punktowym zawieszeniem, skokami, rampami, skrzyniami, przeszkodami, paskiem postępu i portretem Lili w kabinie — przetestowana w przeglądarce bez błędów JS.
-- Etap 2 Misji 1: **Angielska Pajęczyna** (`Mission1Stage2Web.tsx`) w trybie 1 gracza i 2 graczy, spięcie `Etap 1 → Etap 2 → wspólna Skrzynia Skarbów` (`Mission1Flow.tsx`) oraz `🕸️ Szybki test: Pajęczyna` — przetestowane w przeglądarce bez błędów JS.
+- Jazda autem w Phaser 4 + Matter.js (`CarDriveGame.tsx`) z 3-punktowym zawieszeniem, skokami, rampami, skrzyniami, przeszkodami, paskiem postępu i portretem Lili lub Laury w kabinie — przetestowana w przeglądarce bez błędów JS.
+- Etap 2 Misji 1: **Pajęczyna pająka Gitgita** (`Mission1Stage2Web.tsx`) z ilustracją `gitgit_web_scene.jpg` (pusta sieć po ratunku), 5 nićmi na promieniach sieci, trybem 1 i 2–4 graczy, spięciem `Etap 1 → Etap 2 → wspólna Skrzynia Skarbów` (`Mission1Flow.tsx`) oraz `🕸️ Szybki test: Pajęczyna` — przetestowane w przeglądarce bez błędów JS.
 
 ## 🟡 W trakcie / do weryfikacji
+- Weryfikacja działania nowej wersji (Laura + Pajęczyna pająka Gitgita) na opublikowanej stronie GitHub Pages po zakończeniu workflow deploy.
 - Odczucie z jazdy autem na fizycznym telefonie (przyciski dotykowe multi-touch) oraz działanie lektora TTS/SFX na telefonie użytkownika.
-- Automatyczny deploy nowych zmian na GitHub Pages po zatwierdzeniu wypchnięcia przez użytkownika.
 
 ## 🔴 Braki i znane problemy
 *(brak)*
@@ -58,6 +57,7 @@
 ## 📜 Historia sesji (starsze wpisy)
 | Data | Temat | Chat | Efekt |
 | :--- | :--- | :--- | :--- |
+| 2026-12-10 | Postać Lili z pełnym przebieraniem oraz Etap 2 Misji 1: Angielska Pajęczyna | `chaty/2026-12-09_03_plan_rozwoju_gry.txt` | Wdrożono hybrydową postać Lili (`lili_head.png`, `outfit_lili`), Etap 2 (`Mission1Stage2Web.tsx`), `Mission1Flow.tsx`, wypchnięto na `origin/main` (`D-006`, `D-007`) |
 | 2026-12-09 | Przebudowa fizyki jazdy autem, poprawki quizu Etapu 1 i weryfikacja w przeglądarce | `chaty/2026-12-09_03_plan_rozwoju_gry.txt` | Wdrożono 3-punktowe zawieszenie, wspólny skok, gładki teren z normalnymi, przeszkody fizyczne, metę z okrążeniami i poprawki quizu w `Mission1Stage1.tsx`; zapisano `D-005` |
 | 2026-12-09 | Potwierdzenie uruchomienia gry i propozycje dalszego rozwoju | `chaty/2026-12-09_03_plan_rozwoju_gry.txt` | Przejrzano kod Etapu 1, zidentyfikowano 3 usterki i zaproponowano 5 kierunków rozwoju gry |
 | 2026-12-08 | Szkielet PWA, kreator awatara i Etap 1 Misji 1 (Phaser + Matter.js) | `chaty/2026-12-08_02_koncepcja_i_wytyczne.txt` | Zainicjalizowano Vite + React + TS + Tailwind + PWA + GitHub Pages (`deploy.yml`), zapis w `localStorage`, kreator awatara, TTS/SFX, bazę *Tiger & Friends* oraz Etap 1 (`Mission1Stage1.tsx`, `CarDriveGame.tsx`) |

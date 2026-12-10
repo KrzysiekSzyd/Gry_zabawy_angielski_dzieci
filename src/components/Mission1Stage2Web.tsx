@@ -16,11 +16,11 @@ interface Mission1Stage2WebProps {
 const TOTAL_THREADS = 5;
 
 const THREAD_ANCHORS = [
-  { x1: 36, y1: 32, x2: 145, y2: 96, labelX: 82, labelY: 56 },
-  { x1: 284, y1: 32, x2: 175, y2: 96, labelX: 238, labelY: 56 },
-  { x1: 20, y1: 122, x2: 136, y2: 112, labelX: 70, labelY: 116 },
-  { x1: 300, y1: 122, x2: 184, y2: 112, labelX: 250, labelY: 116 },
-  { x1: 160, y1: 18, x2: 160, y2: 76, labelX: 160, labelY: 42 },
+  { x1: 112, y1: 382, x2: 262, y2: 568, labelX: 180, labelY: 468 },
+  { x1: 620, y1: 635, x2: 405, y2: 638, labelX: 515, labelY: 636 },
+  { x1: 48, y1: 638, x2: 222, y2: 638, labelX: 132, labelY: 638 },
+  { x1: 538, y1: 862, x2: 376, y2: 710, labelX: 458, labelY: 788 },
+  { x1: 432, y1: 492, x2: 356, y2: 576, labelX: 398, labelY: 530 },
 ];
 
 export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
@@ -169,14 +169,14 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
   const trappedDisplayName = trappedPlayer ? trappedPlayer.name : soloPet?.name ?? 'Leśny Tygrysek';
   const bubbleText =
     phase === 'rescued'
-      ? `Hurra! Jestem wolny! Dziękuję Wam! 🎉`
+      ? `Hurra! Już na wolności! Dziękuję Wam! 🎉`
       : cutCount === 0
-      ? `Ratunku! Wpadłem w Angielską Pajęczynę! Przetnijcie ${TOTAL_THREADS} nici!`
-      : `Super! Zostały jeszcze tylko ${remaining} ${remaining === 1 ? 'nić' : remaining <= 4 ? 'nici' : 'nici'}!`;
+      ? `Ratunku! Pająk Gitgit złapał mnie w swoją pajęczynę! Przetnijcie ${TOTAL_THREADS} nici!`
+      : `Super! ${remaining === 1 ? 'Została jeszcze tylko 1 nić!' : `Zostały jeszcze tylko ${remaining} nici!`}`;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-950 via-teal-900 to-emerald-900 p-4 sm:p-6">
-      <div className="max-w-4xl mx-auto space-y-5">
+      <div className="max-w-5xl mx-auto space-y-5">
         {/* Nagłówek etapu */}
         <header className="flex items-center justify-between bg-white/95 rounded-3xl p-3.5 sm:p-4 shadow-md border border-emerald-200">
           <button
@@ -204,56 +204,60 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
             <div className="text-center">
               <p className="text-xs font-bold uppercase text-emerald-600">Misja Uratowana!</p>
               <p className="font-black text-slate-800 text-base sm:text-lg">
-                {trappedDisplayName} jest bezpieczny!
+                {trappedDisplayName} już na wolności!
               </p>
             </div>
           )}
 
           <div className="text-right hidden sm:block">
             <p className="text-xs font-bold text-slate-400 uppercase">Misja 1 • Etap 2</p>
-            <p className="text-sm font-extrabold text-emerald-700">🕸️ Angielska Pajęczyna</p>
+            <p className="text-sm font-extrabold text-emerald-700">🕸️ Pajęczyna pająka Gitgita</p>
           </div>
         </header>
 
-        {/* Scena animowanej leśnej pajęczyny */}
-        <div className="relative bg-gradient-to-b from-emerald-900 via-emerald-800 to-teal-950 rounded-3xl p-4 sm:p-6 border-2 border-emerald-500/40 shadow-xl overflow-hidden">
-          {/* Świetliki w tle */}
-          <div className="pointer-events-none absolute inset-0 opacity-40">
-            <span className="absolute top-6 left-10 w-2 h-2 rounded-full bg-amber-300 animate-ping" />
-            <span className="absolute top-14 right-16 w-2 h-2 rounded-full bg-lime-300 animate-pulse" />
-            <span className="absolute bottom-8 left-24 w-2 h-2 rounded-full bg-yellow-200 animate-pulse" />
-          </div>
-
-          <div className="relative flex flex-col items-center gap-3">
+        {/* Główny układ: lewa kolumna scena pajęczyny Gitgita, prawa kolumna pytanie / nagroda */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Scena ilustrowanej leśnej pajęczyny pająka Gitgita */}
+          <div className="lg:col-span-5 relative bg-gradient-to-b from-emerald-900 via-emerald-950 to-teal-950 rounded-3xl p-4 border-2 border-emerald-500/40 shadow-xl flex flex-col items-center gap-3">
             {/* Dymek uwięzionego */}
-            <div className="bg-white text-slate-800 px-4 py-2 rounded-2xl shadow-md text-xs sm:text-sm font-extrabold text-center max-w-md border-2 border-emerald-200">
+            <div className="bg-white text-slate-800 px-4 py-2.5 rounded-2xl shadow-md text-xs sm:text-sm font-extrabold text-center w-full border-2 border-emerald-200">
               💬 <span className="text-emerald-700">{trappedDisplayName}:</span> „{bubbleText}”
             </div>
 
-            {/* Płótno SVG pajęczyny + postać w środku */}
-            <div className="relative w-full max-w-md h-52 flex items-center justify-center">
-              <svg viewBox="0 0 320 190" className="w-full h-full">
-                {/* Dekoracyjne pierścienie pajęczyny (zanikają po uwolnieniu) */}
-                {phase === 'rescue' && (
-                  <g
-                    fill="none"
-                    stroke="#e2e8f0"
-                    strokeOpacity={0.22 + remaining * 0.08}
-                    strokeWidth="1.5"
-                    strokeDasharray={remaining <= 2 ? '5 4' : undefined}
-                  >
-                    <circle cx="160" cy="105" r="36" />
-                    <circle cx="160" cy="105" r="64" />
-                    <circle cx="160" cy="105" r="92" />
-                  </g>
-                )}
+            {/* Ilustracja pajęczyny + interaktywna nakładka nici + uwięziony bohater */}
+            <div className="relative w-full max-w-[360px] lg:max-w-none mx-auto aspect-[3/4] rounded-2xl overflow-hidden border-2 border-emerald-400/35 shadow-xl bg-emerald-950">
+              <img
+                src={`${import.meta.env.BASE_URL}images/gitgit_web_scene.jpg`}
+                alt="Pajęczyna pająka Gitgita"
+                className="w-full h-full object-cover select-none pointer-events-none"
+              />
 
-                {/* 5 głównych nici trzymających uwięzionego */}
+              {/* Subtelny podpis pająka Gitgita */}
+              <div className="absolute top-2.5 right-2.5 bg-slate-950/75 backdrop-blur-xs text-amber-200 text-[11px] font-extrabold px-2.5 py-1 rounded-full border border-amber-300/35 shadow">
+                🕷️ Pająk Gitgit
+              </div>
+
+              {/* 5 interaktywnych nici dopasowanych do promieni pajęczyny */}
+              <svg
+                viewBox="0 0 768 1024"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+              >
+                <defs>
+                  <filter id="threadGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
                 {THREAD_ANCHORS.map((t, idx) => {
                   const isCut = idx < cutCount;
+                  const isActive = idx === threadIndex && phase === 'rescue';
                   const isSnapping = justCutIndex === idx;
-                  const stubX = t.x1 + (t.x2 - t.x1) * 0.22;
-                  const stubY = t.y1 + (t.y2 - t.y1) * 0.22;
+                  const stubX = t.x1 + (t.x2 - t.x1) * 0.24;
+                  const stubY = t.y1 + (t.y2 - t.y1) * 0.24;
 
                   return (
                     <g key={idx}>
@@ -264,45 +268,57 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
                             y1={t.y1}
                             x2={t.x2}
                             y2={t.y2}
-                            stroke={idx === threadIndex ? '#fde047' : '#f8fafc'}
-                            strokeWidth={idx === threadIndex ? 4 : 3}
+                            stroke={isActive ? '#fde047' : '#f1f5f9'}
+                            strokeWidth={isActive ? 11 : 7}
                             strokeLinecap="round"
-                            opacity={0.92}
+                            opacity={isActive ? 0.96 : 0.72}
+                            filter={isActive ? 'url(#threadGlow)' : undefined}
                           />
+                          {isActive && (
+                            <circle
+                              cx={t.labelX}
+                              cy={t.labelY}
+                              r="33"
+                              fill="#fde047"
+                              opacity="0.35"
+                              className="animate-ping"
+                            />
+                          )}
                           <circle
                             cx={t.labelX}
                             cy={t.labelY}
-                            r="11"
-                            fill={idx === threadIndex ? '#facc15' : '#334155'}
+                            r="24"
+                            fill={isActive ? '#facc15' : '#1e293b'}
+                            fillOpacity={isActive ? 1 : 0.88}
                             stroke="#ffffff"
-                            strokeWidth="2"
+                            strokeWidth="4.5"
                           />
                           <text
                             x={t.labelX}
-                            y={t.labelY + 4}
+                            y={t.labelY + 9}
                             textAnchor="middle"
-                            fontSize="11"
-                            fontWeight="bold"
-                            fill={idx === threadIndex ? '#451a03' : '#ffffff'}
+                            fontSize="26"
+                            fontWeight="900"
+                            fill={isActive ? '#451a03' : '#ffffff'}
                           >
                             {idx + 1}
                           </text>
                         </>
                       ) : (
                         <>
-                          {/* Zerwana końcówka przy drzewie */}
+                          {/* Zerwana końcówka nici przy brzegu sieci */}
                           <line
                             x1={t.x1}
                             y1={t.y1}
                             x2={stubX}
-                            y2={stubY + 10}
-                            stroke="#94a3b8"
-                            strokeWidth="2"
-                            strokeDasharray="3 3"
+                            y2={stubY + 26}
+                            stroke="#cbd5e1"
+                            strokeWidth="5"
+                            strokeDasharray="10 10"
                             opacity={0.55}
                           />
                           {isSnapping && (
-                            <text x={t.labelX} y={t.labelY + 5} textAnchor="middle" fontSize="20">
+                            <text x={t.labelX} y={t.labelY + 16} textAnchor="middle" fontSize="54">
                               ✂️
                             </text>
                           )}
@@ -311,43 +327,39 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
                     </g>
                   );
                 })}
-
-                {/* Miękki leśny mech na dole */}
-                <ellipse cx="160" cy="182" rx="115" ry="12" fill="#16a34a" opacity="0.7" />
               </svg>
 
-              {/* Pająk w rogu */}
-              {phase === 'rescue' && (
-                <span className="absolute top-2 right-6 text-3xl animate-bounce" title="Leśny pająk">
-                  🕷️
-                </span>
-              )}
-
-              {/* Uwięziony bohater lub zwierzak na środku sieci */}
+              {/* Uwięziony bohater lub zwierzak na środku pajęczyny (po ratunku spada na mech, zostawiając pustą sieć) */}
               <div
-                className={`absolute transition-all duration-500 ${
-                  phase === 'rescued' ? 'translate-y-7 scale-110' : '-translate-y-1'
+                className={`absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-700 ease-out flex flex-col items-center ${
+                  phase === 'rescued'
+                    ? 'left-[44%] top-[85%] w-[30%] scale-105'
+                    : 'left-[40.9%] top-[62.3%] w-[28%]'
                 }`}
               >
-                {trappedPlayer ? (
-                  <div className="relative">
-                    <AvatarView avatar={trappedPlayer.avatar} size="lg" />
-                    {phase === 'rescue' && (
-                      <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-slate-900/80 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
-                        W sieci!
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <div className="w-24 h-24 rounded-full bg-amber-100 border-4 border-white shadow-xl flex flex-col items-center justify-center">
-                    <span className="text-5xl">{soloPet?.emoji ?? '🐯'}</span>
-                  </div>
-                )}
+                <div className="relative w-full aspect-square">
+                  {trappedPlayer ? (
+                    <AvatarView avatar={trappedPlayer.avatar} size="responsive" />
+                  ) : (
+                    <div className="w-full h-full rounded-full bg-amber-100 border-4 border-white shadow-xl flex items-center justify-center">
+                      <span className="text-4xl sm:text-5xl">{soloPet?.emoji ?? '🐯'}</span>
+                    </div>
+                  )}
+                </div>
+                <span
+                  className={`mt-1 text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full whitespace-nowrap shadow ${
+                    phase === 'rescued'
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-slate-900/85 text-white border border-white/25'
+                  }`}
+                >
+                  {phase === 'rescued' ? '✨ Wolność!' : 'W sieci!'}
+                </span>
               </div>
             </div>
 
             {/* Pasek przeciętych nici */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap justify-center items-center gap-2 pt-0.5">
               {Array.from({ length: TOTAL_THREADS }).map((_, idx) => (
                 <span
                   key={idx}
@@ -365,116 +377,118 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
               ))}
             </div>
           </div>
-        </div>
 
-        {/* Karta pytania lub podsumowanie ratunku */}
-        {phase === 'rescue' ? (
-          <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-md border border-emerald-100 max-w-2xl mx-auto space-y-5">
-            <div className="bg-sky-50 rounded-2xl p-4 sm:p-5 border border-sky-100 space-y-3 text-center">
-              <p className="text-slate-700 font-bold text-base sm:text-lg">
-                {currentQuestion.promptPl}
-              </p>
+          {/* Karta pytania lub podsumowanie ratunku */}
+          <div className="lg:col-span-7">
+            {phase === 'rescue' ? (
+              <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-md border border-emerald-100 space-y-5">
+                <div className="bg-sky-50 rounded-2xl p-4 sm:p-5 border border-sky-100 space-y-3 text-center">
+                  <p className="text-slate-700 font-bold text-base sm:text-lg">
+                    {currentQuestion.promptPl}
+                  </p>
 
-              {!currentQuestion.hideText && (
-                <p className="text-2xl sm:text-3xl font-black text-sky-800 tracking-wide">
-                  „{currentQuestion.promptEn}”
-                </p>
-              )}
+                  {!currentQuestion.hideText && (
+                    <p className="text-2xl sm:text-3xl font-black text-sky-800 tracking-wide">
+                      „{currentQuestion.promptEn}”
+                    </p>
+                  )}
 
-              <div className="flex items-center justify-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentQuestion.audioText, 0.92)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow"
-                >
-                  <Volume2 className="w-4 h-4" />
-                  Posłuchaj
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentQuestion.audioText, 0.65)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
-                >
-                  <Turtle className="w-4 h-4" />
-                  Wolniej
-                </button>
-              </div>
-            </div>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => speakEnglish(currentQuestion.audioText, 0.92)}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                      Posłuchaj
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => speakEnglish(currentQuestion.audioText, 0.65)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
+                    >
+                      <Turtle className="w-4 h-4" />
+                      Wolniej
+                    </button>
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              {currentQuestion.options.map((opt, idx) => {
-                const isEliminated = eliminatedIndices.includes(idx);
-                const isCorrectAndDone = isAdvancing && idx === currentQuestion.correctIndex;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={isEliminated || isAdvancing}
-                    onClick={() => handleAnswer(idx)}
-                    className={`flex flex-col items-center justify-center gap-2 p-4 sm:p-5 rounded-2xl border-2 transition shadow-xs ${
-                      isCorrectAndDone
-                        ? 'border-emerald-500 bg-emerald-100 scale-[1.02]'
-                        : isEliminated
-                        ? 'border-slate-100 bg-slate-100 opacity-40 cursor-not-allowed grayscale'
-                        : 'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/50 active:scale-95'
+                <div className="grid grid-cols-2 gap-3">
+                  {currentQuestion.options.map((opt, idx) => {
+                    const isEliminated = eliminatedIndices.includes(idx);
+                    const isCorrectAndDone = isAdvancing && idx === currentQuestion.correctIndex;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={isEliminated || isAdvancing}
+                        onClick={() => handleAnswer(idx)}
+                        className={`flex flex-col items-center justify-center gap-2 p-4 sm:p-5 rounded-2xl border-2 transition shadow-xs ${
+                          isCorrectAndDone
+                            ? 'border-emerald-500 bg-emerald-100 scale-[1.02]'
+                            : isEliminated
+                            ? 'border-slate-100 bg-slate-100 opacity-40 cursor-not-allowed grayscale'
+                            : 'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/50 active:scale-95'
+                        }`}
+                      >
+                        <span className="text-4xl sm:text-5xl">{opt.emoji}</span>
+                        <span className="font-extrabold text-slate-800 text-base sm:text-lg">
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {feedback && (
+                  <div
+                    className={`p-3.5 rounded-2xl text-center font-bold text-sm sm:text-base ${
+                      feedback.type === 'ok'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-900'
                     }`}
                   >
-                    <span className="text-4xl sm:text-5xl">{opt.emoji}</span>
-                    <span className="font-extrabold text-slate-800 text-base sm:text-lg">
-                      {opt.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {feedback && (
-              <div
-                className={`p-3.5 rounded-2xl text-center font-bold text-sm sm:text-base ${
-                  feedback.type === 'ok'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-900'
-                }`}
-              >
-                {feedback.text}
+                    {feedback.text}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-emerald-300 text-center space-y-5">
+                <h2 className="text-2xl sm:text-3xl font-black text-emerald-700 flex items-center justify-center gap-2">
+                  <Sparkles className="w-7 h-7 text-amber-500" />
+                  Udało się! {trappedDisplayName} już na wolności!
+                </h2>
+                <p className="text-slate-600 font-medium">
+                  Świetna współpraca! Wszystkie 5 nici pajęczyny pająka Gitgita przecięte. Oto zdobyte gwiazdki z etapu:
+                </p>
+                <div className="grid sm:grid-cols-2 gap-2.5 text-left">
+                  {team.map((player) => (
+                    <div
+                      key={player.id}
+                      className="flex items-center justify-between p-3 rounded-2xl bg-emerald-50 border border-emerald-200"
+                    >
+                      <span className="font-extrabold text-slate-800">{player.name}</span>
+                      <span className="font-black text-amber-600">
+                        ⭐ +{starsByPlayer[player.id] ?? 0}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('win');
+                    onComplete(starsByPlayer);
+                  }}
+                  className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-lg shadow-lg"
+                >
+                  <Gift className="w-6 h-6" />
+                  Otwórz Skrzynię Skarbów! 🎁
+                </button>
               </div>
             )}
           </div>
-        ) : (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-emerald-300 max-w-xl mx-auto text-center space-y-5">
-            <h2 className="text-2xl sm:text-3xl font-black text-emerald-700 flex items-center justify-center gap-2">
-              <Sparkles className="w-7 h-7 text-amber-500" />
-              {trappedDisplayName} Uwolniony!
-            </h2>
-            <p className="text-slate-600 font-medium">
-              Świetna współpraca! Wszystkie 5 nici pajęczyny przecięte. Oto zdobyte gwiazdki z etapu:
-            </p>
-            <div className="grid sm:grid-cols-2 gap-2.5 text-left">
-              {team.map((player) => (
-                <div
-                  key={player.id}
-                  className="flex items-center justify-between p-3 rounded-2xl bg-emerald-50 border border-emerald-200"
-                >
-                  <span className="font-extrabold text-slate-800">{player.name}</span>
-                  <span className="font-black text-amber-600">
-                    ⭐ +{starsByPlayer[player.id] ?? 0}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                playSfx('win');
-                onComplete(starsByPlayer);
-              }}
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-lg shadow-lg"
-            >
-              <Gift className="w-6 h-6" />
-              Otwórz Skrzynię Skarbów! 🎁
-            </button>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

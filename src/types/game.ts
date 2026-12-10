@@ -2,7 +2,7 @@ export type EnglishLevel = 1 | 2 | 3;
 export type PhysicsLevel = 1 | 2 | 3;
 
 export interface AvatarConfig {
-  characterPreset?: 'custom' | 'lili';
+  characterPreset?: 'custom' | 'lili' | 'laura';
   skinColor: string;
   hairStyle: 'short' | 'long' | 'spiky' | 'pigtails';
   hairColor: string;

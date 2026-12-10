@@ -4,20 +4,29 @@ import { AVATAR_ITEMS } from '../data/avatarItems';
 
 interface AvatarViewProps {
   avatar: AvatarConfig;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'responsive';
   className?: string;
 }
 
 export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', className = '' }) => {
   const clipId = useId();
   const sizeClass =
-    size === 'sm' ? 'w-14 h-14' : size === 'lg' ? 'w-32 h-32' : 'w-20 h-20';
+    size === 'responsive'
+      ? 'w-full h-full'
+      : size === 'sm'
+      ? 'w-14 h-14'
+      : size === 'lg'
+      ? 'w-32 h-32'
+      : 'w-20 h-20';
 
   const isLili = avatar.characterPreset === 'lili';
+  const isLaura = avatar.characterPreset === 'laura';
+  const isIllustrated = isLili || isLaura;
   const outfitItem = AVATAR_ITEMS.find((i) => i.id === avatar.outfit);
   const outfitColor = outfitItem?.color || '#10b981';
   const petItem = AVATAR_ITEMS.find((i) => i.id === avatar.pet);
   const liliHeadUrl = `${import.meta.env.BASE_URL}avatars/lili_head.png`;
+  const lauraHeadUrl = `${import.meta.env.BASE_URL}avatars/laura_head.png`;
 
   const renderOutfit = () => (
     <g>
@@ -29,6 +38,22 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
           <path d="M32 69 Q50 79 68 69" fill="none" stroke="#8b5cf6" strokeWidth="4" strokeLinecap="round" />
           <path d="M36 69 L37 74 M43 72 L44 77 M50 73 L50 78 M57 72 L56 77 M64 69 L63 74" stroke="#6d28d9" strokeWidth="1.4" strokeLinecap="round" />
           <path d="M20 88 L80 88 L82 96 L18 96 Z" fill="#4c1d95" />
+        </g>
+      )}
+      {avatar.outfit === 'outfit_laura' && (
+        <g>
+          {/* Czerwony ściągacz, słońce na piersi i plisowana spódniczka Laury */}
+          <path d="M32 69 Q50 79 68 69" fill="none" stroke="#dc2626" strokeWidth="4" strokeLinecap="round" />
+          <path d="M36 69 L37 74 M43 72 L44 77 M50 73 L50 78 M57 72 L56 77 M64 69 L63 74" stroke="#991b1b" strokeWidth="1.4" strokeLinecap="round" />
+          <circle cx="50" cy="81" r="4.5" fill="#f97316" stroke="#ea580c" strokeWidth="1.2" />
+          <path
+            d="M50 74.5 L50 72.5 M50 87.5 L50 89.5 M43.5 81 L41.5 81 M56.5 81 L58.5 81 M45.4 76.4 L43.9 74.9 M54.6 85.6 L56.1 87.1 M54.6 76.4 L56.1 74.9 M45.4 85.6 L43.9 87.1"
+            stroke="#ea580c"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <path d="M19 89 L81 89 L82 96 L18 96 Z" fill="#b91c1c" />
+          <path d="M28 89 L27 96 M39 89 L38 96 M50 89 L50 96 M61 89 L62 96 M72 89 L73 96" stroke="#7f1d1d" strokeWidth="1.4" />
         </g>
       )}
       {avatar.outfit === 'outfit_green' && (
@@ -72,7 +97,14 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
         </defs>
 
         {/* Zewnętrzne obramowanie kółka */}
-        <circle cx="50" cy="50" r="46" fill={isLili ? '#dbeafe' : '#e0f2fe'} stroke="#ffffff" strokeWidth="4" />
+        <circle
+          cx="50"
+          cy="50"
+          r="46"
+          fill={isLaura ? '#fef3c7' : isLili ? '#dbeafe' : '#e0f2fe'}
+          stroke="#ffffff"
+          strokeWidth="4"
+        />
 
         <g clipPath={`url(#${clipId})`}>
           {isLili && (
@@ -82,19 +114,27 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
               <ellipse cx="50" cy="92" rx="48" ry="18" fill="#bef264" opacity="0.55" />
             </>
           )}
+          {isLaura && (
+            <>
+              {/* Słoneczna łąka w tle dla Laury */}
+              <rect x="4" y="4" width="92" height="92" fill="#e0f2fe" />
+              <circle cx="76" cy="22" r="10" fill="#fef08a" opacity="0.85" />
+              <ellipse cx="50" cy="92" rx="48" ry="18" fill="#a3e635" opacity="0.65" />
+            </>
+          )}
 
           {/* Włosy z tyłu (dla własnego awatara SVG) */}
-          {!isLili && avatar.hairStyle === 'long' && (
+          {!isIllustrated && avatar.hairStyle === 'long' && (
             <path d="M26 42 Q22 72 28 84 L72 84 Q78 72 74 42 Z" fill={avatar.hairColor} />
           )}
-          {!isLili && avatar.hairStyle === 'pigtails' && (
+          {!isIllustrated && avatar.hairStyle === 'pigtails' && (
             <>
               <circle cx="22" cy="48" r="10" fill={avatar.hairColor} />
               <circle cx="78" cy="48" r="10" fill={avatar.hairColor} />
             </>
           )}
 
-          {/* Strój (wspólny dla obu trybów — dzieci mogą w pełni przebierać także Lili!) */}
+          {/* Strój (wspólny dla wszystkich postaci — dzieci mogą w pełni przebierać także Lili i Laurę!) */}
           {renderOutfit()}
 
           {isLili ? (
@@ -156,6 +196,68 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
                   <path d="M26 32 Q50 11 74 32 Z" fill="#06b6d4" />
                   <rect x="25" y="29" width="50" height="6" rx="3" fill="#cffafe" />
                   <circle cx="50" cy="12" r="5" fill="#ffffff" />
+                </g>
+              )}
+            </>
+          ) : isLaura ? (
+            <>
+              {/* Oryginalna wycięta głowa i koczek Laury */}
+              <image
+                href={lauraHeadUrl}
+                x="14"
+                y="5"
+                width="72"
+                height="72"
+                preserveAspectRatio="xMidYMid meet"
+              />
+
+              {/* Szalik (na szyi nad strojem) */}
+              {avatar.accessory === 'acc_scarf' && (
+                <path d="M36 66 Q50 74 64 66 L61 74 Q50 80 39 74 Z" fill="#e11d48" stroke="#9f1239" strokeWidth="1" />
+              )}
+
+              {/* Okulary / Gogle dopasowane do dużych oczu Laury */}
+              {avatar.accessory === 'acc_glasses' && (
+                <g stroke="#1e293b" strokeWidth="2.1" fill="none">
+                  <circle cx="41" cy="46.8" r="7.5" />
+                  <circle cx="58.5" cy="46.3" r="7.5" />
+                  <line x1="48.5" y1="46.5" x2="51" y2="46.5" />
+                </g>
+              )}
+              {avatar.accessory === 'acc_goggles' && (
+                <g>
+                  <rect x="32.5" y="39.5" width="16" height="13" rx="5" fill="#38bdf8" fillOpacity="0.4" stroke="#f97316" strokeWidth="2.5" />
+                  <rect x="50.5" y="39" width="16" height="13" rx="5" fill="#38bdf8" fillOpacity="0.4" stroke="#f97316" strokeWidth="2.5" />
+                  <line x1="48.5" y1="46" x2="50.5" y2="46" stroke="#f97316" strokeWidth="2.5" />
+                </g>
+              )}
+
+              {/* Czapki dopasowane do głowy / koczka Laury */}
+              {avatar.hat === 'hat_cap' && (
+                <g>
+                  <path d="M24 31 Q50 7 76 31 Z" fill="#2563eb" />
+                  <path d="M22 31 L82 31 Q82 35 72 35 L24 33 Z" fill="#1d4ed8" />
+                </g>
+              )}
+              {avatar.hat === 'hat_helmet' && (
+                <g>
+                  <path d="M23 36 Q23 8 50 8 Q77 8 77 36 Z" fill="#ef4444" />
+                  <path d="M46 8 L54 8 L54 33 L46 33 Z" fill="#ffffff" />
+                </g>
+              )}
+              {avatar.hat === 'hat_crown' && (
+                <path
+                  d="M36 22 L39 10 L45 17 L50 8 L55 17 L61 10 L64 22 Z"
+                  fill="#f59e0b"
+                  stroke="#b45309"
+                  strokeWidth="1.5"
+                />
+              )}
+              {avatar.hat === 'hat_winter' && (
+                <g>
+                  <path d="M24 32 Q50 8 76 32 Z" fill="#06b6d4" />
+                  <rect x="23" y="29" width="54" height="6" rx="3" fill="#cffafe" />
+                  <circle cx="50" cy="10" r="5" fill="#ffffff" />
                 </g>
               )}
             </>

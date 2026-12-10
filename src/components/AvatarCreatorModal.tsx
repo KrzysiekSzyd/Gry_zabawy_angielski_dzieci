@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Lock, Check, X, Sparkles, Palette } from 'lucide-react';
+import { Lock, Check, X, Sparkles, Palette, Sun } from 'lucide-react';
 import { AvatarConfig, EnglishLevel, PlayerProfile } from '../types/game';
 import { AVATAR_ITEMS, HAIR_COLORS, HAIR_STYLES, SKIN_COLORS } from '../data/avatarItems';
-import { DEFAULT_AVATAR, LILI_DEFAULT_AVATAR } from '../utils/storage';
+import { DEFAULT_AVATAR, LAURA_DEFAULT_AVATAR, LILI_DEFAULT_AVATAR } from '../utils/storage';
 import { AvatarView } from './AvatarView';
 import { playSfx } from '../utils/audio';
 
@@ -24,23 +24,42 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
   const unlocked =
     existingProfile?.unlockedItems ?? AVATAR_ITEMS.filter((i) => i.starter).map((i) => i.id);
   const isLili = avatar.characterPreset === 'lili';
+  const isLaura = avatar.characterPreset === 'laura';
+  const isIllustrated = isLili || isLaura;
 
-  const handleSelectPreset = (preset: 'lili' | 'custom') => {
+  const handleSelectPreset = (preset: 'lili' | 'laura' | 'custom') => {
     playSfx('click');
     if (preset === 'lili') {
       setAvatar((prev) => ({
         ...prev,
         characterPreset: 'lili',
         outfit:
-          prev.outfit === DEFAULT_AVATAR.outfit && !existingProfile
+          !existingProfile &&
+          (prev.outfit === DEFAULT_AVATAR.outfit || prev.outfit === LAURA_DEFAULT_AVATAR.outfit)
             ? LILI_DEFAULT_AVATAR.outfit
             : prev.outfit,
       }));
-      if (!existingProfile && !name.trim()) {
+      if (!existingProfile && (!name.trim() || name.trim() === 'Laura')) {
         setName('Lili');
+      }
+    } else if (preset === 'laura') {
+      setAvatar((prev) => ({
+        ...prev,
+        characterPreset: 'laura',
+        outfit:
+          !existingProfile &&
+          (prev.outfit === DEFAULT_AVATAR.outfit || prev.outfit === LILI_DEFAULT_AVATAR.outfit)
+            ? LAURA_DEFAULT_AVATAR.outfit
+            : prev.outfit,
+      }));
+      if (!existingProfile && (!name.trim() || name.trim() === 'Lili')) {
+        setName('Laura');
       }
     } else {
       setAvatar((prev) => ({ ...prev, characterPreset: 'custom' }));
+      if (!existingProfile && (name.trim() === 'Lili' || name.trim() === 'Laura')) {
+        setName('');
+      }
     }
   };
 
@@ -48,7 +67,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
     e.preventDefault();
     playSfx('correct');
     onSave({
-      name: name.trim() || (isLili ? 'Lili' : 'Bohater'),
+      name: name.trim() || (isLili ? 'Lili' : isLaura ? 'Laura' : 'Bohater'),
       englishLevel,
       avatar,
     });
@@ -127,7 +146,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
                 maxLength={16}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="np. Lili, Zosia lub Kacper"
+                placeholder="np. Lili, Laura lub Kacper"
                 className="w-full px-4 py-2.5 rounded-xl border-2 border-emerald-200 focus:border-emerald-500 outline-none text-lg font-bold bg-white"
               />
             </div>
@@ -159,10 +178,10 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
           </div>
         </div>
 
-        {/* Styl bohatera: Lili (Ilustracja) vs Własny Awatar */}
+        {/* Styl bohatera: Lili (Ilustracja) vs Laura (Ilustracja) vs Własny Awatar */}
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Styl bohatera</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
               onClick={() => handleSelectPreset('lili')}
@@ -177,13 +196,38 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
                 alt="Lili"
                 className="w-11 h-11 rounded-full bg-sky-100 object-contain shrink-0 border border-purple-200"
               />
-              <div>
+              <div className="min-w-0">
                 <p className="font-extrabold text-sm text-slate-800 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                  Lili (Ilustracja)
+                  <Sparkles className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                  <span className="truncate">Lili (Ilustracja)</span>
                 </p>
                 <p className="text-[11px] text-slate-500 font-medium leading-tight">
-                  Oryginalna buzia + przebieranie ubrań
+                  Oryginalna buzia + przebieranie
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectPreset('laura')}
+              className={`flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition ${
+                isLaura
+                  ? 'border-amber-500 bg-amber-50 shadow-sm'
+                  : 'border-slate-200 bg-white hover:border-amber-300'
+              }`}
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}avatars/laura_head.png`}
+                alt="Laura"
+                className="w-11 h-11 rounded-full bg-amber-100 object-contain shrink-0 border border-amber-200"
+              />
+              <div className="min-w-0">
+                <p className="font-extrabold text-sm text-slate-800 flex items-center gap-1">
+                  <Sun className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span className="truncate">Laura (Ilustracja)</span>
+                </p>
+                <p className="text-[11px] text-slate-500 font-medium leading-tight">
+                  Oryginalny koczek + przebieranie
                 </p>
               </div>
             </button>
@@ -192,7 +236,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
               type="button"
               onClick={() => handleSelectPreset('custom')}
               className={`flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition ${
-                !isLili
+                !isIllustrated
                   ? 'border-emerald-500 bg-emerald-50 shadow-sm'
                   : 'border-slate-200 bg-white hover:border-emerald-300'
               }`}
@@ -200,20 +244,24 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
               <span className="w-11 h-11 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
                 <Palette className="w-5 h-5" />
               </span>
-              <div>
-                <p className="font-extrabold text-sm text-slate-800">Własny Awatar</p>
+              <div className="min-w-0">
+                <p className="font-extrabold text-sm text-slate-800 truncate">Własny Awatar</p>
                 <p className="text-[11px] text-slate-500 font-medium leading-tight">
-                  Wybierz kolor skóry i fryzurę
+                  Wybierz skórę i fryzurę
                 </p>
               </div>
             </button>
           </div>
         </div>
 
-        {/* Skóra i włosy (tylko dla Własnego Awatara) lub info dla Lili */}
+        {/* Skóra i włosy (tylko dla Własnego Awatara) lub info dla Lili / Laury */}
         {isLili ? (
           <div className="bg-purple-50 border border-purple-200 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-purple-900">
             ✨ Lili ma swój oryginalny rysunek twarzy i ciemnych włosów — poniżej możesz dowolnie zmieniać jej stroje, czapki, dodatki i zwierzaki!
+          </div>
+        ) : isLaura ? (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-amber-950">
+            ☀️ Laura ma swój oryginalny rysunek buzi z koczkiem — poniżej możesz dowolnie zmieniać jej stroje, czapki, dodatki i zwierzaki!
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 gap-4">
