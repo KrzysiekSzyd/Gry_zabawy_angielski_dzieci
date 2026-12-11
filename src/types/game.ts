@@ -12,6 +12,17 @@ export interface AvatarConfig {
   pet: string;
 }
 
+export interface WordMasteryStat {
+  wordId: string;
+  seen: number;
+  correct: number;
+  mistakes: number;
+  spellingMistakes: number;
+  streak: number;
+  mastery: number; // 0..100
+  lastSeenAt: number;
+}
+
 export interface PlayerProfile {
   id: string;
   name: string;
@@ -20,6 +31,7 @@ export interface PlayerProfile {
   unlockedItems: string[];
   stars: number;
   reviewWords: string[]; // IDs słówek do powtórki
+  wordStats: Record<string, WordMasteryStat>;
   missionsCompleted: number;
 }
 
@@ -32,7 +44,11 @@ export type WordCategory =
   | 'house'
   | 'food'
   | 'nature'
-  | 'actions';
+  | 'actions'
+  | 'school'
+  | 'body'
+  | 'toys'
+  | 'weather';
 
 export interface WordItem {
   id: string;

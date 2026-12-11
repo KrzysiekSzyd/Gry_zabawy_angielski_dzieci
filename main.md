@@ -13,10 +13,10 @@ Legenda statusów: `✅ działa` · `🟡 w trakcie / do weryfikacji` · `🔴 b
 | Warstwa | Technologia | Status |
 | :--- | :--- | :--- |
 | Interfejs i awatar | React + TypeScript + Vite + Tailwind CSS (PWA) | ✅ |
-| Plansza przygody 2.5D | React + CSS 3D `preserve-3d` + SVG (`AdventureBoardScreen.tsx`) | ✅ |
-| Fizyka mini-gier | Phaser 4 + Matter.js | ✅ |
+| Plansza przygody 2.5D | React + CSS 3D `preserve-3d` + `rAF` / `touch-none` + SVG (`AdventureBoardScreen.tsx`) | ✅ |
+| Fizyka i zręczność mini-gier | Phaser 4 + Matter.js (`CarDriveGame.tsx`) + 4 mini-gry HTML5/rAF (`minigames/`) | ✅ |
 | Dźwięk i lektor | Web Speech API (TTS) + Web Audio API (SFX) | 🟡 |
-| Zapis i Dane | `localStorage` (profile, stan planszy, powtórki) + TS (`vocabulary.ts`, `boardMap.ts`) | ✅ |
+| Zapis i Dane | `localStorage` (profile, `wordStats`, stan planszy) + algorytm 60/20/20 (`wordMastery.ts`, `vocabulary.ts`) | ✅ |
 | Hosting | GitHub Pages (`.github/workflows/deploy.yml`) | 🟡 |
 | Multiplayer (etap 2) | Colyseus / Supabase Realtime | 💡 |
 
@@ -31,36 +31,44 @@ public/
 src/
 ├── App.tsx                         # Główny stan aplikacji, drużyna i nawigacja (profiles <-> board / mission1)
 ├── main.tsx                        # Punkt wejścia React
-├── index.css                       # Tailwind CSS v4 + style dotykowe i 3D Pop-up
-├── types/game.ts                   # Typy (profile, presety Lili/Laury, pytania 3 formatów, stan planszy i grzybki)
+├── index.css                       # Tailwind CSS v4 + style dotykowe i 3D Pop-up (`will-change: transform`)
+├── types/game.ts                   # Typy (profile, WordMasteryStat, presety Lili/Laury, pytania, plansza, grzybki)
 ├── data/
-│   ├── avatarItems.ts              # Stroje (w tym Sweterek Lili i Sweterek ze Słońcem), czapki, dodatki, zwierzaki
+│   ├── avatarItems.ts              # Stroje (Sweterek Lili, Sweterek ze Słońcem), czapki, dodatki, zwierzaki
 │   ├── boardMap.ts                 # Definicja dużej planszy 2.5D (10 węzłów, ścieżki, dekoracje)
-│   └── vocabulary.ts               # Części auta, 3 modele aut, Tiger & Friends 1–3 (+ nature/actions), zdania z luką, grzybki i generatory
+│   └── vocabulary.ts               # Części auta (7), 3 auta, 132 słowa Tiger & Friends 1–3, 32 zdania, generatory adaptacyjne
 ├── utils/
-│   ├── audio.ts                    # Lektor angielski (Web Speech API) + SFX (Web Audio API: m.in. smash, boost, mud, lap, snap, rescue)
-│   └── storage.ts                  # Zapis/odczyt profili (startowe Lili i Laura + jednorazowa migracja) i sesji planszy w localStorage
+│   ├── audio.ts                    # Lektor angielski (Web Speech API) + SFX (Web Audio API)
+│   ├── storage.ts                  # Zapis/odczyt profili (migracja wordStats z reviewWords) i sesji planszy w localStorage
+│   └── wordMastery.ts              # Śledzenie opanowania słówek (recordWordAttempt) i algorytm doboru 60/20/20 (selectAdaptiveWords)
 └── components/
     ├── AvatarView.tsx              # Warstwowy renderer awatara SVG + hybrydowe portrety Lili i Laury z przebieraniem
     ├── AvatarCreatorModal.tsx      # Kreator / edytor awatara (Lili vs Laura vs Własny Awatar) i poziomu angielskiego
-    ├── ProfileSelectScreen.tsx     # Ekran startowy: wybór drużyny (1–4), trudności fizyki oraz szybki test Pajęczyny
-    ├── AdventureBoardScreen.tsx    # Duża plansza 2.5D „Pop-up” z energią tury (3⚡), Grzybkami i wielokrotnym wejściem
-    ├── SpiderWebModal.tsx          # 5-pytaniowa Pajęczyna pająka Gitgita w drodze (choice / sentence / spelling + ilustracja)
+    ├── ProfileSelectScreen.tsx     # Ekran startowy: drużyna (1–4), trudność, szybki test Pajęczyny i przycisk 📖 Słowniczka
+    ├── WordDictionaryModal.tsx     # Okno „Osobisty Słowniczek” (🟢 Znam / 🟠 Ćwiczę / 🔵 Nowe, filtry, błędy pisowni, TTS)
+    ├── AdventureBoardScreen.tsx    # Duża plansza 2.5D z płynnym rAF/zoom/pinch, paskiem „Idź obok:”, Grzybkami i dispatch mini-gier
+    ├── SpiderWebModal.tsx          # 5-pytaniowa Pajęczyna Gitgita + współdzielony `QuestionSolver` (2-wierszowy formularz pisowni)
     ├── MushroomModal.tsx           # Sadzenie i otwieranie znikających Grzybków-Wiadomości
-    ├── LocationChallengeModal.tsx  # Zadania lokacji tymczasowych oraz finał Zamku Skarbów
+    ├── LocationChallengeModal.tsx  # Quizowe wyzwania lokacji kluczowych (Lotnisko, Most, Śnieżki, Zamek) przed Paczkami 2–3
     ├── Mission1Flow.tsx            # Orkiestrator Misji 1 (szybki test Pajęczyny / spięcie Etap 1 → Etap 2 → Skrzynia)
     ├── Mission1Stage1.tsx          # Przebieg turowy Leśnego Rajdu (części auta, wybór auta, paliwo, jazda)
     ├── Mission1Stage2Web.tsx       # Samodzielny Etap 2: Pajęczyna pająka Gitgita (ratowanie przyjaciela / zwierzaka)
-    └── CarDriveGame.tsx            # Mini-gra jazdy autem w Phaser 4 + Matter.js (portret Lili/Laury z czapką w kabinie)
+    ├── CarDriveGame.tsx            # Mini-gra jazdy autem w Phaser 4 + Matter.js (portret Lili/Laury z czapką w kabinie)
+    └── minigames/                  # 4 interaktywne mini-gry dla pól przystankowych
+        ├── types.ts                # Wspólne typy (`MiniGameResult`, `StopoverMiniGameProps`)
+        ├── RiverFishingGame.tsx    # 🌊 Brzeg Rzeki — „Łowienie Rybek”
+        ├── OwlFlashlightGame.tsx   # 🦉 Polana Sowy — „Nocna Latarka”
+        ├── PineBasketGame.tsx      # 🌲 Sosnowy Zakręt — „Leśny Koszyk”
+        └── MeadowButterfliesGame.tsx # 🌻 Słoneczna Łąka — „Motylkowe Pary”
 ```
 
 ### 1.2. Model danych
 | Kolekcja / tabela / plik | Zawartość | Kto czyta / pisze |
 | :--- | :--- | :--- |
-| `localStorage` (`druzyna_slow_profiles_v1`, `druzyna_slow_seeded_laura_v1`) | Lista `PlayerProfile`: `id`, `name`, `englishLevel`, `avatar` (`characterPreset`: `'lili'` / `'laura'` / `'custom'`), `unlockedItems`, `stars`, `reviewWords`, `missionsCompleted` | `src/utils/storage.ts` (czyta/pisze; przy pierwszym starcie tworzy profile Lili i Laury, a obecnym graczom jednorazowo dopisuje Laurę) |
+| `localStorage` (`druzyna_slow_profiles_v1`, `druzyna_slow_seeded_laura_v1`) | Lista `PlayerProfile`: `id`, `name`, `englishLevel`, `avatar`, `unlockedItems`, `stars`, `reviewWords`, `wordStats` (`Record<string, WordMasteryStat>` z `seen`, `correct`, `mistakes`, `spellingMistakes`, `streak`, `mastery`, `lastSeenAt`), `missionsCompleted` | `src/utils/storage.ts` (czyta/pisze i migruje stare `reviewWords` do `wordStats`) + `src/utils/wordMastery.ts` |
 | `localStorage` (`druzyna_slow_board_v1`) | `BoardSessionState`: pozycje pionków graczy, aktywna tura, `energyLeft`, gwiazdki/wizyty/klucze na lokacjach, aktywne `mushrooms` | `src/utils/storage.ts`, `AdventureBoardScreen.tsx` |
 | `src/data/boardMap.ts` | `BOARD_NODES` (10 lokacji), `BOARD_EDGES`, `BOARD_DECORATIONS`, `DEFAULT_TURN_ENERGY` (`3`), `KEYS_REQUIRED_FOR_CASTLE` (`3`) | `AdventureBoardScreen.tsx` (czyta) |
-| `src/data/vocabulary.ts` | `CAR_PARTS_POOL`, `VOCABULARY_POOL` (z `nature`/`actions`), `SENTENCE_QUESTIONS_POOL`, `MUSHROOM_PRESETS`, `CAR_OPTIONS`, generatory Pajęczyny i lokacji | `SpiderWebModal.tsx`, `MushroomModal.tsx`, `LocationChallengeModal.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx` |
+| `src/data/vocabulary.ts` | `CAR_PARTS_POOL` (7), `VOCABULARY_POOL` (132), `ALL_DICTIONARY_WORDS` (139), `SENTENCE_QUESTIONS_POOL` (32), `CATEGORY_LABELS_PL`, `MUSHROOM_PRESETS`, `CAR_OPTIONS`, generatory 60/20/20 i `selectMiniGameWords` | Wszystkie quizy, Pajęczyna, `WordDictionaryModal.tsx` i 4 mini-gry w `minigames/` |
 | `src/data/avatarItems.ts` | Lista `AVATAR_ITEMS` (startery m.in. `outfit_lili`, `outfit_laura` „Sweterek ze Słońcem” i nagrody ze skrzyń) | `AvatarView.tsx`, `AvatarCreatorModal.tsx`, `LocationChallengeModal.tsx`, `Mission1Flow.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx` |
 
 ---
@@ -69,8 +77,8 @@ src/
 
 | Element / widok | Prowadzi do | Dostępny od | Status |
 | :--- | :--- | :--- | :--- |
-| `ProfileSelectScreen` | `AvatarCreatorModal`, `AdventureBoardScreen` lub `Mission1Flow` (`stage2` w szybkim teście) | Start aplikacji | ✅ |
-| `AdventureBoardScreen` | `SpiderWebModal` (w drodze) → lokacje (`Mission1Stage1` lub `LocationChallengeModal`), `PlantMushroomModal`, `OpenMushroomModal`, przekazanie telefonu, powrót do `ProfileSelectScreen` | Po wybraniu min. 1 gracza (`Ruszamy na Misję!`) | ✅ |
+| `ProfileSelectScreen` | `AvatarCreatorModal`, `WordDictionaryModal`, `AdventureBoardScreen` lub `Mission1Flow` (`stage2`) | Start aplikacji | ✅ |
+| `AdventureBoardScreen` | `SpiderWebModal` (w drodze) → `Mission1Stage1` (Rajd), 4 mini-gry przystankowe (`minigames/`) lub `LocationChallengeModal` (Most/Lotnisko/Śnieżki/Zamek), `WordDictionaryModal`, `PlantMushroomModal`, `OpenMushroomModal` | Po wybraniu min. 1 gracza (`Ruszamy na Misję!`) | ✅ |
 | `Mission1Flow` | Przepływ `stage1` (`Mission1Stage1`) → `stage2` (`Mission1Stage2Web`) → `chest_reward` → powrót do `ProfileSelectScreen` | Kliknięcie `🕸️ Szybki test: Pajęczyna` | ✅ |
 
 ---
@@ -78,11 +86,12 @@ src/
 ## 3. Ekrany / Moduły
 
 ### 3.1. Ekran wyboru drużyny (`ProfileSelectScreen.tsx`)
-**Cel:** Wybór 1–4 zapisanych bohaterów na wspólną wyprawę, ustawienie poziomu trudności fizyki i wyciszenia dźwięku.
+**Cel:** Wybór 1–4 zapisanych bohaterów na wspólną wyprawę, wgląd w postępy słownictwa, ustawienie trudności fizyki i dźwięku.
 **Dostępny od:** Ekran startowy (`App.tsx`).
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
-| Kafelek bohatera | Dodaje/usuwa gracza z drużyny (max 4); przy pierwszym starcie dostępne gotowe profile Lili i Laury | `handleToggleSelect` (`App.tsx`) / `loadProfiles` (`storage.ts`) | ✅ |
+| Kafelek bohatera | Dodaje/usuwa gracza z drużyny (max 4) i pokazuje licznik `📖 Znam: X • Ćwiczę: Y` | `handleToggleSelect` (`App.tsx`) / `getPlayerDictionarySummary` (`wordMastery.ts`) | ✅ |
+| Ikona książki (`📖`) | Otwiera `WordDictionaryModal` ze słownikiem tego bohatera | `setDictionaryProfile` (`ProfileSelectScreen.tsx`) | ✅ |
 | `+ Nowy Bohater` / ikona ołówka | Otwiera kreator lub edycję awatara | `AvatarCreatorModal` (`ProfileSelectScreen.tsx`) | ✅ |
 | Przycisk trudności fizyki | Ustawia `physicsLevel` (1–3) | `onChangePhysicsLevel` (`ProfileSelectScreen.tsx`) | ✅ |
 | Przycisk dźwięku (🔊/🔇) | Wycisza lub włącza TTS i SFX | `handleToggleMute` (`App.tsx` / `audio.ts`) | 🟡 |
@@ -101,30 +110,33 @@ src/
 **Dane:** czyta `AVATAR_ITEMS`, `public/avatars/lili_head.png` i `public/avatars/laura_head.png` / zapisuje `PlayerProfile`.
 
 ### 3.3. Duża Plansza Przygody 2.5D „Pop-up” (`AdventureBoardScreen.tsx`)
-**Cel:** Główna nieliniowa plansza turowa (1200×860 px) z przesuwaną kamerą, osobnymi pionkami (w tym Lili i Laury), energią tury (`3⚡`), Grzybkami-Wiadomościami i wielokrotnymi wejściami do lokacji.
+**Cel:** Główna nieliniowa plansza turowa (1200×860 px) zoptymalizowana pod telefon (płynny gest dotykowy `touch-none` + `rAF`, auto-skala `0.62`, zoom, pasek sąsiednich pól), osobnymi pionkami, energią tury (`3⚡`), Grzybkami i wielokrotnym wejściem.
 **Dostępny od:** Kliknięcie `Ruszamy na Misję!` w `ProfileSelectScreen.tsx`.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
-| Przeciąganie mapy / `🎯 Wyśrodkuj` | Przesuwa widok palcem/myszką lub centruje z wyprzedzeniem na aktywnym pionku | `handlePointerMove` / `centerOnCoords` (`AdventureBoardScreen.tsx`) | ✅ |
-| `3D Pop-up` / `Z góry` | Przełącza pochylenie planszy (32° vs 0°) i pionowy kontrobrót figurek | `setPerspective` (`AdventureBoardScreen.tsx`) | ✅ |
-| Sąsiedni węzeł (`🕸️ Idź (1⚡)`) | Animuje spacer do połowy drogi i otwiera 5-pytaniową Pajęczynę pająka Gitgita | `handleMoveToNeighbor` (`AdventureBoardScreen.tsx`) | ✅ |
-| `Wejdź do zadania` / `Zagraj ponownie (1⚡)` | Uruchamia `Mission1Stage1` (Rajd) lub `LocationChallengeModal` (pozostałe) | `handleEnterCurrentLocation` (`AdventureBoardScreen.tsx`) | 🟡 |
+| Przeciąganie / szczypanie mapy (`touch-none`) | Przesuwa mapę bezpośrednio w `requestAnimationFrame` (`will-change: transform`) z bezwładnością i obsługą 2-palcowego pinch-to-zoom; odroczone `setPointerCapture` po przekroczeniu 8 px | `handlePointerDown` / `handlePointerMove` / `endPointerInteraction` (`AdventureBoardScreen.tsx`) | ✅ |
+| Pasek zoomu (`−` / `+` / `Cała mapa` / `🧭`) | Skokowo przybliża/oddala, przełącza widok całej mapy lub centruje na aktywnym pionku | `handleStepZoom` / `handleToggleFullMap` / `centerOnCoords` (`AdventureBoardScreen.tsx`) | ✅ |
+| `3D Pop-up` / `Z góry` | Przełącza pochylenie planszy (22° na telefonie / 32° na desktopie vs 0°) i pionowy kontrobrót figurek | `setPerspective` (`AdventureBoardScreen.tsx`) | ✅ |
+| `📖 Słowniczek` (w nagłówku) | Otwiera `WordDictionaryModal` dla aktualnego gracza | `setDictionaryOpen` (`AdventureBoardScreen.tsx`) | ✅ |
+| Pasek `Idź obok:` pod mapą + węzły na planszy | Pozwala jednym dotknięciem przejść na dowolne sąsiednie pole bez przewijania mapy (animacja spaceru → Pajęczyna Gitgita) | `handleMoveToNeighbor` (`AdventureBoardScreen.tsx`) | ✅ |
+| `Zagraj w mini-grę` / `Wejdź do zadania (1⚡)` | Uruchamia `Mission1Stage1` (Rajd), 4 mini-gry przystankowe (`RiverFishingGame`, `OwlFlashlightGame`, `PineBasketGame`, `MeadowButterfliesGame`) lub `LocationChallengeModal` (lokacje kluczowe i Zamek) | `handleEnterCurrentLocation` (`AdventureBoardScreen.tsx`) | ✅ |
 | `🍄 Zostaw Grzybek` / `🍄 Otwórz Grzybek` | Otwiera modal sadzenia lub odbioru grzybka na bieżącym polu | `PlantMushroomModal` / `OpenMushroomModal` (`AdventureBoardScreen.tsx`) | ✅ |
 | `Podaj telefon → [Imię]` / `Odnów Energię` | Przekazuje turę następnemu graczowi, odnawia `3⚡` i pokazuje ekran przekazania | `handleEndTurn` (`AdventureBoardScreen.tsx`) | ✅ |
-| `↺ Nowa wyprawa` | Resetuje pozycje i postęp pól na planszy (zachowując profile bohaterów) | `handleResetExpedition` (`AdventureBoardScreen.tsx`) | ✅ |
+| `↺ Nowa wyprawa` | Resetuje pozycje i postęp pól na planszy (zachowując gwiazdki i słowniczek bohaterów) | `handleResetExpedition` (`AdventureBoardScreen.tsx`) | ✅ |
 **Dane:** czyta/zapisuje `BoardSessionState` w `localStorage` (`druzyna_slow_board_v1`) oraz aktualizuje `PlayerProfile`.
 
 ### 3.4. Pajęczyna pająka Gitgita w drodze (`SpiderWebModal.tsx`)
-**Cel:** Zasadzka pojawiająca się przy każdym przemarszu między lokacjami — wyświetla ilustrację `gitgit_web_scene.jpg` z wyczyszczonym środkiem sieci (w którym siedzi awatar gracza), 5 interaktywnych nici na promieniach oraz 5 pytań w 3 formatach (`choice`, `sentence`, `spelling`).
-**Dostępny od:** Kliknięcie sąsiedniego pola na `AdventureBoardScreen.tsx`.
+**Cel:** Zasadzka przy każdym przemarszu między lokacjami — wyświetla ilustrację `gitgit_web_scene.jpg` z wyczyszczonym środkiem sieci, 5 nici oraz 5 pytań w 3 formatach dobieranych w proporcji 60/20/20.
+**Dostępny od:** Kliknięcie sąsiedniego pola na `AdventureBoardScreen.tsx` lub w pasku `Idź obok:`.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
 | Scena pajęczyny pająka Gitgita | Wyświetla ilustrację `gitgit_web_scene.jpg`, podpis `🕷️ Pająk Gitgit`, 5 nici na promieniach sieci i awatara gracza schodzącego pod pustą sieć po 5. pytaniu | `SpiderWebModal` (`SpiderWebModal.tsx`) | ✅ |
 | `Posłuchaj` / `Wolniej` | Odtwarza słowo/zdanie po angielsku przez TTS | `speakEnglish` (`audio.ts`) | ✅ |
-| Karty odpowiedzi / Input + Kafelki liter | Sprawdza odpowiedź (wybór, luka w zdaniu lub pisownia z normalizacją), przy błędzie daje podpowiedź i dopisuje `wordId` do `reviewWords` | `QuestionSolver` / `handleCorrect` / `handleWrong` (`SpiderWebModal.tsx`) | ✅ |
+| Formularz pisowni (`QuestionSolver`) | Na telefonie i desktopie rozbity na 2 wiersze: wiersz 1 `<input min-w-0 flex-1 enterKeyHint="done">` + przycisk `⌫`, wiersz 2 pełnoszerokościowy przycisk `✅ Sprawdź odpowiedź` + opcjonalne kafelki liter | `QuestionSolver` (`SpiderWebModal.tsx`) | ✅ |
+| Obsługa odpowiedzi (`handleCorrect` / `handleWrong`) | Zapisuje postęp słowa przez `recordWordAttempt` (błąd pisowni obniża `mastery` mocniej i podbija `spellingMistakes`) oraz synchronizuje `reviewWords` | `recordWordAttempt` (`wordMastery.ts`) | ✅ |
 | `🤝 Poproś kolegę o pomoc` | Odrzuca 2 błędne opcje lub odsłania 1. literę i bank liter | `handleFriendHelp` (`SpiderWebModal.tsx`) | ✅ |
 | `Wycofaj się` | Cofa pionek na poprzednie pole bez utraty energii `⚡` | `onRetreat` (`SpiderWebModal.tsx`) | ✅ |
-**Dane:** czyta `reviewWords`, `englishLevel` i `public/images/gitgit_web_scene.jpg`; dopisuje/usuwa `reviewWords` i dodaje `+5 ⭐` po przecięciu 5 nitek.
+**Dane:** czyta `wordStats`, `reviewWords`, `englishLevel` i `gitgit_web_scene.jpg`; zapisuje `wordStats`, `reviewWords` i `+5 ⭐`.
 
 ### 3.5. Grzybki-Wiadomości (`MushroomModal.tsx`)
 **Cel:** Pozostawianie wiadomości-niespodzianek na planszy (`PlantMushroomModal`), które znikają z mapy po odczytaniu przez innego gracza (`OpenMushroomModal`).
@@ -135,25 +147,25 @@ src/
 | `Super! (+1 ⭐) — Grzybek znika` | Czyta wiadomość z lektorem, przyznaje `+1 ⭐` i usuwa grzybek z sesji | `OpenMushroomModal` (`MushroomModal.tsx`) | ✅ |
 **Dane:** zapisuje/usuwa rekordy `MushroomMessage` w `BoardSessionState`.
 
-### 3.6. Wyzwania lokacji i Zamek Skarbów (`LocationChallengeModal.tsx`)
-**Cel:** Tymczasowe zadania 3–4 pytań (3 formaty) dla lokacji czekających na fizyczne mini-gry z Paczek 2–3 (`Lotnisko`, `Most`, `Śnieżki`), lokacji pobocznych (`Polana Sowy`, `Łąki`) oraz finału w `Zamku Skarbów`.
-**Dostępny od:** Kliknięcie wejścia do lokacji innej niż `car_rally` na `AdventureBoardScreen.tsx`.
+### 3.6. Wyzwania lokacji kluczowych i Zamku (`LocationChallengeModal.tsx`)
+**Cel:** Zadania 4 pytań (3 formaty, dobór 60/20/20) dla lokacji z Kluczami czekających na mini-gry z Paczek 2–3 (*Chmurne Lotnisko*, *Most nad Rzeką*, *Śnieżne Wzgórze*) oraz finału w *Zamku Skarbów*.
+**Dostępny od:** Kliknięcie `Wejdź do zadania (1⚡)` na lokacji niebędącej Rajdem ani żadnym z 4 pól przystankowych.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
-| `QuestionSolver` (3–4 zadania) | Sprawdza wiedzę i liczy ocenę mistrzostwa (`1–3 ⭐`), na kluczowych lokacjach przyznaje `🔑` | `handleCorrect` (`LocationChallengeModal.tsx`) | 🟡 |
-| `Wróć na Planszę Przygody!` | Aktualizuje gwiazdki, wizyty `×N`, klucze i ewentualnie nowy element awatara | `onComplete` (`LocationChallengeModal.tsx`) | 🟡 |
-**Dane:** czyta `reviewWords` i `AVATAR_ITEMS` / zapisuje `stars`, `missionsCompleted`, `unlockedItems` i postęp lokacji.
+| `QuestionSolver` (4 zadania) | Sprawdza wiedzę, zapisuje statystyki przez `recordWordAttempt` i liczy ocenę mistrzostwa (`1–3 ⭐`) | `handleCorrect` / `handleWrong` (`LocationChallengeModal.tsx`) | 🟡 |
+| `Wróć na Planszę Przygody!` | Aktualizuje gwiazdki, wizyty `×N`, klucze `🔑` i ewentualnie nowy element awatara | `onComplete` (`LocationChallengeModal.tsx`) | 🟡 |
+**Dane:** czyta `wordStats`, `reviewWords` i `AVATAR_ITEMS` / zapisuje `stars`, `wordStats`, `missionsCompleted`, `unlockedItems`.
 
 ### 3.7. Leśny Rajd (`Mission1Stage1.tsx`)
-**Cel:** Mini-gra jazdy autem w 4 fazach (5 pytań o części auta → wybór auta → quiz o paliwo → jazda fizyczna → skrzynia skarbów / przejście dalej).
+**Cel:** Mini-gra jazdy autem w 4 fazach (5 pytań o części auta → wybór auta → quiz o paliwo 60/20/20 → jazda fizyczna → skrzynia skarbów / przejście dalej).
 **Dostępny od:** Wejście na pole `Leśny Rajd` (`car_rally`) na `AdventureBoardScreen.tsx` lub w `Mission1Flow.tsx`.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
-| `Posłuchaj` / `Wolniej` | Czyta słowo po angielsku (`fuel_quiz` automatycznie, w `car_parts` widoczne po błędzie/odpowiedzi, żeby nie zdradzać zagadki) | `speakEnglish` (`audio.ts`) | ✅ |
-| Opcje odpowiedzi (4 kafelki) | Sprawdza odpowiedź, wygasza/blokuje błędne kafelki (`eliminatedIndices`), blokuje podwójne kliknięcia (`isAdvancing`) i dopisuje słówko do `reviewWords` | `handleAnswer` (`Mission1Stage1.tsx`) | ✅ |
-| Wybór auta (3 opcje) | Wybiera model auta (z opisem cechy `taglinePl` i własnymi statystykami fizyki) przed quizem o paliwo | `setSelectedCar` (`Mission1Stage1.tsx`) | ✅ |
-| `Wróć na Planszę Przygody!` / `Idź do Etapu 2` | W trybie planszy zwraca ocenę `1–3 ⭐` i `🔑` do `AdventureBoardScreen`; w `Mission1Flow` uruchamia Etap 2 | `onCompleteSinglePlayer` / `onStageComplete` (`Mission1Stage1.tsx`) | ✅ |
-**Dane:** czyta `CAR_PARTS_POOL`, `VOCABULARY_POOL`, `reviewWords` / zapisuje `stars`, `reviewWords`, `unlockedItems` w `localStorage`.
+| `Posłuchaj` / `Wolniej` | Czyta słowo po angielsku (`fuel_quiz` automatycznie, w `car_parts` widoczne po błędzie/odpowiedzi) | `speakEnglish` (`audio.ts`) | ✅ |
+| Opcje odpowiedzi (4 kafelki) | Sprawdza odpowiedź, wygasza błędne kafelki (`eliminatedIndices`), blokuje podwójne kliknięcia i zapisuje postęp w `wordStats` | `handleAnswer` (`Mission1Stage1.tsx`) | ✅ |
+| Wybór auta (3 opcje) | Wybiera model auta przed quizem o paliwo | `setSelectedCar` (`Mission1Stage1.tsx`) | ✅ |
+| `Wróć na Planszę Przygody!` / `Idź do Etapu 2` | Zwraca ocenę `1–3 ⭐` i `🔑` na planszę lub przechodzi do Etapu 2 w `Mission1Flow` | `onCompleteSinglePlayer` / `onStageComplete` (`Mission1Stage1.tsx`) | ✅ |
+**Dane:** czyta `CAR_PARTS_POOL`, `VOCABULARY_POOL`, `wordStats` / zapisuje `stars`, `wordStats`, `reviewWords`, `unlockedItems`.
 
 ### 3.8. Mini-gra jazdy autem (`CarDriveGame.tsx`)
 **Cel:** 2D fizyczna jazda samochodem po leśnym terenie (zbieranie gwiazdek, kanistrów paliwa, skoki z ramp, rozbijanie skrzyń i pokonywanie kolejnych okrążeń do mety dopóki starczy paliwa).
@@ -162,7 +174,6 @@ src/
 | :--- | :--- | :--- | :--- |
 | Silnik auta i zawieszenia | 3-punktowe zawieszenie trójkątowe, skok całego auta jednocześnie, 3 sylwetki aut z awatarem (lub portretem Lili/Laury + czapką) w kabinie, auto-prostowanie | `DriveScene.preload` / `createCar` / `handleAfterUpdate` (`CarDriveGame.tsx`) | ✅ |
 | Teren i przeszkody | Gładki teren z wektorem normalnym i paralaksą, zsynchronizowane przeszkody fizyczne (`Matter.Image`): skrzynie, kłody/głazy, rampy z gwiazdkami, pasy Turbo, błoto, kanistry `+8s`, flaga METY z okrążeniami (`+5 ⭐`) | `DriveScene.buildLap` (`CarDriveGame.tsx`) | ✅ |
-| Pasek postępu i HUD | Wyświetla numer okrążenia, pasek dystansu do mety (`%`), gwiazdki, paliwo, status `⚡ TURBO` i banery bonusowe | `CarDriveGame.tsx` | ✅ |
 | `GAZ!` / `Cofnij` / `SKOK!` | Steruje autem w Phaser 4 + Matter.js (dotyk multi-touch `touch-none` i klawiatura `← → ↑ Spacja`) | `DriveScene.update` (`CarDriveGame.tsx`) | ✅ |
 | `Zakończ turę` | Kończy przejazd przed czasem i przekazuje zebrane gwiazdki | `onFinishRef` (`CarDriveGame.tsx`) | ✅ |
 **Dane:** czyta `car`, `playerAvatar`, `fuelPercent`, `physicsLevel` / zwraca `starsCollected`.
@@ -172,6 +183,27 @@ src/
 **Dostępny od:** Przycisk `🕸️ Szybki test: Pajęczyna` na ekranie startowym.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
-| Scena pajęczyny pająka Gitgita | Wyświetla ilustrację `gitgit_web_scene.jpg` (pusta sieć po ratunku), 5 nici na promieniach sieci, podpis `🕷️ Pająk Gitgit`, neutralne płciowo komunikaty oraz 4 kafelki odpowiedzi (`snap` / `rescue`) | `handleAnswer` (`Mission1Stage2Web.tsx`) | ✅ |
+| Scena pajęczyny pająka Gitgita | Wyświetla ilustrację `gitgit_web_scene.jpg` (pusta sieć po ratunku), 5 nici, 4 kafelki odpowiedzi i aktualizuje `wordStats` | `handleAnswer` (`Mission1Stage2Web.tsx`) | ✅ |
 | Skrzynia Skarbów | Sumuje gwiazdki, losuje przedmiot awatara i wraca do `ProfileSelectScreen` | `handleStage2Complete` (`Mission1Flow.tsx`) | ✅ |
-**Dane:** czyta `team`, `AVATAR_ITEMS`, `VOCABULARY_POOL`, `reviewWords`, `public/images/gitgit_web_scene.jpg` / zapisuje profil przez `onUpdateProfile`.
+**Dane:** czyta `team`, `AVATAR_ITEMS`, `VOCABULARY_POOL`, `wordStats`, `gitgit_web_scene.jpg` / zapisuje profil przez `onUpdateProfile`.
+
+### 3.10. Mini-gry pól przystankowych (`src/components/minigames/`)
+**Cel:** 4 krótkie (45–60 s) dotykowe mini-gry zręcznościowo-językowe dla pól pośrednich planszy 2.5D, dobierające słowa wg 60/20/20 (`selectMiniGameWords`) i zapisujące postępy w `wordStats`.
+**Dostępny od:** Przycisk `Zagraj w mini-grę (1⚡)` po wejściu na jedno z 4 pól w `AdventureBoardScreen.tsx`.
+| Pole mapy | Mini-gra i mechanika | Plik | Status |
+| :--- | :--- | :--- | :--- |
+| 🌊 **Brzeg Rzeki** (`river_bend`) | **Łowienie Rybek:** zarzuć wędkę na przepływające po rzece bąbelki ze słówkami z lektorem; omijaj stare buty `🥾` (5 rund, prędkość zależna od `physicsLevel`) | `RiverFishingGame.tsx` | ✅ |
+| 🦉 **Polana Sowy** (`owl_crossroad`) | **Nocna Latarka:** przesuwaj palcem świetlny stożek w ciemnym lesie, podświetlaj ukryte zwierzaki/przedmioty i klikaj właściwy ze słuchu + przycisk `Napis` (5 rund) | `OwlFlashlightGame.tsx` | ✅ |
+| 🌲 **Sosnowy Zakręt** (`pine_trail`) | **Leśny Koszyk:** przesuwaj koszyk palcem, przyciskami `W lewo`/`W prawo` lub strzałkami, żeby łapać spadające właściwe słówka i unikać szyszek `🌰` (5 rund) | `PineBasketGame.tsx` | ✅ |
+| 🌻 **Słoneczna Łąka** (`sunny_meadow`) | **Motylkowe Pary:** łącz motylki (obrazki) z kwiatkami (angielskimi nazwami z lektorem) w 2 falach po 3 pary (6 par łącznie) | `MeadowButterfliesGame.tsx` | ✅ |
+**Dane:** czyta `VOCABULARY_POOL`, `player.wordStats`, `physicsLevel` / aktualizuje `wordStats`, `stars`, `missionsCompleted` i zwraca `masteryStars` (1–3 ⭐) na planszę.
+
+### 3.11. Osobisty Słowniczek gracza (`WordDictionaryModal.tsx`)
+**Cel:** Przejrzysty podgląd słówek użytych przez konkretnego gracza, poziomu znajomości (`0–100%`), liczby błędów (w tym pisowni) i odsłuchu wymowy.
+**Dostępny od:** Ikona `📖` na kafelku gracza (`ProfileSelectScreen.tsx`) lub przycisk `📖 Słowniczek` w nagłówku planszy (`AdventureBoardScreen.tsx`).
+| Element / przycisk | Co robi | Funkcja / plik | Status |
+| :--- | :--- | :--- | :--- |
+| Karty podsumowania (`🟢 Znam świetnie` / `🟠 Ćwiczę` / `🔵 Do odkrycia`) | Pokazują liczbę słów w każdym koszyku i filtrują listę po kliknięciu | `getPlayerDictionarySummary` (`wordMastery.ts`) | ✅ |
+| Zakładki (`Użyte` / `Znam` / `Ćwiczę` / `Nowe`) + filtr kategorii | Filtrują listę 139 słówek według stanu nauki i działu tematycznego | `WordDictionaryModal` (`WordDictionaryModal.tsx`) | ✅ |
+| Pasek opanowania + odznaki błędów + przycisk `🔊` | Wyświetla `%` opanowania, skuteczność `✓`, licznik `Błędy: X` / `⌨️ Pisownia: Y` i odtwarza angielskie słowo głosem | `speakEnglish` (`audio.ts`) | ✅ |
+**Dane:** czyta `PlayerProfile.wordStats` i `ALL_DICTIONARY_WORDS` (`vocabulary.ts`).

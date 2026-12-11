@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { Plus, Pencil, Trash2, Play, Star, Volume2, VolumeX, Users } from 'lucide-react';
+import { Plus, Pencil, Trash2, Play, Star, Volume2, VolumeX, Users, BookOpen } from 'lucide-react';
 import { AvatarConfig, EnglishLevel, PhysicsLevel, PlayerProfile } from '../types/game';
+import { ALL_DICTIONARY_WORDS } from '../data/vocabulary';
+import { getPlayerDictionarySummary } from '../utils/wordMastery';
 import { AvatarView } from './AvatarView';
 import { AvatarCreatorModal } from './AvatarCreatorModal';
+import { WordDictionaryModal } from './WordDictionaryModal';
 import { playSfx } from '../utils/audio';
 
 interface ProfileSelectScreenProps {
@@ -36,6 +39,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<PlayerProfile | undefined>(undefined);
+  const [dictionaryProfile, setDictionaryProfile] = useState<PlayerProfile | null>(null);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50 via-sky-50 to-amber-50 p-4 sm:p-6">
@@ -110,6 +114,10 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
               {profiles.map((profile) => {
                 const isSelected = selectedIds.includes(profile.id);
                 const orderIdx = selectedIds.indexOf(profile.id);
+                const dictSummary = getPlayerDictionarySummary(
+                  profile.wordStats,
+                  ALL_DICTIONARY_WORDS
+                );
                 return (
                   <div
                     key={profile.id}
@@ -144,17 +152,42 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                           {profile.stars}
                         </span>
                       </div>
-                      {profile.reviewWords.length > 0 && (
-                        <p className="text-[11px] text-orange-600 font-semibold mt-1">
-                          🔁 Słówka do powtórki: {profile.reviewWords.length}
-                        </p>
-                      )}
+                      <p className="text-[11px] font-semibold mt-1 text-slate-600">
+                        {dictSummary.usedCount > 0 ? (
+                          <>
+                            📖 Znam:{' '}
+                            <span className="text-emerald-700 font-extrabold">
+                              {dictSummary.masteredCount}
+                            </span>{' '}
+                            • Ćwiczę:{' '}
+                            <span className="text-orange-600 font-extrabold">
+                              {dictSummary.weakCount}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-sky-600">
+                            📖 Słowniczek gotowy ({dictSummary.totalCount} słówek)
+                          </span>
+                        )}
+                      </p>
                     </div>
 
                     <div
                       className="flex flex-col gap-1.5"
                       onClick={(e) => e.stopPropagation()}
                     >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          setDictionaryProfile(profile);
+                        }}
+                        className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
+                        title="Słowniczek i postępy słówek"
+                        aria-label={`Słowniczek gracza ${profile.name}`}
+                      >
+                        <BookOpen className="w-4 h-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -269,6 +302,13 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
             }
             setModalOpen(false);
           }}
+        />
+      )}
+
+      {dictionaryProfile && (
+        <WordDictionaryModal
+          profile={dictionaryProfile}
+          onClose={() => setDictionaryProfile(null)}
         />
       )}
     </div>

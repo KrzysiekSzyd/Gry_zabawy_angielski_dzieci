@@ -16,6 +16,7 @@
 .board-plane-3d {
   transform-style: preserve-3d;
   transform-origin: 600px 430px;
+  will-change: transform;
 }
 
 .board-preserve-3d {

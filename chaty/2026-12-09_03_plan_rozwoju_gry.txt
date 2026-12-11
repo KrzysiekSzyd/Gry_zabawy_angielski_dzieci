@@ -92,3 +92,61 @@ Możesz zrobić comit i wysłać na pages
 [ASYSTENT — 2026-12-10 03:25]
 --------------------------------------------------------------------------------
 Zaktualizowano `POSTEP.md`, przywrócono `tsconfig.tsbuildinfo`, zacommitowano wszystkie zmiany (nowa fizyka auta, postać Lili z edytorem, Etap 2 Angielska Pajęczyna oraz dokumentacja) i wypchnięto na `origin/main` w celu automatycznej publikacji na GitHub Pages.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-10 22:04]
+--------------------------------------------------------------------------------
+tak teraz po odświeżeniu strony widzę różne postaci i pajęczynę
+
+na telefoniemapa się bardzo słabo przesuwa, jest wolna i niefunkcjionalna, ale na komputerze jest ok. 
+
+sa różne pola jak brzeg czy polana sowy gdzie jest opcja wejść, wchodzimy i tam nie ma żadnej gry - dzieci tego nie zaakceptują, więc przeba dodać tam jakieś ciekawe gry, możesz coś zaproponować
+
+dodatkowo jak się uzupełnia zadania na telefonie to przycisk akceptacji (po każdym wpisaniu angielskiego słowa) jest schowany prawie obok ekranu i to ciężko jest kliknąć, trzeba to zmienić.
+
+trzeba będzie tez zastanowić się nad tym żeby stworzyć słownik użytych słów przez każda osobę i poziom znajomości przez błędy które sie popełnia przy wpisywaniau, te które się zna bardzo dobrze powinny stanowić ok 60% słów tak żeby 20% to było trudniejsze które idzie słabiej a 20% to jakieś w miarę nowe lub też te które idzie słabiej
+
+możęsz to podsumować i zaproponować rozwiązania?
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-10 22:04]
+--------------------------------------------------------------------------------
+Pobrano najnowszy stan `origin/main` (`13f9475`: Paczka 1 z planszą 2.5D, Laura, Pajęczyna pająka Gitgita) i przeanalizowano kod pod kątem 4 zgłoszonych tematów. Przedstawiono podsumowanie diagnozy i propozycje rozwiązań (bez zmian w kodzie):
+1. Przycisk akceptacji „Sprawdź” poza ekranem na telefonie: w `QuestionSolver` (`SpiderWebModal.tsx`, linie 188–221) pole `<input>` bez `min-w-0` wypycha przycisk `Sprawdź` w tym samym wierszu `flex`; proponowane rozbicie na 2 wiersze (pełnoszerokościowy przycisk `✅ Sprawdź` poniżej + `enterKeyHint="done"`).
+2. Wolna i zacinająca się mapa 2.5D na telefonie: w `AdventureBoardScreen.tsx` brak `touch-none` (przeglądarka przerywa gest przez `pointercancel`), brak `setPointerCapture`, `setPan` przerenderowuje całe drzewo 3D przy każdym ruchu, a mapa `1200×860` nie ma zoomu; zaproponowano `touch-none` + `setPointerCapture` + `requestAnimationFrame` bezpośrednio na DOM (`will-change: transform`), automatyczne skalowanie + przyciski `+`/`-`/„Cała mapa” (i pinch-to-zoom) oraz pasek szybkiego wyboru sąsiednich pól pod mapą.
+3. Brak mini-gier na polach przystankowych (`LocationChallengeModal.tsx` / `boardMap.ts`): zaproponowano krótkie 45–60s mini-gry dla 4 pól przystankowych — Brzeg Rzeki („Łowienie Rybek”), Polana Sowy („Nocna Latarka ze słuchu”), Sosnowy Zakręt („Leśny Koszyk”), Słoneczna Łąka („Motylkowe Pary”) — niezależnie od dużych mini-gier w lokacjach z Kluczami (`Lot Samolotem`, `Most`, `Śnieżki`, `Zamek`).
+4. Indywidualny słownik per gracz i algorytm 60/20/20: zapis `wordStats[wordId]` w `PlayerProfile` (spotkania, błędy ogólne, wyższa waga błędów przy wpisywaniu `spellingMistakes`, poziom `mastery 0–100`), generator dobierający ~60% dobrze znanych / ~20% słabszych / ~20% nowych lub słabszych słów, przycisk `📖 Słowniczek` na profilu i rozbudowa bazy słówek do ~100–120 pozycji.
+Zaproponowano kolejność wdrożenia: Etap A (UX na telefonie: Sprawdź + płynna mapa) → Etap B (słownik 60/20/20) → Etap C (mini-gry dla pól mapy) i poproszono użytkownika o akceptację przed startem kodowania. Zaktualizowano `POSTEP.md`.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-10 23:08]
+--------------------------------------------------------------------------------
+Tak akceptuje, przejdź do realizacji, 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-10 23:37]
+--------------------------------------------------------------------------------
+Zrealizowano wszystkie 3 zatwierdzone etapy (Etap A → B → C) lokalnie bez automatycznego wysyłania na GitHub Pages:
+1. Etap A (UX na telefonie):
+   - `src/components/SpiderWebModal.tsx` (`QuestionSolver`): 2-wierszowy formularz wpisywania słów (`input` z `min-w-0 flex-1`, `enterKeyHint="done"`, przycisk `⌫` w wierszu 1 oraz pełnoszerokościowy przycisk `Sprawdź odpowiedź` w wierszu 2) + mobilne poprawki scrolla i szerokości także w `LocationChallengeModal.tsx`.
+   - `src/components/AdventureBoardScreen.tsx` + `src/index.css`: dodano `touch-none`, odroczone `setPointerCapture` po 8 px progu przesunięcia, płynne przesuwanie bezpośrednio przez DOM w `requestAnimationFrame` (`will-change: transform`) z bezwładnością, pinch-to-zoom 2 palcami, przyciski `+`/`−`/`Cała mapa`, auto-skalę na wąskie ekrany (`0.62`), lżejsze cienie bez `blur-[1px]` oraz pasek szybkiego ruchu `Idź obok:` bezpośrednio pod mapą.
+2. Etap B (Osobisty słowniczek i dobór 60/20/20):
+   - `src/types/game.ts`, `src/utils/storage.ts`, `src/utils/wordMastery.ts`: statystyki słówek per gracz (`wordStats`, cięższa kara za błędy pisowni `spellingMistakes`, migracja dawnych `reviewWords`) oraz silnik doboru ~60% bardzo dobrze znanych / ~20% słabszych / ~20% nowych lub słabszych.
+   - `src/data/vocabulary.ts`: rozbudowa puli *Tiger & Friends* 1–3 z 48 do 132 słówek (+ 7 części auta = 139 słówek w `ALL_DICTIONARY_WORDS`, nowe działy `school`, `body`, `toys`, `weather`, +8 nowych zdań -> 32 łącznie) i podpięcie adaptacyjnego doboru we wszystkich generatorach + `selectMiniGameWords`.
+   - `src/components/WordDictionaryModal.tsx`, `src/components/ProfileSelectScreen.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx`: dodano okno `📖 Słowniczek` na profilach i w nagłówku planszy oraz rejestrację wyników z każdego trybu.
+3. Etap C (4 interaktywne mini-gry dla pól przystankowych):
+   - `src/components/minigames/RiverFishingGame.tsx` (*Brzeg Rzeki* — „Łowienie Rybek”), `OwlFlashlightGame.tsx` (*Polana Sowy* — „Nocna Latarka”), `PineBasketGame.tsx` (*Sosnowy Zakręt* — „Leśny Koszyk”), `MeadowButterfliesGame.tsx` (*Słoneczna Łąka* — „Motylkowe Pary”) podpięte w `AdventureBoardScreen.tsx` i opisane w `boardMap.ts`.
+4. Weryfikacja:
+   - `npm run build` zakończony kodem 0 (180 pozycji z `id` w `vocabulary.ts`, 0 duplikatów).
+   - Przetestowano w przeglądarce (`http://127.0.0.1:4173/`) na desktopie (1280×800) i telefonie (375×812): zmierzono położenie pola i przycisku `Sprawdź odpowiedź` w viewport 375 px (`left: 28, right: 317`), płynne przesuwanie i zoom mapy, zapis `Pisownia: 1` w `Słowniczku` oraz pełne ukończenie wszystkich 4 mini-gier (po wychwyceniu w QA i naprawieniu w `PineBasketGame.tsx` błędu z przekazywaniem `onUpdateProfile` w zależnościach `useEffect`) przy 0 błędów konsoli.
+Zaktualizowano: `DECYZJE.md` (`D-012`..`D-014`), `SLOWNIK.md`, `main.md`, `POSTEP.md`, `chaty/2026-12-09_03_plan_rozwoju_gry.txt`.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-11 00:05]
+--------------------------------------------------------------------------------
+tak zrób comit i wyślij to na pages
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-11 00:06]
+--------------------------------------------------------------------------------
+Zaktualizowano `POSTEP.md` i archiwum rozmowy, zacommitowano wszystkie zmiany (Etap A: UX mobilny mapy i przycisku `Sprawdź odpowiedź`; Etap B: słowniczek per gracz, dobór 60/20/20 i 139 słówek *Tiger & Friends* 1–3; Etap C: 4 mini-gry pól przystankowych + dokumentacja) oraz wypchnięto na `origin/main` w celu publikacji na GitHub Pages.

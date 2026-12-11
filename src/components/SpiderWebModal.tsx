@@ -4,6 +4,7 @@ import { EnglishLevel, PlayerProfile, SpiderWebQuestion } from '../types/game';
 import { generateSpiderWebQuestions } from '../data/vocabulary';
 import { AvatarView } from './AvatarView';
 import { playSfx, speakEnglish } from '../utils/audio';
+import { recordWordAttempt } from '../utils/wordMastery';
 
 interface QuestionSolverProps {
   question: SpiderWebQuestion;
@@ -186,7 +187,7 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
       {/* Sekcja odpowiedzi dla spelling */}
       {question.type === 'spelling' && (
         <form onSubmit={handleSpellingSubmit} className="space-y-3">
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <input
               type="text"
               value={typedAnswer}
@@ -195,30 +196,32 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
                 setUsedBankIndices([]);
               }}
               placeholder="Wpisz po angielsku..."
+              enterKeyHint="done"
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
               disabled={disabled}
-              className="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none font-extrabold text-base text-slate-800 tracking-wide"
+              className="min-w-0 flex-1 w-full px-3.5 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none font-extrabold text-base text-slate-800 tracking-wide"
             />
             <button
               type="button"
               onClick={handleBackspace}
               disabled={disabled || typedAnswer.length === 0}
-              className="px-3.5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40"
+              className="shrink-0 px-3.5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40"
               title="Cofnij literę"
             >
               <Delete className="w-5 h-5" />
             </button>
-            <button
-              type="submit"
-              disabled={disabled || typedAnswer.trim().length === 0}
-              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow disabled:opacity-45"
-            >
-              <Check className="w-4 h-4" />
-              Sprawdź
-            </button>
           </div>
+
+          <button
+            type="submit"
+            disabled={disabled || typedAnswer.trim().length === 0}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-white font-black text-base shadow-md transition disabled:opacity-45"
+          >
+            <Check className="w-5 h-5" />
+            Sprawdź odpowiedź
+          </button>
 
           {showBank && question.letterBank && (
             <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200">
@@ -279,7 +282,7 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
   onRetreat,
 }) => {
   const [questions] = useState<SpiderWebQuestion[]>(() =>
-    generateSpiderWebQuestions(player.englishLevel, player.reviewWords, 5)
+    generateSpiderWebQuestions(player.englishLevel, player.reviewWords, 5, player.wordStats)
   );
   const [qIndex, setQIndex] = useState(0);
   const [cutCount, setCutCount] = useState(0);
@@ -318,12 +321,12 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
     setTransitionLock(true);
     playSfx('snap');
 
-    // Usuń słówko z powtórek, jeśli rozwiązane bez błędu
-    if (!hadMistake && latestProfileRef.current.reviewWords.includes(currentQ.wordId)) {
-      applyProfilePatch({
-        reviewWords: latestProfileRef.current.reviewWords.filter((id) => id !== currentQ.wordId),
-      });
-    }
+    const updated = recordWordAttempt(latestProfileRef.current, currentQ.wordId, {
+      outcome: hadMistake ? 'correct_after_mistake' : 'correct_first_try',
+      isSpelling: currentQ.type === 'spelling',
+    });
+    latestProfileRef.current = updated;
+    onUpdateProfile(updated);
 
     const activeCut = cutCount;
     const nextCuts = cutCount + 1;
@@ -361,11 +364,12 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
     playSfx('wrong');
     setHadMistake(true);
 
-    if (!latestProfileRef.current.reviewWords.includes(currentQ.wordId)) {
-      applyProfilePatch({
-        reviewWords: [...latestProfileRef.current.reviewWords, currentQ.wordId],
-      });
-    }
+    const updated = recordWordAttempt(latestProfileRef.current, currentQ.wordId, {
+      outcome: 'mistake',
+      isSpelling: currentQ.type === 'spelling',
+    });
+    latestProfileRef.current = updated;
+    onUpdateProfile(updated);
 
     if (currentQ.type === 'spelling') {
       setForceShowBank(true);
@@ -405,8 +409,8 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl w-full max-w-4xl p-4 sm:p-6 shadow-2xl border-2 border-emerald-200 space-y-4 my-auto">
+    <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+      <div className="bg-white rounded-3xl w-full max-w-4xl p-4 sm:p-6 shadow-2xl border-2 border-emerald-200 space-y-4 my-auto overflow-x-hidden">
         {/* Nagłówek pajęczyny */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -441,7 +445,7 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           {/* Ilustrowana scena pająka Gitgita */}
           <div className="md:col-span-5 rounded-2xl bg-gradient-to-b from-emerald-900 via-emerald-950 to-teal-950 p-3 border border-emerald-500/40 shadow-md space-y-2.5">
-            <div className="relative w-full max-w-[280px] md:max-w-none mx-auto aspect-[3/4] rounded-2xl overflow-hidden border-2 border-emerald-400/35 shadow-lg bg-emerald-950">
+            <div className="relative w-full max-w-[180px] sm:max-w-[240px] md:max-w-none mx-auto aspect-[3/4] rounded-2xl overflow-hidden border-2 border-emerald-400/35 shadow-lg bg-emerald-950">
               <img
                 src={`${import.meta.env.BASE_URL}images/gitgit_web_scene.jpg`}
                 alt="Pajęczyna pająka Gitgita"

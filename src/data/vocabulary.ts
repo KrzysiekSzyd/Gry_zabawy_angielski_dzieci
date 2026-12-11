@@ -4,8 +4,11 @@ import {
   EnglishLevel,
   QuizQuestion,
   SpiderWebQuestion,
+  WordCategory,
   WordItem,
+  WordMasteryStat,
 } from '../types/game';
+import { selectAdaptiveWords } from '../utils/wordMastery';
 
 export const CAR_OPTIONS: CarOption[] = [
   {
@@ -113,72 +116,182 @@ export const CAR_PARTS_POOL: WordItem[] = [
   },
 ];
 
-// Baza słówek zgodna z zakresem Tiger & Friends 1–3
+// Baza słówek zgodna z zakresem Tiger & Friends 1–3 (~130 słów)
 export const VOCABULARY_POOL: WordItem[] = [
-  // Kolory (Poziom 1)
+  // Kolory (Poziom 1-2)
   { id: 'col_red', en: 'red', pl: 'czerwony', emoji: '🔴', category: 'colors', level: 1 },
   { id: 'col_blue', en: 'blue', pl: 'niebieski', emoji: '🔵', category: 'colors', level: 1 },
   { id: 'col_green', en: 'green', pl: 'zielony', emoji: '🟢', category: 'colors', level: 1 },
   { id: 'col_yellow', en: 'yellow', pl: 'żółty', emoji: '🟡', category: 'colors', level: 1 },
   { id: 'col_orange', en: 'orange', pl: 'pomarańczowy', emoji: '🟠', category: 'colors', level: 1 },
+  { id: 'col_pink', en: 'pink', pl: 'różowy', emoji: '🩷', category: 'colors', level: 1 },
+  { id: 'col_brown', en: 'brown', pl: 'brązowy', emoji: '🟤', category: 'colors', level: 2 },
+  { id: 'col_black', en: 'black', pl: 'czarny', emoji: '⚫', category: 'colors', level: 2 },
+  { id: 'col_white', en: 'white', pl: 'biały', emoji: '⚪', category: 'colors', level: 2 },
   { id: 'col_purple', en: 'purple', pl: 'fioletowy', emoji: '🟣', category: 'colors', level: 2 },
 
-  // Liczby (Poziom 1-2)
+  // Liczby (Poziom 1-3)
+  { id: 'num_one', en: 'one', pl: 'jeden', emoji: '1️⃣', category: 'numbers', level: 1 },
+  { id: 'num_two', en: 'two', pl: 'dwa', emoji: '2️⃣', category: 'numbers', level: 1 },
   { id: 'num_three', en: 'three', pl: 'trzy', emoji: '3️⃣', category: 'numbers', level: 1 },
+  { id: 'num_four', en: 'four', pl: 'cztery', emoji: '4️⃣', category: 'numbers', level: 1 },
   { id: 'num_five', en: 'five', pl: 'pięć', emoji: '5️⃣', category: 'numbers', level: 1 },
+  { id: 'num_six', en: 'six', pl: 'sześć', emoji: '6️⃣', category: 'numbers', level: 1 },
+  { id: 'num_seven', en: 'seven', pl: 'siedem', emoji: '7️⃣', category: 'numbers', level: 1 },
   { id: 'num_eight', en: 'eight', pl: 'osiem', emoji: '8️⃣', category: 'numbers', level: 1 },
+  { id: 'num_nine', en: 'nine', pl: 'dziewięć', emoji: '9️⃣', category: 'numbers', level: 1 },
   { id: 'num_ten', en: 'ten', pl: 'dziesięć', emoji: '🔟', category: 'numbers', level: 1 },
   { id: 'num_twelve', en: 'twelve', pl: 'dwanaście', emoji: '🕛', category: 'numbers', level: 2 },
   { id: 'num_fifteen', en: 'fifteen', pl: 'piętnaście', emoji: '1️⃣5️⃣', category: 'numbers', level: 3 },
 
-  // Zwierzęta (Tiger 1 & 2)
+  // Zwierzęta (Tiger 1–3)
   { id: 'ani_cat', en: 'cat', pl: 'kot', emoji: '🐱', category: 'animals', level: 1 },
   { id: 'ani_dog', en: 'dog', pl: 'pies', emoji: '🐶', category: 'animals', level: 1 },
   { id: 'ani_frog', en: 'frog', pl: 'żaba', emoji: '🐸', category: 'animals', level: 1 },
+  { id: 'ani_duck', en: 'duck', pl: 'kaczka', emoji: '🦆', category: 'animals', level: 1 },
+  { id: 'ani_fish', en: 'fish', pl: 'ryba', emoji: '🐟', category: 'animals', level: 1 },
+  { id: 'ani_pig', en: 'pig', pl: 'świnka', emoji: '🐷', category: 'animals', level: 1 },
+  { id: 'ani_cow', en: 'cow', pl: 'krowa', emoji: '🐮', category: 'animals', level: 1 },
+  { id: 'ani_bee', en: 'bee', pl: 'pszczoła', emoji: '🐝', category: 'animals', level: 1 },
   { id: 'ani_rabbit', en: 'rabbit', pl: 'królik', emoji: '🐰', category: 'animals', level: 2 },
   { id: 'ani_hamster', en: 'hamster', pl: 'chomik', emoji: '🐹', category: 'animals', level: 2 },
   { id: 'ani_parrot', en: 'parrot', pl: 'papuga', emoji: '🦜', category: 'animals', level: 2 },
   { id: 'ani_spider', en: 'spider', pl: 'pająk', emoji: '🕷️', category: 'animals', level: 2 },
+  { id: 'ani_lion', en: 'lion', pl: 'lew', emoji: '🦁', category: 'animals', level: 2 },
+  { id: 'ani_tiger', en: 'tiger', pl: 'tygrys', emoji: '🐯', category: 'animals', level: 2 },
+  { id: 'ani_monkey', en: 'monkey', pl: 'małpa', emoji: '🐵', category: 'animals', level: 2 },
+  { id: 'ani_horse', en: 'horse', pl: 'koń', emoji: '🐴', category: 'animals', level: 2 },
+  { id: 'ani_sheep', en: 'sheep', pl: 'owca', emoji: '🐑', category: 'animals', level: 2 },
+  { id: 'ani_elephant', en: 'elephant', pl: 'słoń', emoji: '🐘', category: 'animals', level: 3 },
+  { id: 'ani_giraffe', en: 'giraffe', pl: 'żyrafa', emoji: '🦒', category: 'animals', level: 3 },
+  { id: 'ani_butterfly', en: 'butterfly', pl: 'motyl', emoji: '🦋', category: 'animals', level: 3 },
 
-  // Ubrania (Tiger 2 - łączy się z awatarem!)
+  // Ubrania (Tiger 2–3 - łączy się z awatarem!)
   { id: 'clo_hat', en: 'hat', pl: 'czapka', emoji: '🧢', category: 'clothes', level: 1 },
+  { id: 'clo_cap', en: 'cap', pl: 'czapka z daszkiem', emoji: '👒', category: 'clothes', level: 1 },
   { id: 'clo_shoes', en: 'shoes', pl: 'buty', emoji: '👟', category: 'clothes', level: 1 },
+  { id: 'clo_socks', en: 'socks', pl: 'skarpetki', emoji: '🧦', category: 'clothes', level: 1 },
   { id: 'clo_tshirt', en: 'T-shirt', pl: 'koszulka', emoji: '👕', category: 'clothes', level: 2 },
   { id: 'clo_jacket', en: 'jacket', pl: 'kurtka', emoji: '🧥', category: 'clothes', level: 2 },
   { id: 'clo_glasses', en: 'glasses', pl: 'okulary', emoji: '👓', category: 'clothes', level: 2 },
+  { id: 'clo_dress', en: 'dress', pl: 'sukienka', emoji: '👗', category: 'clothes', level: 2 },
+  { id: 'clo_boots', en: 'boots', pl: 'kozaki', emoji: '🥾', category: 'clothes', level: 2 },
+  { id: 'clo_coat', en: 'coat', pl: 'płaszcz', emoji: '🧥', category: 'clothes', level: 3 },
   { id: 'clo_scarf', en: 'scarf', pl: 'szalik', emoji: '🧣', category: 'clothes', level: 3 },
 
-  // Jedzenie (Tiger 1 & 2)
+  // Jedzenie (Tiger 1–3)
   { id: 'foo_apple', en: 'apple', pl: 'jabłko', emoji: '🍎', category: 'food', level: 1 },
   { id: 'foo_banana', en: 'banana', pl: 'banan', emoji: '🍌', category: 'food', level: 1 },
+  { id: 'foo_milk', en: 'milk', pl: 'mleko', emoji: '🥛', category: 'food', level: 1 },
+  { id: 'foo_egg', en: 'egg', pl: 'jajko', emoji: '🥚', category: 'food', level: 1 },
+  { id: 'foo_pear', en: 'pear', pl: 'gruszka', emoji: '🍐', category: 'food', level: 1 },
   { id: 'foo_cheese', en: 'cheese', pl: 'ser', emoji: '🧀', category: 'food', level: 2 },
   { id: 'foo_carrot', en: 'carrot', pl: 'marchewka', emoji: '🥕', category: 'food', level: 2 },
   { id: 'foo_cake', en: 'cake', pl: 'ciasto', emoji: '🍰', category: 'food', level: 2 },
+  { id: 'foo_bread', en: 'bread', pl: 'chleb', emoji: '🍞', category: 'food', level: 2 },
+  { id: 'foo_pizza', en: 'pizza', pl: 'pizza', emoji: '🍕', category: 'food', level: 2 },
+  { id: 'foo_juice', en: 'juice', pl: 'sok', emoji: '🧃', category: 'food', level: 2 },
+  { id: 'foo_melon', en: 'melon', pl: 'melon', emoji: '🍈', category: 'food', level: 3 },
+  { id: 'foo_soup', en: 'soup', pl: 'zupa', emoji: '🍲', category: 'food', level: 3 },
 
   // Dom i przyimki (Tiger 2 & 3)
   { id: 'hou_bed', en: 'bed', pl: 'łóżko', emoji: '🛏️', category: 'house', level: 2 },
   { id: 'hou_table', en: 'table', pl: 'stół', emoji: '🪑', category: 'house', level: 2 },
+  { id: 'hou_chair', en: 'chair', pl: 'krzesło', emoji: '💺', category: 'house', level: 2 },
+  { id: 'hou_sofa', en: 'sofa', pl: 'kanapa', emoji: '🛋️', category: 'house', level: 2 },
+  { id: 'hou_bath', en: 'bath', pl: 'wanna', emoji: '🛁', category: 'house', level: 2 },
+  { id: 'hou_garden', en: 'garden', pl: 'ogród', emoji: '🏡', category: 'house', level: 3 },
   { id: 'hou_kitchen', en: 'kitchen', pl: 'kuchnia', emoji: '🍳', category: 'house', level: 3 },
   { id: 'hou_bedroom', en: 'bedroom', pl: 'sypialnia', emoji: '🛌', category: 'house', level: 3 },
 
-  // Przyroda i las (Tiger 1–3, idealne do Etapu 2: Angielska Pajęczyna)
+  // Przyroda i las (Tiger 1–3)
   { id: 'nat_tree', en: 'tree', pl: 'drzewo', emoji: '🌳', category: 'nature', level: 1 },
   { id: 'nat_sun', en: 'sun', pl: 'słońce', emoji: '☀️', category: 'nature', level: 1 },
   { id: 'nat_bird', en: 'bird', pl: 'ptak', emoji: '🐦', category: 'nature', level: 1 },
+  { id: 'nat_flower', en: 'flower', pl: 'kwiat', emoji: '🌸', category: 'nature', level: 1 },
+  { id: 'nat_star', en: 'star', pl: 'gwiazda', emoji: '⭐', category: 'nature', level: 1 },
+  { id: 'nat_moon', en: 'moon', pl: 'księżyc', emoji: '🌙', category: 'nature', level: 1 },
   { id: 'nat_forest', en: 'forest', pl: 'las', emoji: '🌲', category: 'nature', level: 2 },
   { id: 'nat_river', en: 'river', pl: 'rzeka', emoji: '🏞️', category: 'nature', level: 2 },
   { id: 'nat_rain', en: 'rain', pl: 'deszcz', emoji: '🌧️', category: 'nature', level: 2 },
   { id: 'nat_bear', en: 'bear', pl: 'niedźwiedź', emoji: '🐻', category: 'nature', level: 2 },
   { id: 'nat_fox', en: 'fox', pl: 'lis', emoji: '🦊', category: 'nature', level: 2 },
+  { id: 'nat_cloud', en: 'cloud', pl: 'chmura', emoji: '☁️', category: 'nature', level: 2 },
+  { id: 'nat_lake', en: 'lake', pl: 'jezioro', emoji: '🏞️', category: 'nature', level: 2 },
   { id: 'nat_bridge', en: 'bridge', pl: 'most', emoji: '🌉', category: 'nature', level: 3 },
   { id: 'nat_owl', en: 'owl', pl: 'sowa', emoji: '🦉', category: 'nature', level: 3 },
+  { id: 'nat_mountain', en: 'mountain', pl: 'góra', emoji: '⛰️', category: 'nature', level: 3 },
 
   // Czynności na dworze (Tiger 1–3)
   { id: 'act_jump', en: 'jump', pl: 'skakać', emoji: '🦘', category: 'actions', level: 1 },
   { id: 'act_run', en: 'run', pl: 'biegać', emoji: '🏃', category: 'actions', level: 1 },
+  { id: 'act_sing', en: 'sing', pl: 'śpiewać', emoji: '🎤', category: 'actions', level: 1 },
+  { id: 'act_fly', en: 'fly', pl: 'latać', emoji: '🕊️', category: 'actions', level: 1 },
   { id: 'act_swim', en: 'swim', pl: 'pływać', emoji: '🏊', category: 'actions', level: 2 },
   { id: 'act_climb', en: 'climb', pl: 'wspinać się', emoji: '🧗', category: 'actions', level: 2 },
+  { id: 'act_dance', en: 'dance', pl: 'tańczyć', emoji: '💃', category: 'actions', level: 2 },
+  { id: 'act_draw', en: 'draw', pl: 'rysować', emoji: '🖍️', category: 'actions', level: 2 },
+  { id: 'act_read', en: 'read', pl: 'czytać', emoji: '📖', category: 'actions', level: 2 },
+  { id: 'act_sleep', en: 'sleep', pl: 'spać', emoji: '😴', category: 'actions', level: 2 },
+
+  // Szkoła i przybory (Tiger 1–3)
+  { id: 'sch_book', en: 'book', pl: 'książka', emoji: '📘', category: 'school', level: 1 },
+  { id: 'sch_pen', en: 'pen', pl: 'długopis', emoji: '🖊️', category: 'school', level: 1 },
+  { id: 'sch_bag', en: 'bag', pl: 'plecak', emoji: '🎒', category: 'school', level: 1 },
+  { id: 'sch_pencil', en: 'pencil', pl: 'ołówek', emoji: '✏️', category: 'school', level: 1 },
+  { id: 'sch_desk', en: 'desk', pl: 'ławka', emoji: '🪵', category: 'school', level: 2 },
+  { id: 'sch_ruler', en: 'ruler', pl: 'linijka', emoji: '📏', category: 'school', level: 2 },
+  { id: 'sch_rubber', en: 'rubber', pl: 'gumka', emoji: '🩹', category: 'school', level: 2 },
+  { id: 'sch_crayon', en: 'crayon', pl: 'kredka', emoji: '🖍️', category: 'school', level: 2 },
+  { id: 'sch_school', en: 'school', pl: 'szkoła', emoji: '🏫', category: 'school', level: 2 },
+  { id: 'sch_scissors', en: 'scissors', pl: 'nożyczki', emoji: '✂️', category: 'school', level: 3 },
+
+  // Części ciała (Tiger 1–2)
+  { id: 'bod_eyes', en: 'eyes', pl: 'oczy', emoji: '👀', category: 'body', level: 1 },
+  { id: 'bod_nose', en: 'nose', pl: 'nos', emoji: '👃', category: 'body', level: 1 },
+  { id: 'bod_ears', en: 'ears', pl: 'uszy', emoji: '👂', category: 'body', level: 1 },
+  { id: 'bod_mouth', en: 'mouth', pl: 'usta', emoji: '👄', category: 'body', level: 1 },
+  { id: 'bod_hands', en: 'hands', pl: 'dłonie', emoji: '🙌', category: 'body', level: 1 },
+  { id: 'bod_head', en: 'head', pl: 'głowa', emoji: '🗣️', category: 'body', level: 2 },
+  { id: 'bod_legs', en: 'legs', pl: 'nogi', emoji: '🦵', category: 'body', level: 2 },
+  { id: 'bod_hair', en: 'hair', pl: 'włosy', emoji: '💇', category: 'body', level: 2 },
+
+  // Zabawki (Tiger 1–2)
+  { id: 'toy_ball', en: 'ball', pl: 'piłka', emoji: '⚽', category: 'toys', level: 1 },
+  { id: 'toy_bike', en: 'bike', pl: 'rower', emoji: '🚲', category: 'toys', level: 1 },
+  { id: 'toy_doll', en: 'doll', pl: 'lalka', emoji: '🪆', category: 'toys', level: 1 },
+  { id: 'toy_kite', en: 'kite', pl: 'latawiec', emoji: '🪁', category: 'toys', level: 2 },
+  { id: 'toy_train', en: 'train', pl: 'pociąg', emoji: '🚂', category: 'toys', level: 2 },
+  { id: 'toy_robot', en: 'robot', pl: 'robot', emoji: '🤖', category: 'toys', level: 2 },
+  { id: 'toy_teddy', en: 'teddy', pl: 'miś', emoji: '🧸', category: 'toys', level: 2 },
+  { id: 'toy_drum', en: 'drum', pl: 'bębenek', emoji: '🥁', category: 'toys', level: 2 },
+
+  // Pogoda (Tiger 2–3)
+  { id: 'wea_snow', en: 'snow', pl: 'śnieg', emoji: '❄️', category: 'weather', level: 1 },
+  { id: 'wea_sunny', en: 'sunny', pl: 'słonecznie', emoji: '☀️', category: 'weather', level: 2 },
+  { id: 'wea_windy', en: 'windy', pl: 'wietrznie', emoji: '💨', category: 'weather', level: 2 },
+  { id: 'wea_cloudy', en: 'cloudy', pl: 'pochmurnie', emoji: '⛅', category: 'weather', level: 2 },
+  { id: 'wea_snowy', en: 'snowy', pl: 'śnieżnie', emoji: '🌨️', category: 'weather', level: 3 },
+  { id: 'wea_storm', en: 'storm', pl: 'burza', emoji: '⛈️', category: 'weather', level: 3 },
 ];
+
+export const ALL_DICTIONARY_WORDS: WordItem[] = [...VOCABULARY_POOL, ...CAR_PARTS_POOL];
+
+export const CATEGORY_LABELS_PL: Record<WordCategory, { label: string; emoji: string }> = {
+  colors: { label: 'Kolory', emoji: '🎨' },
+  numbers: { label: 'Liczby', emoji: '🔢' },
+  animals: { label: 'Zwierzęta', emoji: '🐾' },
+  clothes: { label: 'Ubrania', emoji: '👕' },
+  food: { label: 'Jedzenie', emoji: '🍎' },
+  house: { label: 'Dom', emoji: '🏠' },
+  nature: { label: 'Przyroda', emoji: '🌲' },
+  actions: { label: 'Czynności', emoji: '🏃' },
+  school: { label: 'Szkoła', emoji: '🎒' },
+  body: { label: 'Ciało', emoji: '👀' },
+  toys: { label: 'Zabawki', emoji: '🧸' },
+  weather: { label: 'Pogoda', emoji: '⛅' },
+  car_parts: { label: 'Auto', emoji: '🚗' },
+};
 
 export interface SentenceQuestionDef {
   id: string;
@@ -512,6 +625,111 @@ export const SENTENCE_QUESTIONS_POOL: SentenceQuestionDef[] = [
     audioText: 'Press the horn to say beep-beep!',
     hintPl: 'Dźwięk „beep-beep!” wydaje klakson — horn.',
   },
+  // Nowe zdania: szkoła, zabawki, pogoda, zwierzęta
+  {
+    id: 'sent_l1_book',
+    wordId: 'sch_book',
+    level: 1,
+    emoji: '📘',
+    promptPl: 'Wstaw brakujący przybór szkolny:',
+    sentenceBefore: 'Open your',
+    sentenceAfter: 'and read a story!',
+    answer: 'book',
+    distractors: ['ball', 'egg', 'hat'],
+    audioText: 'Open your book and read a story!',
+    hintPl: 'Otwieramy do czytania książkę — book.',
+  },
+  {
+    id: 'sent_l1_pencil',
+    wordId: 'sch_pencil',
+    level: 1,
+    emoji: '✏️',
+    promptPl: 'Czym rysujemy w zeszycie?',
+    sentenceBefore: 'I draw a sun with my',
+    sentenceAfter: '.',
+    answer: 'pencil',
+    distractors: ['cake', 'fish', 'bike'],
+    audioText: 'I draw a sun with my pencil.',
+    hintPl: 'Rysujemy ołówkiem — pencil.',
+  },
+  {
+    id: 'sent_l1_ball',
+    wordId: 'toy_ball',
+    level: 1,
+    emoji: '⚽',
+    promptPl: 'Wybierz zabawkę ze zdania:',
+    sentenceBefore: 'Kick the big',
+    sentenceAfter: 'in the park!',
+    answer: 'ball',
+    distractors: ['doll', 'book', 'duck'],
+    audioText: 'Kick the big ball in the park!',
+    hintPl: 'Kopnąć (kick) możemy piłkę — ball.',
+  },
+  {
+    id: 'sent_l1_bike',
+    wordId: 'toy_bike',
+    level: 1,
+    emoji: '🚲',
+    promptPl: 'Uzupełnij zdanie o przejażdżce:',
+    sentenceBefore: 'I can ride my red',
+    sentenceAfter: 'fast!',
+    answer: 'bike',
+    distractors: ['drum', 'kite', 'sofa'],
+    audioText: 'I can ride my red bike fast!',
+    hintPl: 'Jeździmy na rowerze — bike.',
+  },
+  {
+    id: 'sent_l2_sunny',
+    wordId: 'wea_sunny',
+    level: 2,
+    emoji: '☀️',
+    promptPl: 'Wybierz słowo opisujące pogodę:',
+    sentenceBefore: 'Look at the bright sky, it is',
+    sentenceAfter: 'today!',
+    answer: 'sunny',
+    distractors: ['snowy', 'storm', 'bath'],
+    audioText: 'Look at the bright sky, it is sunny today!',
+    hintPl: 'Gdy świeci słońce, mówimy sunny.',
+  },
+  {
+    id: 'sent_l2_lion',
+    wordId: 'ani_lion',
+    level: 2,
+    emoji: '🦁',
+    promptPl: 'Kto jest królem sawanny?',
+    sentenceBefore: 'The',
+    sentenceAfter: 'is big and strong.',
+    answer: 'lion',
+    distractors: ['fish', 'bee', 'mouse'],
+    audioText: 'The lion is big and strong.',
+    hintPl: 'Duży i silny król zwierząt to lew — lion.',
+  },
+  {
+    id: 'sent_l2_windy',
+    wordId: 'wea_windy',
+    level: 2,
+    emoji: '🪁',
+    promptPl: 'Jaka pogoda pomaga puszczać latawiec?',
+    sentenceBefore: 'Let us fly a kite because it is',
+    sentenceAfter: '!',
+    answer: 'windy',
+    distractors: ['sleep', 'cloudy', 'milk'],
+    audioText: 'Let us fly a kite because it is windy!',
+    hintPl: 'Kiedy wieje wiatr, jest wietrznie — windy.',
+  },
+  {
+    id: 'sent_l3_elephant',
+    wordId: 'ani_elephant',
+    level: 3,
+    emoji: '🐘',
+    promptPl: 'Które zwierzę ma długą trąbę?',
+    sentenceBefore: 'An',
+    sentenceAfter: 'has got big ears and a long trunk.',
+    answer: 'elephant',
+    distractors: ['giraffe', 'monkey', 'parrot'],
+    audioText: 'An elephant has got big ears and a long trunk.',
+    hintPl: 'Duże uszy i długa trąba należą do słonia — elephant.',
+  },
 ];
 
 export interface MushroomPreset {
@@ -633,11 +851,99 @@ function makeSpellingWebQuestion(
   };
 }
 
+function mergeReviewWordStats(
+  reviewWordIds: string[],
+  wordStats?: Record<string, WordMasteryStat>
+): Record<string, WordMasteryStat> {
+  const merged: Record<string, WordMasteryStat> = { ...(wordStats || {}) };
+  for (const id of reviewWordIds) {
+    if (!merged[id]) {
+      merged[id] = {
+        wordId: id,
+        seen: 1,
+        correct: 0,
+        mistakes: 1,
+        spellingMistakes: 0,
+        streak: 0,
+        mastery: 30,
+        lastSeenAt: 0,
+      };
+    }
+  }
+  return merged;
+}
+
+function isWordWeak(
+  wordId: string,
+  reviewWordIds: string[],
+  statsMap: Record<string, WordMasteryStat>
+): boolean {
+  const st = statsMap[wordId];
+  if (st && st.seen > 0 && st.mastery < 70) return true;
+  return reviewWordIds.includes(wordId);
+}
+
+export function selectMiniGameWords(
+  level: EnglishLevel,
+  wordStats: Record<string, WordMasteryStat> | undefined,
+  count: number,
+  preferredCategories?: WordCategory[],
+  excludeIds: Set<string> = new Set()
+): WordItem[] {
+  const levelPool = VOCABULARY_POOL.filter((w) => w.level <= level);
+  const preferredPool =
+    preferredCategories && preferredCategories.length > 0
+      ? levelPool.filter((w) => preferredCategories.includes(w.category))
+      : levelPool;
+
+  const candidatePool =
+    preferredPool.length >= Math.max(count + 4, 8) ? preferredPool : levelPool;
+
+  const picked = selectAdaptiveWords(candidatePool, wordStats, count, excludeIds).map(
+    (item) => item.word
+  );
+
+  // Gdyby preferowana pula była za mała, dopełnij z całej puli poziomu
+  if (picked.length < count) {
+    const used = new Set([...excludeIds, ...picked.map((w) => w.id)]);
+    const extra = selectAdaptiveWords(levelPool, wordStats, count - picked.length, used).map(
+      (item) => item.word
+    );
+    return [...picked, ...extra];
+  }
+
+  return picked;
+}
+
+export function getMiniGameDistractors(
+  target: WordItem,
+  level: EnglishLevel,
+  count = 3,
+  excludeIds: Set<string> = new Set()
+): WordItem[] {
+  const levelPool = VOCABULARY_POOL.filter((w) => w.level <= Math.max(level, 2));
+  const usedEmojis = new Set<string>([target.emoji]);
+  const sameCat = shuffle(levelPool.filter((w) => w.id !== target.id && w.category === target.category));
+  const otherCat = shuffle(levelPool.filter((w) => w.id !== target.id && w.category !== target.category));
+
+  const out: WordItem[] = [];
+  for (const cand of [...sameCat, ...otherCat]) {
+    if (out.length >= count) break;
+    if (excludeIds.has(cand.id)) continue;
+    if (usedEmojis.has(cand.emoji)) continue;
+    usedEmojis.add(cand.emoji);
+    out.push(cand);
+  }
+  return out;
+}
+
 export function generateSpiderWebQuestions(
   level: EnglishLevel,
   reviewWordIds: string[],
-  count = 5
+  count = 5,
+  wordStats?: Record<string, WordMasteryStat>
 ): SpiderWebQuestion[] {
+  const statsMap = mergeReviewWordStats(reviewWordIds, wordStats);
   const usedWordIds = new Set<string>();
   const questions: SpiderWebQuestion[] = [];
 
@@ -656,62 +962,80 @@ export function generateSpiderWebQuestions(
       : ['choice', 'sentence', 'spelling', 'sentence', 'spelling'];
 
   const targetFormats = shuffle(formatPlan).slice(0, count);
-  let reviewBudget = 2;
+
+  const spellingCount = targetFormats.filter((f) => f === 'spelling').length;
+  const sentenceCount = targetFormats.filter((f) => f === 'sentence').length;
+  const choiceCount = targetFormats.filter((f) => f === 'choice').length;
+
+  const pickedSpellings = selectAdaptiveWords(
+    spellingEligible,
+    statsMap,
+    spellingCount,
+    usedWordIds
+  ).map((x) => x.word);
+  pickedSpellings.forEach((w) => usedWordIds.add(w.id));
+
+  const sentenceAsWords: WordItem[] = sentenceEligible.map((s) => ({
+    id: s.wordId,
+    en: s.answer,
+    pl: s.answer,
+    emoji: s.emoji,
+    category: 'actions',
+    level: s.level,
+  }));
+  const pickedSentenceWords = selectAdaptiveWords(
+    sentenceAsWords,
+    statsMap,
+    sentenceCount,
+    usedWordIds
+  );
+  const pickedSentences = pickedSentenceWords
+    .map((sw) => sentenceEligible.find((s) => s.wordId === sw.word.id))
+    .filter((s): s is SentenceQuestionDef => Boolean(s));
+  pickedSentences.forEach((s) => usedWordIds.add(s.wordId));
+
+  const pickedChoices = selectAdaptiveWords(
+    vocabEligible,
+    statsMap,
+    choiceCount,
+    usedWordIds
+  ).map((x) => x.word);
+  pickedChoices.forEach((w) => usedWordIds.add(w.id));
+
+  let sIdx = 0;
+  let snIdx = 0;
+  let chIdx = 0;
 
   targetFormats.forEach((fmt, idx) => {
     if (fmt === 'choice') {
-      const reviewPick =
-        reviewBudget > 0
-          ? shuffle(vocabEligible).find(
-              (w) => reviewWordIds.includes(w.id) && !usedWordIds.has(w.id)
-            )
-          : undefined;
-      const picked =
-        reviewPick ||
-        shuffle(vocabEligible).find((w) => !usedWordIds.has(w.id)) ||
-        shuffle(vocabEligible)[0];
-      if (reviewPick) reviewBudget -= 1;
-      usedWordIds.add(picked.id);
+      const picked = pickedChoices[chIdx++] || shuffle(vocabEligible)[0];
       questions.push(
         makeChoiceWebQuestion(
           picked,
           level,
-          reviewWordIds.includes(picked.id),
+          isWordWeak(picked.id, reviewWordIds, statsMap),
           idx,
           level >= 3
         )
       );
     } else if (fmt === 'sentence') {
-      const reviewPick =
-        reviewBudget > 0
-          ? shuffle(sentenceEligible).find(
-              (s) => reviewWordIds.includes(s.wordId) && !usedWordIds.has(s.wordId)
-            )
-          : undefined;
-      const picked =
-        reviewPick ||
-        shuffle(sentenceEligible).find((s) => !usedWordIds.has(s.wordId)) ||
-        shuffle(sentenceEligible)[0];
-      if (reviewPick) reviewBudget -= 1;
-      usedWordIds.add(picked.wordId);
+      const picked = pickedSentences[snIdx++] || shuffle(sentenceEligible)[0];
       questions.push(
-        makeSentenceWebQuestion(picked, reviewWordIds.includes(picked.wordId), idx)
+        makeSentenceWebQuestion(
+          picked,
+          isWordWeak(picked.wordId, reviewWordIds, statsMap),
+          idx
+        )
       );
     } else {
-      const reviewPick =
-        reviewBudget > 0
-          ? shuffle(spellingEligible).find(
-              (w) => reviewWordIds.includes(w.id) && !usedWordIds.has(w.id)
-            )
-          : undefined;
-      const picked =
-        reviewPick ||
-        shuffle(spellingEligible).find((w) => !usedWordIds.has(w.id)) ||
-        shuffle(spellingEligible)[0];
-      if (reviewPick) reviewBudget -= 1;
-      usedWordIds.add(picked.id);
+      const picked = pickedSpellings[sIdx++] || shuffle(spellingEligible)[0];
       questions.push(
-        makeSpellingWebQuestion(picked, level, reviewWordIds.includes(picked.id), idx)
+        makeSpellingWebQuestion(
+          picked,
+          level,
+          isWordWeak(picked.id, reviewWordIds, statsMap),
+          idx
+        )
       );
     }
   });
@@ -722,18 +1046,20 @@ export function generateSpiderWebQuestions(
 export function generateLocationChallengeQuestions(
   kind: BoardNodeKind,
   level: EnglishLevel,
-  reviewWordIds: string[]
+  reviewWordIds: string[],
+  wordStats?: Record<string, WordMasteryStat>
 ): SpiderWebQuestion[] {
+  const statsMap = mergeReviewWordStats(reviewWordIds, wordStats);
   const count = kind === 'owl_crossroad' || kind === 'meadow' ? 3 : 4;
   const preferredCategories: Record<BoardNodeKind, string[]> = {
     camp: ['clothes', 'food'],
     car_rally: ['car_parts', 'colors'],
-    airport: ['colors', 'numbers', 'clothes'],
-    bridge: ['numbers', 'house', 'car_parts'],
-    snowballs: ['clothes', 'colors', 'animals'],
+    airport: ['colors', 'numbers', 'clothes', 'weather'],
+    bridge: ['numbers', 'house', 'car_parts', 'school'],
+    snowballs: ['clothes', 'colors', 'animals', 'weather'],
     meadow: ['animals', 'food', 'nature', 'actions'],
     owl_crossroad: ['animals', 'numbers', 'nature'],
-    castle: ['house', 'clothes', 'colors', 'animals'],
+    castle: ['house', 'clothes', 'colors', 'animals', 'toys'],
   };
 
   const cats = preferredCategories[kind] || ['animals', 'colors'];
@@ -741,7 +1067,7 @@ export function generateLocationChallengeQuestions(
     (w) => w.level <= Math.max(level, 1)
   );
   const thematicVocab = allVocab.filter((w) => cats.includes(w.category));
-  const vocabPool = thematicVocab.length >= 4 ? thematicVocab : allVocab;
+  const vocabPool = thematicVocab.length >= 6 ? thematicVocab : allVocab;
   const sentencePool = SENTENCE_QUESTIONS_POOL.filter((s) => s.level <= level);
 
   const usedIds = new Set<string>();
@@ -751,44 +1077,68 @@ export function generateLocationChallengeQuestions(
       ? ['choice', 'sentence', 'spelling']
       : ['choice', 'sentence', 'spelling', 'choice'];
 
+  const spellCandidates = vocabPool.filter((w) => {
+    const len = w.en.replace(/[^a-zA-Z]/g, '').length;
+    return len >= 3 && len <= (level === 1 ? 6 : 9);
+  });
+  const fallbackSpell = allVocab.filter((w) => w.en.length <= 6);
+  const pickedSpell = selectAdaptiveWords(
+    spellCandidates.length > 0 ? spellCandidates : fallbackSpell,
+    statsMap,
+    1,
+    usedIds
+  )[0]?.word;
+  if (pickedSpell) usedIds.add(pickedSpell.id);
+
+  const sentAsWords: WordItem[] = sentencePool.map((s) => ({
+    id: s.wordId,
+    en: s.answer,
+    pl: s.answer,
+    emoji: s.emoji,
+    category: 'actions',
+    level: s.level,
+  }));
+  const pickedSentWord = selectAdaptiveWords(sentAsWords, statsMap, 1, usedIds)[0]?.word;
+  const pickedSent =
+    sentencePool.find((s) => s.wordId === pickedSentWord?.id) || shuffle(sentencePool)[0];
+  if (pickedSent) usedIds.add(pickedSent.wordId);
+
+  const choiceCount = plan.filter((f) => f === 'choice').length;
+  const pickedChoices = selectAdaptiveWords(vocabPool, statsMap, choiceCount, usedIds).map(
+    (x) => x.word
+  );
+
+  let chIdx = 0;
+
   plan.forEach((fmt, idx) => {
     if (fmt === 'choice') {
-      const pick =
-        shuffle(vocabPool).find(
-          (w) => reviewWordIds.includes(w.id) && !usedIds.has(w.id)
-        ) ||
-        shuffle(vocabPool).find((w) => !usedIds.has(w.id)) ||
-        shuffle(allVocab)[0];
-      usedIds.add(pick.id);
+      const pick = pickedChoices[chIdx++] || shuffle(allVocab)[0];
       out.push(
         makeChoiceWebQuestion(
           pick,
           level,
-          reviewWordIds.includes(pick.id),
+          isWordWeak(pick.id, reviewWordIds, statsMap),
           idx,
           kind === 'owl_crossroad' || level >= 2
         )
       );
     } else if (fmt === 'sentence') {
-      const pick =
-        shuffle(sentencePool).find((s) => !usedIds.has(s.wordId)) ||
-        shuffle(sentencePool)[0];
-      usedIds.add(pick.wordId);
       out.push(
-        makeSentenceWebQuestion(pick, reviewWordIds.includes(pick.wordId), idx)
+        makeSentenceWebQuestion(
+          pickedSent,
+          isWordWeak(pickedSent.wordId, reviewWordIds, statsMap),
+          idx
+        )
       );
     } else {
-      const spellCandidates = vocabPool.filter((w) => {
-        const len = w.en.replace(/[^a-zA-Z]/g, '').length;
-        return len >= 3 && len <= (level === 1 ? 6 : 9);
-      });
-      const fallbackSpell = allVocab.filter((w) => w.en.length <= 6);
-      const pick =
-        shuffle(spellCandidates).find((w) => !usedIds.has(w.id)) ||
-        shuffle(fallbackSpell)[0];
-      usedIds.add(pick.id);
+      const pick = pickedSpell || shuffle(fallbackSpell)[0];
       out.push(
-        makeSpellingWebQuestion(pick, level, reviewWordIds.includes(pick.id), idx)
+        makeSpellingWebQuestion(
+          pick,
+          level,
+          isWordWeak(pick.id, reviewWordIds, statsMap),
+          idx
+        )
       );
     }
   });
@@ -825,14 +1175,12 @@ export function generateCarPartQuestions(level: EnglishLevel, count = 5): QuizQu
 export function generateFuelQuestions(
   level: EnglishLevel,
   reviewWordIds: string[],
-  count = 4
+  count = 4,
+  wordStats?: Record<string, WordMasteryStat>
 ): QuizQuestion[] {
+  const statsMap = mergeReviewWordStats(reviewWordIds, wordStats);
   const levelPool = VOCABULARY_POOL.filter((w) => w.level <= level);
-  const reviewItems = levelPool.filter((w) => reviewWordIds.includes(w.id));
-  const freshItems = shuffle(levelPool.filter((w) => !reviewWordIds.includes(w.id)));
-
-  // Priorytet dla słówek do powtórki (max 2 na rundę, reszta świeże)
-  const selected = [...shuffle(reviewItems).slice(0, 2), ...freshItems].slice(0, count);
+  const selected = selectAdaptiveWords(levelPool, statsMap, count).map((x) => x.word);
 
   return selected.map((word, idx) => {
     const sameCat = VOCABULARY_POOL.filter((w) => w.id !== word.id && w.category === word.category);
@@ -842,7 +1190,7 @@ export function generateFuelQuestions(
     const correctIndex = allOptions.findIndex((o) => o.id === word.id);
 
     const isListeningMode = level >= 2 && idx % 2 === 1;
-    const isReview = reviewWordIds.includes(word.id);
+    const isReview = isWordWeak(word.id, reviewWordIds, statsMap);
 
     return {
       id: `fuel_${word.id}_${idx}_${Date.now()}`,
@@ -900,35 +1248,30 @@ export function generateWebRescueQuestion(
   level: EnglishLevel,
   reviewWordIds: string[],
   excludeWordIds: string[] = [],
-  stepIndex = 0
+  stepIndex = 0,
+  wordStats?: Record<string, WordMasteryStat>
 ): QuizQuestion {
+  const statsMap = mergeReviewWordStats(reviewWordIds, wordStats);
   const levelPool = VOCABULARY_POOL.filter((w) => w.level <= level);
-  const available = levelPool.filter((w) => !excludeWordIds.includes(w.id));
-  const pool = available.length > 0 ? available : levelPool;
+  const exclude = new Set(excludeWordIds);
+  const picked =
+    selectAdaptiveWords(levelPool, statsMap, 1, exclude)[0]?.word ?? levelPool[0];
+  const isReview = isWordWeak(picked.id, reviewWordIds, statsMap);
 
-  const reviewCandidates = shuffle(pool.filter((w) => reviewWordIds.includes(w.id)));
-  const forestCandidates = shuffle(
-    pool.filter((w) => !reviewWordIds.includes(w.id) && (w.category === 'nature' || w.category === 'actions' || w.category === 'animals'))
-  );
-  const otherCandidates = shuffle(pool.filter((w) => !reviewWordIds.includes(w.id)));
-
-  const word =
-    reviewCandidates[0] ?? forestCandidates[0] ?? otherCandidates[0] ?? levelPool[0];
-  const isReview = reviewWordIds.includes(word.id);
-
-  return buildVocabQuizQuestion(word, stepIndex, level, isReview, 'web');
+  return buildVocabQuizQuestion(picked, stepIndex, level, isReview, 'web');
 }
 
 export function generateWebRescueQuestions(
   level: EnglishLevel,
   reviewWordIds: string[],
-  count = 5
+  count = 5,
+  wordStats?: Record<string, WordMasteryStat>
 ): QuizQuestion[] {
   const questions: QuizQuestion[] = [];
   const usedIds: string[] = [];
 
   for (let i = 0; i < count; i++) {
-    const q = generateWebRescueQuestion(level, reviewWordIds, usedIds, i);
+    const q = generateWebRescueQuestion(level, reviewWordIds, usedIds, i, wordStats);
     usedIds.push(q.wordId);
     questions.push(q);
   }

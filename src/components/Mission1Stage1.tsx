@@ -6,6 +6,7 @@ import { AvatarItemDef, getRewardableItems } from '../data/avatarItems';
 import { AvatarView } from './AvatarView';
 import { CarDriveGame } from './CarDriveGame';
 import { playSfx, speakEnglish } from '../utils/audio';
+import { recordWordAttempt } from '../utils/wordMastery';
 
 interface Mission1Stage1Props {
   team: PlayerProfile[];
@@ -100,17 +101,10 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
         speakEnglish(currentQ.audioText, 0.9);
       }
 
-      // Aktualizacja listy powtórek gracza
-      let updatedReview = [...currentPlayer.reviewWords];
-      if (!hadMistakeOnCurrent) {
-        // Poprawna odpowiedź bez błędu usuwa słówko z powtórek
-        updatedReview = updatedReview.filter((id) => id !== currentQ.wordId);
-      } else if (!updatedReview.includes(currentQ.wordId)) {
-        updatedReview.push(currentQ.wordId);
-      }
-      if (updatedReview.length !== currentPlayer.reviewWords.length) {
-        onUpdateProfile({ ...currentPlayer, reviewWords: updatedReview });
-      }
+      const updatedProfile = recordWordAttempt(currentPlayer, currentQ.wordId, {
+        outcome: hadMistakeOnCurrent ? 'correct_after_mistake' : 'correct_first_try',
+      });
+      onUpdateProfile(updatedProfile);
 
       if (phase === 'fuel_quiz' && !hadMistakeOnCurrent) {
         setFuelPercent((prev) => Math.min(100, prev + 15));
@@ -136,12 +130,11 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
       playSfx('wrong');
       setHadMistakeOnCurrent(true);
       setEliminatedIndices((prev) => (prev.includes(optionIdx) ? prev : [...prev, optionIdx]));
-      if (!currentPlayer.reviewWords.includes(currentQ.wordId)) {
-        onUpdateProfile({
-          ...currentPlayer,
-          reviewWords: [...currentPlayer.reviewWords, currentQ.wordId],
-        });
-      }
+      onUpdateProfile(
+        recordWordAttempt(currentPlayer, currentQ.wordId, {
+          outcome: 'mistake',
+        })
+      );
       setFeedback({
         type: 'hint',
         text: `Podpowiedź: ${currentQ.hintPl} Spróbuj jeszcze raz!`,
@@ -370,7 +363,12 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                     playSfx('correct');
                     setSelectedCar(car);
                     setQuestions(
-                      generateFuelQuestions(currentPlayer.englishLevel, currentPlayer.reviewWords, 4)
+                      generateFuelQuestions(
+                        currentPlayer.englishLevel,
+                        currentPlayer.reviewWords,
+                        4,
+                        currentPlayer.wordStats
+                      )
                     );
                     setQIndex(0);
                     setHadMistakeOnCurrent(false);

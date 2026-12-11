@@ -1,17 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
+  BookOpen,
   Compass,
   Eye,
   KeyRound,
+  Lock,
+  Maximize2,
+  Navigation,
   Play,
   RotateCcw,
   Sparkles,
   Volume2,
   VolumeX,
   Zap,
-  ArrowRight,
-  Lock,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   BoardNodeDef,
@@ -42,6 +47,11 @@ import { SpiderWebModal } from './SpiderWebModal';
 import { OpenMushroomModal, PlantMushroomModal } from './MushroomModal';
 import { LocationChallengeModal } from './LocationChallengeModal';
 import { Mission1Stage1 } from './Mission1Stage1';
+import { WordDictionaryModal } from './WordDictionaryModal';
+import { RiverFishingGame } from './minigames/RiverFishingGame';
+import { OwlFlashlightGame } from './minigames/OwlFlashlightGame';
+import { PineBasketGame } from './minigames/PineBasketGame';
+import { MeadowButterfliesGame } from './minigames/MeadowButterfliesGame';
 
 interface AdventureBoardScreenProps {
   team: PlayerProfile[];
@@ -53,6 +63,21 @@ interface AdventureBoardScreenProps {
 }
 
 type PerspectiveMode = 'popup' | 'top';
+
+const OX = BOARD_WIDTH / 2;
+const OY = BOARD_HEIGHT / 2;
+const STOPOVER_GAME_IDS = new Set([
+  'river_bend',
+  'owl_crossroad',
+  'pine_trail',
+  'sunny_meadow',
+]);
+
+function getDefaultZoomForWidth(width: number): number {
+  if (width < 640) return 0.62;
+  if (width < 920) return 0.8;
+  return 0.95;
+}
 
 export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
   team,
@@ -79,9 +104,24 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
     saveBoardSession(session);
   }, [session]);
 
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1024
+  );
+
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const isNarrowViewport = viewportWidth < 640;
+
   const [perspective, setPerspective] = useState<PerspectiveMode>('popup');
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isFullMapMode, setIsFullMapMode] = useState(false);
+  const [zoomDisplay, setZoomDisplay] = useState(() =>
+    Math.round(getDefaultZoomForWidth(typeof window !== 'undefined' ? window.innerWidth : 1024) * 100)
+  );
 
   const [walkingTargetId, setWalkingTargetId] = useState<string | null>(null);
   const [walkOverridePos, setWalkOverridePos] = useState<{ x: number; y: number } | null>(null);
@@ -91,21 +131,51 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
   const [openingMushroom, setOpeningMushroom] = useState<MushroomMessage | null>(null);
   const [activeChallengeNode, setActiveChallengeNode] = useState<BoardNodeDef | null>(null);
   const [activeRallyMode, setActiveRallyMode] = useState(false);
+  const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [handoffPlayer, setHandoffPlayer] = useState<PlayerProfile | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const dragStartRef = useRef<{
-    pointerX: number;
-    pointerY: number;
-    startPanX: number;
-    startPanY: number;
+  const boardPlaneRef = useRef<HTMLDivElement | null>(null);
+  const cameraRef = useRef<{ x: number; y: number; zoom: number }>({
+    x: 0,
+    y: 0,
+    zoom: getDefaultZoomForWidth(typeof window !== 'undefined' ? window.innerWidth : 1024),
+  });
+
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const dragStateRef = useRef<{
+    pointerId: number;
+    active: boolean;
+    startX: number;
+    startY: number;
+    startCamX: number;
+    startCamY: number;
+    lastX: number;
+    lastY: number;
+    lastTs: number;
+    vx: number;
+    vy: number;
   } | null>(null);
+  const pinchStateRef = useRef<{
+    startDist: number;
+    startZoom: number;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const rafMoveRef = useRef<number | null>(null);
+  const inertiaRafRef = useRef<number | null>(null);
 
   const activePlayer = team[session.activeTurnIndex] || team[0];
   const currentNodeId = session.playerPositions[activePlayer.id] || 'camp';
   const currentNode = getBoardNode(currentNodeId) || BOARD_NODES[0];
   const neighborIds = useMemo(() => getNeighborIds(currentNodeId), [currentNodeId]);
+  const neighborNodes = useMemo(
+    () =>
+      neighborIds
+        .map((id) => getBoardNode(id))
+        .filter((n): n is BoardNodeDef => Boolean(n)),
+    [neighborIds]
+  );
 
   const keysCollectedCount = useMemo(
     () =>
@@ -115,41 +185,163 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
     [session.nodeProgress]
   );
 
-  const tiltAngle = perspective === 'popup' ? 32 : 0;
+  const tiltAngle = perspective === 'popup' ? (isNarrowViewport ? 22 : 32) : 0;
 
-  const clampPan = useCallback((x: number, y: number) => {
-    const vp = viewportRef.current;
-    const vw = vp?.clientWidth || 640;
-    const vh = vp?.clientHeight || 440;
-    const minX = Math.min(vw - BOARD_WIDTH - 100, -BOARD_WIDTH + 180);
-    const maxX = Math.max(120, vw - 180);
-    const minY = Math.min(vh - BOARD_HEIGHT - 80, -BOARD_HEIGHT + 160);
-    const maxY = Math.max(120, vh - 140);
-    return {
-      x: Math.max(minX, Math.min(maxX, x)),
-      y: Math.max(minY, Math.min(maxY, y)),
+  const stopInertia = useCallback(() => {
+    if (inertiaRafRef.current !== null) {
+      window.cancelAnimationFrame(inertiaRafRef.current);
+      inertiaRafRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rafMoveRef.current !== null) window.cancelAnimationFrame(rafMoveRef.current);
+      if (inertiaRafRef.current !== null) window.cancelAnimationFrame(inertiaRafRef.current);
     };
   }, []);
 
-  const centerOnCoords = useCallback(
-    (targetX: number, targetY: number, angleDeg = tiltAngle) => {
+  const clampCamera = useCallback(
+    (x: number, y: number, zoom: number, angleDeg = tiltAngle) => {
       const vp = viewportRef.current;
       const vw = vp?.clientWidth || 640;
       const vh = vp?.clientHeight || 440;
-      const rad = (angleDeg * Math.PI) / 180;
-      const originY = BOARD_HEIGHT / 2;
-      const projectedY = originY + (targetY - originY) * Math.cos(rad);
-      const next = clampPan(vw / 2 - targetX, vh / 2 - projectedY);
-      setPan(next);
+      const z = Math.max(0.28, Math.min(1.25, zoom));
+      const cosRad = Math.cos((angleDeg * Math.PI) / 180);
+      const scaledW = BOARD_WIDTH * z;
+      const scaledH = BOARD_HEIGHT * cosRad * z;
+
+      let minX: number;
+      let maxX: number;
+      if (scaledW <= vw) {
+        const centeredX = vw / 2 - OX;
+        minX = centeredX - 48;
+        maxX = centeredX + 48;
+      } else {
+        minX = vw - 60 - OX * (1 + z);
+        maxX = 60 - OX * (1 - z);
+        if (minX > maxX) [minX, maxX] = [maxX, minX];
+      }
+
+      let minY: number;
+      let maxY: number;
+      if (scaledH <= vh) {
+        const centeredY = vh / 2 - OY;
+        minY = centeredY - 48;
+        maxY = centeredY + 48;
+      } else {
+        minY = vh - 60 - OY * (1 + cosRad * z);
+        maxY = 60 - OY * (1 - cosRad * z);
+        if (minY > maxY) [minY, maxY] = [maxY, minY];
+      }
+
+      return {
+        x: Math.max(minX, Math.min(maxX, x)),
+        y: Math.max(minY, Math.min(maxY, y)),
+        zoom: z,
+      };
     },
-    [clampPan, tiltAngle]
+    [tiltAngle]
   );
 
-  // Centruj kamerę z lekkim spojrzeniem przed siebie (w głąb mapy), aby sąsiednie pola były dobrze widoczne
+  const applyCamera = useCallback(
+    (x: number, y: number, zoom: number, animate: boolean, angleDeg = tiltAngle) => {
+      const clamped = clampCamera(x, y, zoom, angleDeg);
+      cameraRef.current = clamped;
+      const plane = boardPlaneRef.current;
+      if (plane) {
+        plane.style.transition = animate
+          ? 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)'
+          : 'none';
+        plane.style.transform = `translate3d(${clamped.x}px, ${clamped.y}px, 0) scale(${clamped.zoom}) rotateX(${angleDeg}deg)`;
+      }
+      return clamped;
+    },
+    [clampCamera, tiltAngle]
+  );
+
+  const centerOnCoords = useCallback(
+    (targetX: number, targetY: number, angleDeg = tiltAngle, targetZoom?: number) => {
+      stopInertia();
+      const vp = viewportRef.current;
+      const vw = vp?.clientWidth || 640;
+      const vh = vp?.clientHeight || 440;
+      const z = targetZoom ?? cameraRef.current.zoom;
+      const cosRad = Math.cos((angleDeg * Math.PI) / 180);
+      const nextX = vw / 2 - OX - (targetX - OX) * z;
+      const nextY = vh / 2 - OY - (targetY - OY) * cosRad * z;
+      const applied = applyCamera(nextX, nextY, z, true, angleDeg);
+      setZoomDisplay(Math.round(applied.zoom * 100));
+    },
+    [applyCamera, stopInertia, tiltAngle]
+  );
+
+  const fitFullMap = useCallback(() => {
+    stopInertia();
+    const vp = viewportRef.current;
+    const vw = vp?.clientWidth || 640;
+    const vh = vp?.clientHeight || 440;
+    const cosRad = Math.cos((tiltAngle * Math.PI) / 180);
+    const fitZoom = Math.max(
+      0.28,
+      Math.min(0.95, Math.min((vw - 24) / BOARD_WIDTH, (vh - 24) / (BOARD_HEIGHT * cosRad)))
+    );
+    centerOnCoords(OX, OY, tiltAngle, fitZoom);
+    setIsFullMapMode(true);
+  }, [centerOnCoords, stopInertia, tiltAngle]);
+
+  const handleToggleFullMap = () => {
+    playSfx('click');
+    if (isFullMapMode) {
+      const defZoom = getDefaultZoomForWidth(viewportWidth);
+      setIsFullMapMode(false);
+      centerOnCoords(currentNode.x, Math.max(95, currentNode.y - 110), tiltAngle, defZoom);
+    } else {
+      fitFullMap();
+    }
+  };
+
+  const handleStepZoom = (delta: number) => {
+    playSfx('click');
+    stopInertia();
+    setIsFullMapMode(false);
+    const vp = viewportRef.current;
+    const vw = vp?.clientWidth || 640;
+    const vh = vp?.clientHeight || 440;
+    const cam = cameraRef.current;
+    const zNext = Math.max(0.28, Math.min(1.25, cam.zoom + delta));
+    const ratio = zNext / cam.zoom;
+    const focalX = vw / 2;
+    const focalY = vh / 2;
+    const nextX = focalX - OX - (focalX - OX - cam.x) * ratio;
+    const nextY = focalY - OY - (focalY - OY - cam.y) * ratio;
+    const applied = applyCamera(nextX, nextY, zNext, true, tiltAngle);
+    setZoomDisplay(Math.round(applied.zoom * 100));
+  };
+
+  // Centruj kamerę na pionku (węższe ekrany automatycznie używają przyjaznego oddalenia)
   useEffect(() => {
+    if (isFullMapMode) return;
     const target = walkOverridePos || { x: currentNode.x, y: currentNode.y };
-    centerOnCoords(target.x, Math.max(95, target.y - 138), tiltAngle);
-  }, [currentNode.x, currentNode.y, walkOverridePos, tiltAngle, centerOnCoords]);
+    const preferredZoom = walkOverridePos
+      ? cameraRef.current.zoom
+      : getDefaultZoomForWidth(viewportWidth);
+    centerOnCoords(
+      target.x,
+      Math.max(95, target.y - (isNarrowViewport ? 95 : 130)),
+      tiltAngle,
+      preferredZoom
+    );
+  }, [
+    currentNode.x,
+    currentNode.y,
+    walkOverridePos,
+    tiltAngle,
+    centerOnCoords,
+    viewportWidth,
+    isNarrowViewport,
+    isFullMapMode,
+  ]);
 
   const showToast = (msg: string) => {
     setToastText(msg);
@@ -169,29 +361,157 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
     [session.mushrooms, currentNodeId, team.length, activePlayer.id]
   );
 
-  // Obsługa przeciągania dużej mapy palcem/myszką
+  // Płynne przesuwanie i szczypanie (pinch-to-zoom) z bezpośrednią aktualizacją DOM w rAF
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
-    if (target.closest('button')) return;
-    setIsDragging(true);
-    dragStartRef.current = {
-      pointerX: e.clientX,
-      pointerY: e.clientY,
-      startPanX: pan.x,
-      startPanY: pan.y,
-    };
+    if (target.closest('[data-map-hud="true"]')) return;
+
+    stopInertia();
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchStateRef.current = {
+        startDist: Math.max(10, dist),
+        startZoom: cameraRef.current.zoom,
+      };
+      dragStateRef.current = null;
+      suppressNextClickRef.current = true;
+      setIsDragging(true);
+      setIsFullMapMode(false);
+      return;
+    }
+
+    if (activePointersRef.current.size === 1) {
+      const now = performance.now();
+      dragStateRef.current = {
+        pointerId: e.pointerId,
+        active: false,
+        startX: e.clientX,
+        startY: e.clientY,
+        startCamX: cameraRef.current.x,
+        startCamY: cameraRef.current.y,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        lastTs: now,
+        vx: 0,
+        vy: 0,
+      };
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.pointerX;
-    const dy = e.clientY - dragStartRef.current.pointerY;
-    setPan(clampPan(dragStartRef.current.startPanX + dx, dragStartRef.current.startPanY + dy));
+    if (!activePointersRef.current.has(e.pointerId)) return;
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Pinch 2 palcami
+    if (activePointersRef.current.size >= 2 && pinchStateRef.current) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const vpRect = viewportRef.current?.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - (vpRect?.left || 0);
+      const midY = (pts[0].y + pts[1].y) / 2 - (vpRect?.top || 0);
+      const cam = cameraRef.current;
+      const targetZoom = Math.max(
+        0.28,
+        Math.min(1.25, pinchStateRef.current.startZoom * (dist / pinchStateRef.current.startDist))
+      );
+      const ratio = targetZoom / cam.zoom;
+      const nextX = midX - OX - (midX - OX - cam.x) * ratio;
+      const nextY = midY - OY - (midY - OY - cam.y) * ratio;
+
+      if (rafMoveRef.current !== null) window.cancelAnimationFrame(rafMoveRef.current);
+      rafMoveRef.current = window.requestAnimationFrame(() => {
+        const applied = applyCamera(nextX, nextY, targetZoom, false, tiltAngle);
+        setZoomDisplay(Math.round(applied.zoom * 100));
+      });
+      return;
+    }
+
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+
+    if (!drag.active) {
+      if (Math.hypot(dx, dy) < 8) return;
+      drag.active = true;
+      suppressNextClickRef.current = true;
+      setIsDragging(true);
+      setIsFullMapMode(false);
+      try {
+        viewportRef.current?.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignoruj gdy środowisko nie wspiera capture dla danego zdarzenia
+      }
+    }
+
+    const now = performance.now();
+    const dtMs = Math.max(4, now - drag.lastTs);
+    const stepVx = ((e.clientX - drag.lastX) / dtMs) * 16;
+    const stepVy = ((e.clientY - drag.lastY) / dtMs) * 16;
+    drag.vx = drag.vx * 0.4 + stepVx * 0.6;
+    drag.vy = drag.vy * 0.4 + stepVy * 0.6;
+    drag.lastX = e.clientX;
+    drag.lastY = e.clientY;
+    drag.lastTs = now;
+
+    const targetX = drag.startCamX + dx;
+    const targetY = drag.startCamY + dy;
+
+    if (rafMoveRef.current !== null) window.cancelAnimationFrame(rafMoveRef.current);
+    rafMoveRef.current = window.requestAnimationFrame(() => {
+      applyCamera(targetX, targetY, cameraRef.current.zoom, false, tiltAngle);
+    });
   };
 
-  const handlePointerUp = () => {
-    setIsDragging(false);
-    dragStartRef.current = null;
+  const endPointerInteraction = (e: React.PointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    try {
+      if (viewportRef.current?.hasPointerCapture(e.pointerId)) {
+        viewportRef.current.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignoruj brak capture
+    }
+
+    if (activePointersRef.current.size < 2) {
+      pinchStateRef.current = null;
+    }
+
+    const drag = dragStateRef.current;
+    if (drag && drag.pointerId === e.pointerId) {
+      const wasActive = drag.active;
+      let vx = drag.vx;
+      let vy = drag.vy;
+      dragStateRef.current = null;
+      setIsDragging(false);
+
+      if (wasActive) {
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 70);
+
+        if (Math.hypot(vx, vy) > 0.35) {
+          const stepInertia = () => {
+            vx *= 0.91;
+            vy *= 0.91;
+            if (Math.hypot(vx, vy) < 0.16) {
+              inertiaRafRef.current = null;
+              return;
+            }
+            const cur = cameraRef.current;
+            applyCamera(cur.x + vx, cur.y + vy, cur.zoom, false, tiltAngle);
+            inertiaRafRef.current = window.requestAnimationFrame(stepInertia);
+          };
+          inertiaRafRef.current = window.requestAnimationFrame(stepInertia);
+        }
+      }
+    } else if (activePointersRef.current.size === 0) {
+      setIsDragging(false);
+    }
   };
 
   // Kliknięcie sąsiedniego węzła -> spacer do połowy -> Angielska Pajęczyna (5 pytań)
@@ -360,6 +680,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
   };
   const castleLocked =
     currentNode.kind === 'castle' && keysCollectedCount < KEYS_REQUIRED_FOR_CASTLE;
+  const isStopoverMiniGame = STOPOVER_GAME_IDS.has(currentNode.id);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-100 via-emerald-50 to-amber-50 p-2.5 sm:p-4">
@@ -383,7 +704,8 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
               <AvatarView avatar={activePlayer.avatar} size="sm" />
               <div>
                 <p className="text-[11px] font-extrabold uppercase text-emerald-600">
-                  Tura {session.turnNumber} • {team.length > 1 ? `Gracz ${session.activeTurnIndex + 1}/${team.length}` : 'Solo'}
+                  Tura {session.turnNumber} •{' '}
+                  {team.length > 1 ? `Gracz ${session.activeTurnIndex + 1}/${team.length}` : 'Solo'}
                 </p>
                 <p className="font-black text-slate-800 text-sm sm:text-base leading-tight">
                   {activePlayer.name}{' '}
@@ -425,8 +747,20 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
             </div>
           </div>
 
-          {/* Kontrolki widoku i dźwięku */}
+          {/* Kontrolki widoku, słowniczka i dźwięku */}
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setDictionaryOpen(true);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs"
+              title="Otwórz słowniczek słówek gracza"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              Słowniczek
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -443,7 +777,13 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
               type="button"
               onClick={() => {
                 playSfx('click');
-                centerOnCoords(currentNode.x, Math.max(95, currentNode.y - 138), tiltAngle);
+                setIsFullMapMode(false);
+                centerOnCoords(
+                  currentNode.x,
+                  Math.max(95, currentNode.y - (isNarrowViewport ? 95 : 130)),
+                  tiltAngle,
+                  getDefaultZoomForWidth(viewportWidth)
+                );
               }}
               className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"
               title="Wyśrodkuj na moim pionku"
@@ -478,13 +818,20 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
           ref={viewportRef}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          onPointerLeave={handlePointerUp}
-          className={`relative h-[54vh] min-h-[370px] max-h-[560px] w-full overflow-hidden rounded-3xl border-2 border-emerald-200 shadow-lg select-none ${
+          onPointerUp={endPointerInteraction}
+          onPointerCancel={endPointerInteraction}
+          onClickCapture={(e) => {
+            if (suppressNextClickRef.current) {
+              e.stopPropagation();
+              e.preventDefault();
+              suppressNextClickRef.current = false;
+            }
+          }}
+          className={`touch-none relative h-[52vh] min-h-[340px] max-h-[540px] w-full overflow-hidden rounded-3xl border-2 border-emerald-200 shadow-lg select-none ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
           style={{
+            touchAction: 'none',
             background:
               'linear-gradient(180deg, #bae6fd 0%, #e0f2fe 36%, #bbf7d0 74%, #86efac 100%)',
           }}
@@ -508,15 +855,57 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
             />
           </svg>
 
-          {/* Podpowiedź przesuwania mapy + toast */}
-          <div className="pointer-events-none absolute bottom-2.5 left-3 z-30 flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-white/85 backdrop-blur-xs border border-emerald-200 text-xs font-bold text-slate-700 shadow-xs">
-              👆 Przesuwaj mapę palcem • Kliknij podświetlone pole obok
+          {/* Podpowiedź przesuwania mapy */}
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-30 flex flex-wrap items-center gap-2 max-w-[65%]">
+            <span className="px-2.5 py-1 rounded-full bg-white/90 border border-emerald-200 text-[11px] sm:text-xs font-bold text-slate-700 shadow-xs truncate">
+              👆 Przesuwaj palcem • Kliknij pole lub pasek poniżej
             </span>
           </div>
 
+          {/* Pasek kontroli zoomu i pełnej mapy */}
+          <div
+            data-map-hud="true"
+            className="absolute bottom-2.5 right-2.5 z-30 flex items-center gap-1 bg-white/92 border border-emerald-200 rounded-2xl p-1 shadow-md"
+          >
+            <button
+              type="button"
+              onClick={() => handleStepZoom(-0.16)}
+              className="p-2 rounded-xl hover:bg-emerald-50 active:scale-95 text-slate-700"
+              title="Oddal mapę"
+              aria-label="Oddal mapę"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <span className="px-1 text-[11px] font-black text-slate-600 tabular-nums hidden sm:inline">
+              {zoomDisplay}%
+            </span>
+            <button
+              type="button"
+              onClick={() => handleStepZoom(0.16)}
+              className="p-2 rounded-xl hover:bg-emerald-50 active:scale-95 text-slate-700"
+              title="Przybliż mapę"
+              aria-label="Przybliż mapę"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleFullMap}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                isFullMapMode
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+              }`}
+              title="Pokaż całą mapę krainy"
+              aria-label="Cała mapa"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>Cała mapa</span>
+            </button>
+          </div>
+
           {toastText && (
-            <div className="pointer-events-none absolute top-3 right-3 z-30 px-3.5 py-2 rounded-2xl bg-slate-900/85 text-white text-xs font-bold shadow-lg">
+            <div className="pointer-events-none absolute top-3 right-3 z-30 px-3.5 py-2 rounded-2xl bg-slate-900/85 text-white text-xs font-bold shadow-lg max-w-[85%]">
               {toastText}
             </div>
           )}
@@ -524,14 +913,12 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
           {/* Warstwa 3D (bez overflow-hidden żeby działało preserve-3d) */}
           <div className="board-stage-3d relative w-full h-full">
             <div
+              ref={boardPlaneRef}
               className="board-plane-3d absolute left-0 top-0"
               style={{
                 width: `${BOARD_WIDTH}px`,
                 height: `${BOARD_HEIGHT}px`,
-                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) rotateX(${tiltAngle}deg)`,
-                transition: isDragging
-                  ? 'none'
-                  : 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)',
+                transform: `translate3d(${cameraRef.current.x}px, ${cameraRef.current.y}px, 0) scale(${cameraRef.current.zoom}) rotateX(${tiltAngle}deg)`,
               }}
             >
               {/* Ilustrowana powierzchnia planszy */}
@@ -541,7 +928,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                   background:
                     'radial-gradient(circle at 22% 20%, rgba(219,234,254,0.65), transparent 28%), radial-gradient(circle at 78% 18%, rgba(224,242,254,0.85), transparent 26%), linear-gradient(180deg, #b8e9b2 0%, #8cd47e 45%, #71be67 100%)',
                   boxShadow:
-                    '0 18px 0 #4d8a45, 0 32px 48px rgba(15, 23, 42, 0.32)',
+                    '0 18px 0 #4d8a45, 0 28px 38px rgba(15, 23, 42, 0.28)',
                 }}
               />
 
@@ -642,14 +1029,14 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                 })}
               </svg>
 
-              {/* Dekoracje 2.5D Pop-up (drzewka, góry, chmury) */}
+              {/* Dekoracje 2.5D Pop-up (drzewka, góry, chmury — bez ciężkiego blur dla płynności mobile) */}
               {BOARD_DECORATIONS.map((dec, idx) => (
                 <div
                   key={idx}
                   className="board-preserve-3d pointer-events-none absolute"
                   style={{ left: `${dec.x}px`, top: `${dec.y}px`, zIndex: Math.round(dec.y) }}
                 >
-                  <div className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 w-8 h-3 rounded-full bg-slate-900/20 blur-[1px]" />
+                  <div className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 w-8 h-3 rounded-full bg-slate-900/20" />
                   <div
                     className="board-upright-3d absolute left-0 top-0 text-3xl leading-none"
                     style={{
@@ -713,7 +1100,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                           : canClickToMove
                             ? '3px solid #eab308'
                             : '3px solid #92400e',
-                        boxShadow: '0 6px 10px rgba(15,23,42,0.28)',
+                        boxShadow: '0 6px 10px rgba(15,23,42,0.25)',
                       }}
                       aria-label={node.namePl}
                     >
@@ -848,11 +1235,12 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                       left: `${targetX}px`,
                       top: `${targetY}px`,
                       zIndex: Math.round(targetY) + (isActive ? 40 : 25),
-                      transition: 'left 550ms cubic-bezier(0.22, 1, 0.36, 1), top 550ms cubic-bezier(0.22, 1, 0.36, 1)',
+                      transition:
+                        'left 550ms cubic-bezier(0.22, 1, 0.36, 1), top 550ms cubic-bezier(0.22, 1, 0.36, 1)',
                     }}
                   >
                     {/* Cień pod pionkiem */}
-                    <div className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 w-12 h-4 rounded-full bg-slate-900/35 blur-[1px]" />
+                    <div className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 w-12 h-4 rounded-full bg-slate-900/30" />
 
                     {/* Stojący pionowo awatar */}
                     <div
@@ -886,6 +1274,41 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Pasek szybkiego wyboru sąsiednich pól (wygodny na telefon bez przesuwania mapy) */}
+        <section className="bg-white/95 rounded-2xl px-3.5 py-2.5 shadow-xs border border-emerald-100 flex items-center gap-2 overflow-x-auto">
+          <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-800 shrink-0">
+            <Navigation className="w-3.5 h-3.5 text-emerald-600" />
+            Idź obok:
+          </span>
+          <div className="flex items-center gap-2">
+            {neighborNodes.map((n) => {
+              const prog = session.nodeProgress[n.id];
+              const hasMush = session.mushrooms.some(
+                (m) => m.nodeId === n.id && (team.length === 1 || m.authorId !== activePlayer.id)
+              );
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  disabled={session.energyLeft <= 0 || Boolean(walkingTargetId)}
+                  onClick={() => handleMoveToNeighbor(n)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-extrabold whitespace-nowrap transition shrink-0 ${
+                    session.energyLeft > 0
+                      ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-slate-800 active:scale-95'
+                      : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  <span>{n.emoji}</span>
+                  <span>{n.shortLabel}</span>
+                  {n.givesKey && !prog?.keyCollected && <span>🗝️</span>}
+                  {hasMush && <span>🍄</span>}
+                  <span className="text-[11px] font-black text-indigo-700">(1⚡)</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         {/* Dolny panel akcji aktualnej tury */}
         <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-emerald-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
@@ -922,7 +1345,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
               </button>
             )}
 
-            {/* Przycisk wejścia do lokacji */}
+            {/* Przycisk wejścia do lokacji / mini-gry */}
             {currentNode.kind !== 'camp' && (
               <button
                 type="button"
@@ -946,7 +1369,9 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                     <Play className="w-4 h-4 fill-current" />
                     {currentProgress.visits > 0
                       ? `Zagraj ponownie (1⚡)`
-                      : `Wejdź do zadania (1⚡)`}
+                      : isStopoverMiniGame
+                        ? `Zagraj w mini-grę (1⚡)`
+                        : `Wejdź do zadania (1⚡)`}
                   </>
                 )}
               </button>
@@ -1048,8 +1473,76 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
         />
       )}
 
-      {/* Modal wyzwań lokacji (Lotnisko, Most, Śnieżki, Polana Sowy, Łąka, Zamek) */}
-      {activeChallengeNode && (
+      {/* 4 Interaktywne Mini-gry przystankowe (Etap C) + Wyzwania dużych lokacji */}
+      {activeChallengeNode && activeChallengeNode.id === 'river_bend' && (
+        <RiverFishingGame
+          node={activeChallengeNode}
+          player={activePlayer}
+          physicsLevel={physicsLevel}
+          previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+          onUpdateProfile={onUpdateProfile}
+          onCancel={() => setActiveChallengeNode(null)}
+          onComplete={({ masteryStars }) => {
+            recordLocationCompletion(activeChallengeNode, masteryStars);
+            const doneName = activeChallengeNode.namePl;
+            setActiveChallengeNode(null);
+            showToast(`Ukończono: ${doneName}! Możesz tu zagrać ponownie.`);
+          }}
+        />
+      )}
+
+      {activeChallengeNode && activeChallengeNode.id === 'owl_crossroad' && (
+        <OwlFlashlightGame
+          node={activeChallengeNode}
+          player={activePlayer}
+          physicsLevel={physicsLevel}
+          previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+          onUpdateProfile={onUpdateProfile}
+          onCancel={() => setActiveChallengeNode(null)}
+          onComplete={({ masteryStars }) => {
+            recordLocationCompletion(activeChallengeNode, masteryStars);
+            const doneName = activeChallengeNode.namePl;
+            setActiveChallengeNode(null);
+            showToast(`Ukończono: ${doneName}! Możesz tu zagrać ponownie.`);
+          }}
+        />
+      )}
+
+      {activeChallengeNode && activeChallengeNode.id === 'pine_trail' && (
+        <PineBasketGame
+          node={activeChallengeNode}
+          player={activePlayer}
+          physicsLevel={physicsLevel}
+          previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+          onUpdateProfile={onUpdateProfile}
+          onCancel={() => setActiveChallengeNode(null)}
+          onComplete={({ masteryStars }) => {
+            recordLocationCompletion(activeChallengeNode, masteryStars);
+            const doneName = activeChallengeNode.namePl;
+            setActiveChallengeNode(null);
+            showToast(`Ukończono: ${doneName}! Możesz tu zagrać ponownie.`);
+          }}
+        />
+      )}
+
+      {activeChallengeNode && activeChallengeNode.id === 'sunny_meadow' && (
+        <MeadowButterfliesGame
+          node={activeChallengeNode}
+          player={activePlayer}
+          physicsLevel={physicsLevel}
+          previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+          onUpdateProfile={onUpdateProfile}
+          onCancel={() => setActiveChallengeNode(null)}
+          onComplete={({ masteryStars }) => {
+            recordLocationCompletion(activeChallengeNode, masteryStars);
+            const doneName = activeChallengeNode.namePl;
+            setActiveChallengeNode(null);
+            showToast(`Ukończono: ${doneName}! Możesz tu zagrać ponownie.`);
+          }}
+        />
+      )}
+
+      {activeChallengeNode && !STOPOVER_GAME_IDS.has(activeChallengeNode.id) && (
         <LocationChallengeModal
           node={activeChallengeNode}
           player={activePlayer}
@@ -1062,6 +1555,14 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
             setActiveChallengeNode(null);
             showToast(`Ukończono: ${doneName}! Możesz tu wejść ponownie.`);
           }}
+        />
+      )}
+
+      {/* Słowniczek aktywnego gracza */}
+      {dictionaryOpen && (
+        <WordDictionaryModal
+          profile={activePlayer}
+          onClose={() => setDictionaryOpen(false)}
         />
       )}
 

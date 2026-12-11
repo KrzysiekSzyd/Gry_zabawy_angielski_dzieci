@@ -5,6 +5,7 @@ import { AVATAR_ITEMS } from '../data/avatarItems';
 import { generateWebRescueQuestion } from '../data/vocabulary';
 import { AvatarView } from './AvatarView';
 import { playSfx, speakEnglish } from '../utils/audio';
+import { recordWordAttempt } from '../utils/wordMastery';
 
 interface Mission1Stage2WebProps {
   team: PlayerProfile[];
@@ -58,7 +59,13 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
 
   const [usedWordIds, setUsedWordIds] = useState<string[]>([]);
   const [currentQuestion, setCurrentQuestion] = useState<QuizQuestion>(() =>
-    generateWebRescueQuestion(rescuers[0].englishLevel, rescuers[0].reviewWords, [], 0)
+    generateWebRescueQuestion(
+      rescuers[0].englishLevel,
+      rescuers[0].reviewWords,
+      [],
+      0,
+      rescuers[0].wordStats
+    )
   );
   const [hadMistake, setHadMistake] = useState(false);
   const [eliminatedIndices, setEliminatedIndices] = useState<number[]>([]);
@@ -104,16 +111,11 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
       }
       setStarsByPlayer(updatedStars);
 
-      // Aktualizacja powtórek aktualnego ratownika
-      let nextReview = [...currentRescuer.reviewWords];
-      if (!hadMistake) {
-        nextReview = nextReview.filter((id) => id !== currentQuestion.wordId);
-      } else if (!nextReview.includes(currentQuestion.wordId)) {
-        nextReview.push(currentQuestion.wordId);
-      }
-      if (nextReview.length !== currentRescuer.reviewWords.length) {
-        onUpdateProfile({ ...currentRescuer, reviewWords: nextReview });
-      }
+      onUpdateProfile(
+        recordWordAttempt(currentRescuer, currentQuestion.wordId, {
+          outcome: hadMistake ? 'correct_after_mistake' : 'correct_first_try',
+        })
+      );
 
       setFeedback({
         type: 'ok',
@@ -139,7 +141,8 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
               nextRescuer.englishLevel,
               nextRescuer.reviewWords,
               nextUsed,
-              nextIdx
+              nextIdx,
+              nextRescuer.wordStats
             )
           );
         } else {
@@ -151,12 +154,11 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
       playSfx('wrong');
       setHadMistake(true);
       setEliminatedIndices((prev) => (prev.includes(optionIdx) ? prev : [...prev, optionIdx]));
-      if (!currentRescuer.reviewWords.includes(currentQuestion.wordId)) {
-        onUpdateProfile({
-          ...currentRescuer,
-          reviewWords: [...currentRescuer.reviewWords, currentQuestion.wordId],
-        });
-      }
+      onUpdateProfile(
+        recordWordAttempt(currentRescuer, currentQuestion.wordId, {
+          outcome: 'mistake',
+        })
+      );
       setFeedback({
         type: 'hint',
         text: `Podpowiedź: ${currentQuestion.hintPl} Spróbuj jeszcze raz!`,

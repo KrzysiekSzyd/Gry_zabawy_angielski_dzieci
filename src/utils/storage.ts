@@ -1,4 +1,10 @@
-import { AvatarConfig, BoardSessionState, EnglishLevel, PlayerProfile } from '../types/game';
+import {
+  AvatarConfig,
+  BoardSessionState,
+  EnglishLevel,
+  PlayerProfile,
+  WordMasteryStat,
+} from '../types/game';
 import { STARTER_ITEMS } from '../data/avatarItems';
 
 const STORAGE_KEY = 'druzyna_slow_profiles_v1';
@@ -47,8 +53,48 @@ function createStarterLaura(): PlayerProfile {
     unlockedItems: [...STARTER_ITEMS],
     stars: 0,
     reviewWords: [],
+    wordStats: {},
     missionsCompleted: 0,
   };
+}
+
+function normalizeWordStats(
+  rawStats: unknown,
+  reviewWords: string[]
+): Record<string, WordMasteryStat> {
+  const stats: Record<string, WordMasteryStat> = {};
+  if (rawStats && typeof rawStats === 'object' && !Array.isArray(rawStats)) {
+    for (const [key, val] of Object.entries(rawStats as Record<string, Partial<WordMasteryStat>>)) {
+      if (!val || typeof val !== 'object') continue;
+      stats[key] = {
+        wordId: typeof val.wordId === 'string' ? val.wordId : key,
+        seen: typeof val.seen === 'number' ? val.seen : 0,
+        correct: typeof val.correct === 'number' ? val.correct : 0,
+        mistakes: typeof val.mistakes === 'number' ? val.mistakes : 0,
+        spellingMistakes: typeof val.spellingMistakes === 'number' ? val.spellingMistakes : 0,
+        streak: typeof val.streak === 'number' ? val.streak : 0,
+        mastery: typeof val.mastery === 'number' ? val.mastery : 0,
+        lastSeenAt: typeof val.lastSeenAt === 'number' ? val.lastSeenAt : 0,
+      };
+    }
+  }
+
+  const now = Date.now();
+  for (const id of reviewWords) {
+    if (!stats[id]) {
+      stats[id] = {
+        wordId: id,
+        seen: 1,
+        correct: 0,
+        mistakes: 1,
+        spellingMistakes: 0,
+        streak: 0,
+        mastery: 30,
+        lastSeenAt: now,
+      };
+    }
+  }
+  return stats;
 }
 
 export function loadProfiles(): PlayerProfile[] {
@@ -64,6 +110,7 @@ export function loadProfiles(): PlayerProfile[] {
         unlockedItems: [...STARTER_ITEMS],
         stars: 0,
         reviewWords: [],
+        wordStats: {},
         missionsCompleted: 0,
       };
       const starterLaura = createStarterLaura();
@@ -77,13 +124,18 @@ export function loadProfiles(): PlayerProfile[] {
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    const normalized: PlayerProfile[] = parsed.map((p) => ({
-      ...p,
-      avatar: { characterPreset: 'custom', ...p.avatar },
-      unlockedItems: Array.from(
-        new Set([...STARTER_ITEMS, ...(Array.isArray(p.unlockedItems) ? p.unlockedItems : [])])
-      ),
-    }));
+    const normalized: PlayerProfile[] = parsed.map((p) => {
+      const reviewWords = Array.isArray(p.reviewWords) ? p.reviewWords : [];
+      return {
+        ...p,
+        reviewWords,
+        wordStats: normalizeWordStats(p.wordStats, reviewWords),
+        avatar: { characterPreset: 'custom', ...p.avatar },
+        unlockedItems: Array.from(
+          new Set([...STARTER_ITEMS, ...(Array.isArray(p.unlockedItems) ? p.unlockedItems : [])])
+        ),
+      };
+    });
 
     let seededLaura = false;
     try {
@@ -135,6 +187,7 @@ export function createProfile(
     unlockedItems: [...STARTER_ITEMS],
     stars: 0,
     reviewWords: [],
+    wordStats: {},
     missionsCompleted: 0,
   };
   const all = loadProfiles();

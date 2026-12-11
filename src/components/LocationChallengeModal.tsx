@@ -6,6 +6,7 @@ import { generateLocationChallengeQuestions } from '../data/vocabulary';
 import { AvatarView } from './AvatarView';
 import { QuestionSolver } from './SpiderWebModal';
 import { playSfx, speakEnglish } from '../utils/audio';
+import { recordWordAttempt } from '../utils/wordMastery';
 
 interface LocationChallengeModalProps {
   node: BoardNodeDef;
@@ -29,7 +30,12 @@ export const LocationChallengeModal: React.FC<LocationChallengeModalProps> = ({
   onCancel,
 }) => {
   const [questions] = useState<SpiderWebQuestion[]>(() =>
-    generateLocationChallengeQuestions(node.kind, player.englishLevel, player.reviewWords)
+    generateLocationChallengeQuestions(
+      node.kind,
+      player.englishLevel,
+      player.reviewWords,
+      player.wordStats
+    )
   );
   const [qIndex, setQIndex] = useState(0);
   const [hadMistakeOnCurrent, setHadMistakeOnCurrent] = useState(false);
@@ -69,11 +75,12 @@ export const LocationChallengeModal: React.FC<LocationChallengeModalProps> = ({
     setTransitionLock(true);
     playSfx('correct');
 
-    if (!hadMistakeOnCurrent && latestProfileRef.current.reviewWords.includes(currentQ.wordId)) {
-      applyProfilePatch({
-        reviewWords: latestProfileRef.current.reviewWords.filter((id) => id !== currentQ.wordId),
-      });
-    }
+    const updated = recordWordAttempt(latestProfileRef.current, currentQ.wordId, {
+      outcome: hadMistakeOnCurrent ? 'correct_after_mistake' : 'correct_first_try',
+      isSpelling: currentQ.type === 'spelling',
+    });
+    latestProfileRef.current = updated;
+    onUpdateProfile(updated);
 
     setFeedback({ type: 'ok', text: 'Brawo! Świetna odpowiedź!' });
 
@@ -122,11 +129,12 @@ export const LocationChallengeModal: React.FC<LocationChallengeModalProps> = ({
     setHadMistakeOnCurrent(true);
     setTotalMistakes((prev) => prev + 1);
 
-    if (!latestProfileRef.current.reviewWords.includes(currentQ.wordId)) {
-      applyProfilePatch({
-        reviewWords: [...latestProfileRef.current.reviewWords, currentQ.wordId],
-      });
-    }
+    const updated = recordWordAttempt(latestProfileRef.current, currentQ.wordId, {
+      outcome: 'mistake',
+      isSpelling: currentQ.type === 'spelling',
+    });
+    latestProfileRef.current = updated;
+    onUpdateProfile(updated);
 
     if (currentQ.type === 'spelling') {
       setForceShowBank(true);
@@ -141,8 +149,8 @@ export const LocationChallengeModal: React.FC<LocationChallengeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl border-2 border-emerald-200 space-y-4 my-auto">
+    <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+      <div className="bg-white rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl border-2 border-emerald-200 space-y-4 my-auto overflow-x-hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <AvatarView avatar={player.avatar} size="sm" />
