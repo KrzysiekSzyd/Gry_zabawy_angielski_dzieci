@@ -68,7 +68,8 @@ export type SfxType =
   | 'splash'
   | 'wood'
   | 'crack'
-  | 'snowhit';
+  | 'snowhit'
+  | 'gate';
 
 export function playSfx(type: SfxType) {
   if (isMuted) return;
@@ -181,6 +182,12 @@ export function playSfx(type: SfxType) {
     case 'snowhit':
       playTone(280, 0.05, 'sine', 0, 0.13);
       playTone(170, 0.08, 'triangle', 0.03, 0.11);
+      break;
+    case 'gate':
+      playTone(392.0, 0.12, 'triangle', 0, 0.15);
+      playTone(523.25, 0.13, 'triangle', 0.08, 0.15);
+      playTone(659.25, 0.15, 'sine', 0.16, 0.15);
+      playTone(783.99, 0.28, 'sine', 0.24, 0.16);
       break;
   }
 }

@@ -57,6 +57,7 @@ import { MeadowButterfliesGame } from './minigames/MeadowButterfliesGame';
 const AirportFlightGame = React.lazy(() => import('./minigames/AirportFlightGame'));
 const BridgeBuilderGame = React.lazy(() => import('./minigames/BridgeBuilderGame'));
 const SnowballBattleGame = React.lazy(() => import('./minigames/SnowballBattleGame'));
+const CastleMazeGame = React.lazy(() => import('./minigames/CastleMazeGame'));
 
 interface AdventureBoardScreenProps {
   team: PlayerProfile[];
@@ -77,7 +78,7 @@ const STOPOVER_GAME_IDS = new Set([
   'pine_trail',
   'sunny_meadow',
 ]);
-const KEY_MINIGAME_IDS = new Set(['airport', 'bridge', 'snowballs']);
+const LAZY_MINIGAME_IDS = new Set(['airport', 'bridge', 'snowballs', 'castle']);
 
 function getDefaultZoomForWidth(width: number): number {
   if (width < 640) return 0.62;
@@ -665,17 +666,22 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
   // Jeśli aktywny gracz właśnie gra w pełny Leśny Rajd (Phaser + Matter.js)
   if (activeRallyMode) {
     return (
-      <Mission1Stage1
-        team={[activePlayer]}
-        physicsLevel={physicsLevel}
-        onUpdateProfile={onUpdateProfile}
-        onExitToMenu={() => setActiveRallyMode(false)}
-        onCompleteSinglePlayer={({ masteryStars }) => {
-          recordLocationCompletion(currentNode, masteryStars);
-          setActiveRallyMode(false);
-          showToast(`Ukończono Leśny Rajd! Możesz wracać tu wielokrotnie!`);
-        }}
-      />
+      <MiniGameErrorBoundary
+        locationName="Leśny Rajd"
+        onExit={() => setActiveRallyMode(false)}
+      >
+        <Mission1Stage1
+          team={[activePlayer]}
+          physicsLevel={physicsLevel}
+          onUpdateProfile={onUpdateProfile}
+          onExitToMenu={() => setActiveRallyMode(false)}
+          onCompleteSinglePlayer={({ masteryStars }) => {
+            recordLocationCompletion(currentNode, masteryStars);
+            setActiveRallyMode(false);
+            showToast(`Ukończono Leśny Rajd! Możesz wracać tu wielokrotnie!`);
+          }}
+        />
+      </MiniGameErrorBoundary>
     );
   }
 
@@ -1375,15 +1381,19 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                     <Play className="w-4 h-4 fill-current" />
                     {currentProgress.visits > 0
                       ? 'Zagraj ponownie (1⚡)'
-                      : currentNode.id === 'airport'
-                        ? '✈️ Startuj samolotem (1⚡)'
-                        : currentNode.id === 'bridge'
-                          ? '🌉 Zbuduj most (1⚡)'
-                          : currentNode.id === 'snowballs'
-                            ? '❄️ Bitwa na śnieżki (1⚡)'
-                            : isStopoverMiniGame
-                              ? 'Zagraj w mini-grę (1⚡)'
-                              : 'Wejdź do zadania (1⚡)'}
+                      : currentNode.id === 'car_rally'
+                        ? '🚗 Jedź na Leśny Rajd (1⚡)'
+                        : currentNode.id === 'airport'
+                          ? '✈️ Startuj samolotem (1⚡)'
+                          : currentNode.id === 'bridge'
+                            ? '🌉 Zbuduj most (1⚡)'
+                            : currentNode.id === 'snowballs'
+                              ? '❄️ Bitwa na śnieżki (1⚡)'
+                              : currentNode.id === 'castle'
+                                ? '🏰 Wejdź do Labiryntu (1⚡)'
+                                : isStopoverMiniGame
+                                  ? 'Zagraj w mini-grę (1⚡)'
+                                  : 'Wejdź do zadania (1⚡)'}
                   </>
                 )}
               </button>
@@ -1562,8 +1572,8 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
         </MiniGameErrorBoundary>
       )}
 
-      {/* Mini-gry dużych lokacji z Kluczami (Paczki 2 i 3) ładowane leniwie */}
-      {activeChallengeNode && KEY_MINIGAME_IDS.has(activeChallengeNode.id) && (
+      {/* Mini-gry dużych lokacji i finału Zamku ładowane leniwie */}
+      {activeChallengeNode && LAZY_MINIGAME_IDS.has(activeChallengeNode.id) && (
         <MiniGameErrorBoundary
           key={activeChallengeNode.id}
           locationName={activeChallengeNode.namePl}
@@ -1631,13 +1641,29 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                 }}
               />
             )}
+
+            {activeChallengeNode.id === 'castle' && (
+              <CastleMazeGame
+                node={activeChallengeNode}
+                player={activePlayer}
+                physicsLevel={physicsLevel}
+                previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+                onUpdateProfile={onUpdateProfile}
+                onCancel={() => setActiveChallengeNode(null)}
+                onComplete={({ masteryStars }) => {
+                  recordLocationCompletion(activeChallengeNode, masteryStars);
+                  setActiveChallengeNode(null);
+                  showToast('👑 Zamek Skarbów zdobyty! Możesz znów przejść nowy labirynt!');
+                }}
+              />
+            )}
           </Suspense>
         </MiniGameErrorBoundary>
       )}
 
       {activeChallengeNode &&
         !STOPOVER_GAME_IDS.has(activeChallengeNode.id) &&
-        !KEY_MINIGAME_IDS.has(activeChallengeNode.id) && (
+        !LAZY_MINIGAME_IDS.has(activeChallengeNode.id) && (
           <LocationChallengeModal
             node={activeChallengeNode}
             player={activePlayer}

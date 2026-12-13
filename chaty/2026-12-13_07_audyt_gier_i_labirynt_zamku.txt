@@ -1,0 +1,42 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-13 20:51
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/242c5d1d-1a86-4ee6-ae82-c2e1de69ddf3
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-13 20:51]
+--------------------------------------------------------------------------------
+w zamku brakuje jakiejś gry, nie sprawdziłem wszystkich i nie wiem czy gdzieś jeszcze czegoś brakuje, możęsz to sprawdzić?
+możę do zamku wstawimy jakiś przejście labiryntu? 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-13 20:51]
+--------------------------------------------------------------------------------
+Przeprowadzono pełny audyt wszystkich 10 pól planszy 2.5D (`src/data/boardMap.ts` + `src/components/AdventureBoardScreen.tsx`):
+- Potwierdzono, że **Zamek Skarbów (`castle`)** to jedyna aktywna lokacja bez własnej interaktywnej mini-gry — po zebraniu 3 Kluczy otwiera tylko tekstowy quiz w `LocationChallengeModal.tsx` (4 zadania + baner Wielkiej Skrzyni).
+- Wszystkie 4 pozostałe lokacje kluczowe (*Leśny Rajd*, *Most nad Rzeką*, *Chmurne Lotnisko 3D*, *Śnieżne Wzgórze*) oraz wszystkie 4 pola przystankowe (*Sosnowy Zakręt*, *Polana Sowy*, *Brzeg Rzeki*, *Słoneczna Łąka*) mają już własne mini-gry; `Obóz Odkrywców` jest bazą startową. Dodatkowo działają *Pajęczyna pająka Gitgita*, *Grzybki-Wiadomości* oraz *Słowniczek*.
+- Wskazano drobne braki do poprawy przy okazji: *Leśny Rajd* (`Mission1Stage1`) w `AdventureBoardScreen.tsx` nie jest owinięty `MiniGameErrorBoundary.tsx`, a przyciski wejścia w *Leśnym Rajdzie* i *Zamku* mają ogólny opis „Wejdź do zadania (1⚡)”. Przypomniano też niezrealizowane jeszcze pomysły z `POSTEP.md` (sklepik za gwiazdki `⭐` przy 11 przedmiotach ze skrzyń oraz multiplayer LIVE / kod QR).
+
+Zaproponowano krótki plan mini-gry **Labirynt Zamku Skarbów** (widok 2D z góry, sterowanie palcem/D-padem/klawiaturą + opcjonalna iskierka-kompas, 3 Magiczne Bramy z zadaniami z angielskiego 60/20/20 i lektorem, skalowanie trudności `physicsLevel` 1–3 z pochodnią/mgłą i figlarnym duszkiem/smoczkiem, uroczyste otwarcie Wielkiej Skrzyni w Sali Tronowej) oraz zadano dwa pytania doprecyzowujące (mechanika bramek vs komnat z wyborem drzwi oraz opcja szybkiego testu Zamku).
+Zaktualizowano `POSTEP.md` (bez zmian w kodzie `src/` przed akceptacją).
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-13 20:56]
+--------------------------------------------------------------------------------
+zastosuj rekomendacje i możesz kodować , wrzuć tą zmiane w comit i na pages
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-13 21:06]
+--------------------------------------------------------------------------------
+Zaprojektowano i wdrożono pełną mini-grę **Labirynt Zamku Skarbów** oraz poprawki z audytu:
+- `src/utils/audio.ts`: dodano nowy dźwięk otwarcia magicznej kraty `'gate'` (`SfxType`).
+- `src/components/minigames/castleMazeGenerator.ts`: napisano generator idealnego labiryntu (Recursive Backtracker + BFS `findMazePath`) dopasowany do `physicsLevel` (`7×5`, `9×7`, `11×8`), wyznaczający Salę Tronową, 3 Magiczne Bramy na głównej ścieżce, ukryte gwiazdki `⭐`, pochodnie oraz do 2 patroli (`👻`, `🐉`) na poziomie 3.
+- `src/components/minigames/CastleMazeCanvas.tsx`: zbudowano responsywną scenę Canvas 2D HiDPI z portretem bohatera (Lili/Laura z czapką lub awatar wektorowy), animowanymi bramami, iskrami, światłem pochodni / mgłą wojny (`physicsLevel >= 2`), iskierką-kompasem, prowadzeniem palcem/myszą, dużym D-padem i obsługą klawiatury respektującą pola wpisywania w `QuestionSolver`.
+- `src/components/minigames/CastleMazeGame.tsx`: spięto przepływ gry (3 zadania z puli 60/20/20 i lektorem w modalu Bramy z przyciskiem `Cofnij się do korytarza`, podpowiedziami przy błędzie, ekranem otwarcia Wielkiej Skrzyni Skarbów z oceną `1–3 ⭐` i nagrodą awatara oraz wariantem `isQuickTest` z opcją `Nowy labirynt`).
+- `src/components/AdventureBoardScreen.tsx`, `src/data/boardMap.ts`, `src/components/ProfileSelectScreen.tsx`, `src/App.tsx`: podpięto leniwe `CastleMazeGame` do Zamku Skarbów (`🏰 Wejdź do Labiryntu (1⚡)`), dodano przycisk `🏰 Szybki test: Labirynt` na ekranie startowym, opis `🚗 Jedź na Leśny Rajd (1⚡)` i owinięto `Mission1Stage1` w `MiniGameErrorBoundary`.
+
+Weryfikacja:
+- `npm run build` (`tsc -b && vite build` + PWA): kod 0, wygenerowano osobny chunk `CastleMazeGame` i `dist/sw.js`.
+- Test w przeglądarce (`http://127.0.0.1:4173`, `375×812` + `1280×800`, 0 błędów konsoli / JS): potwierdzono przycisk `🏰 Szybki test: Labirynt`, widoczność `<canvas>` i D-pada bez poziomego scrolla, `Podpowiedź drogi`, dojście do Bramy #1, cofnięcie do korytarza, błędną odpowiedź z żółtą podpowiedzią, poprawną odpowiedź (`Bramy: 1/3`) oraz tryb `Wyboista!` (`🔥 Pochodnia + 👻 Patrole`).
+- Zaktualizowano `DECYZJE.md` (`D-017`), `SLOWNIK.md`, `main.md` i `POSTEP.md`; zacommitowano zmiany i wypchnięto na `origin/main` (GitHub Pages).

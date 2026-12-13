@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { AvatarConfig, EnglishLevel, PhysicsLevel, PlayerProfile } from './types/game';
 import { createProfile, deleteProfile, loadProfiles, updateProfile } from './utils/storage';
 import { getMuted, setMuted } from './utils/audio';
+import { getBoardNode } from './data/boardMap';
 import { ProfileSelectScreen } from './components/ProfileSelectScreen';
 import { AdventureBoardScreen } from './components/AdventureBoardScreen';
 import { Mission1Flow } from './components/Mission1Flow';
+import { MiniGameErrorBoundary } from './components/MiniGameErrorBoundary';
+
+const CastleMazeGame = lazy(() => import('./components/minigames/CastleMazeGame'));
 
 export function App() {
   const [profiles, setProfiles] = useState<PlayerProfile[]>(() => loadProfiles());
@@ -14,7 +18,7 @@ export function App() {
   });
   const [physicsLevel, setPhysicsLevel] = useState<PhysicsLevel>(1);
   const [muted, setMutedState] = useState<boolean>(() => getMuted());
-  const [screen, setScreen] = useState<'profiles' | 'board' | 'mission1'>('profiles');
+  const [screen, setScreen] = useState<'profiles' | 'board' | 'mission1' | 'quick_castle'>('profiles');
   const [missionStartStage, setMissionStartStage] = useState<'stage1' | 'stage2'>('stage1');
 
   const handleToggleSelect = (id: string) => {
@@ -85,6 +89,44 @@ export function App() {
     );
   }
 
+  if (screen === 'quick_castle' && activeTeam.length > 0) {
+    const castleNode = getBoardNode('castle');
+    if (castleNode) {
+      return (
+        <div className="min-h-screen bg-gradient-to-b from-amber-50 via-purple-50 to-slate-100">
+          <MiniGameErrorBoundary
+            locationName="Labirynt Zamku Skarbów"
+            onExit={() => setScreen('profiles')}
+          >
+            <Suspense
+              fallback={
+                <div className="min-h-screen flex items-center justify-center p-4">
+                  <div className="bg-white rounded-3xl px-8 py-6 shadow-xl border-2 border-amber-200 text-center space-y-2">
+                    <p className="text-4xl animate-bounce">🏰</p>
+                    <p className="font-black text-slate-800">
+                      ⏳ Ładowanie Labiryntu Zamku Skarbów...
+                    </p>
+                  </div>
+                </div>
+              }
+            >
+              <CastleMazeGame
+                node={castleNode}
+                player={activeTeam[0]}
+                physicsLevel={physicsLevel}
+                previousVisits={0}
+                isQuickTest={true}
+                onUpdateProfile={handleUpdateProfile}
+                onCancel={() => setScreen('profiles')}
+                onComplete={() => setScreen('profiles')}
+              />
+            </Suspense>
+          </MiniGameErrorBoundary>
+        </div>
+      );
+    }
+  }
+
   return (
     <ProfileSelectScreen
       profiles={profiles}
@@ -102,6 +144,7 @@ export function App() {
         setMissionStartStage('stage2');
         setScreen('mission1');
       }}
+      onQuickTestCastle={() => setScreen('quick_castle')}
     />
   );
 }

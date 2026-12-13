@@ -113,7 +113,7 @@ export const BOARD_NODES: BoardNodeDef[] = [
     id: 'castle',
     namePl: 'Zamek Skarbów',
     shortLabel: 'Zamek',
-    subtitlePl: 'Finał wyprawy! Zbierz 3 Klucze z głównych lokacji, aby otworzyć Wielką Skrzynię.',
+    subtitlePl: 'Finał wyprawy! Zbierz 3 Klucze, przejdź Labirynt Zamku Skarbów z 3 Magicznymi Bramami i otwórz Wielką Skrzynię!',
     emoji: '🏰',
     kind: 'castle',
     x: 600,

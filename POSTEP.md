@@ -6,14 +6,13 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-13 — Naprawa błędu znikającego obrazu w *Śnieżnym Wzgórzu* i dodanie `MiniGameErrorBoundary`**
-- **Przyczyna zgłoszonego błędu:** przy zbiciu błędnego bałwanka (lub przewróceniu go przeszkodą na poziomie `englishLevel >= 2`) `SnowballPhysicsCanvas.tsx` niszczył kartę `sm.cardContainer`, a `SnowballBattleGame.tsx` włączał `setHintRevealed(true)`, przez co `refreshSnowmanLabels()` próbowało wywołać `.setText()` na zniszczonym obiekcie `Phaser.GameObjects.Text` — wyjątek odmontowywał cały widok gry na biały ekran.
-- **Naprawa i utwardzenie:** w `SnowballPhysicsCanvas.tsx` dodano bezpieczniki dla zniszczonych etykiet i czyszczenia cząsteczek, synchroniczną blokadę wielokrotnych trafień w rundzie (`roundSolvedLocal` + `roundSolvedRef` w `SnowballBattleGame.tsx` z cleanupem timera), dźwięk i obłok śniegu przy zderzeniu śnieżki z fortami (`collisionstart`), stabilniejsze filary fortów w rundach 2, 3 i 5 oraz wyzerowanie refów scen w cleanupach (`SnowballPhysicsCanvas.tsx`, `FlightCanvas3D.tsx`, `BridgePhysicsCanvas.tsx`).
-- **Ochrona przed białym ekranem:** utworzono `src/components/MiniGameErrorBoundary.tsx` i owinięto nim wszystkie mini-gry w `AdventureBoardScreen.tsx`.
-- **Weryfikacja i publikacja:** `npm run build` kod 0; reprodukcja na telefonie `375×812` z profilem Lili (`Poziom 2`) potwierdziła trafienie błędnego bałwanka (`To był bałwanek „miś”`), bezpieczne odsłonięcie polskich napisów na pozostałych bałwankach, trafienie celu i przejście do Rundy 2 przy **0 błędów konsoli** — całość zacommitowana i wypchnięta na `origin/main` (GitHub Pages).
+**2026-12-13 — Wdrożenie mini-gry *Labirynt Zamku Skarbów*, przycisku szybkiego testu oraz `MiniGameErrorBoundary` dla Rajdu**
+- **Nowa mini-gra Zamku Skarbów (`castleMazeGenerator.ts`, `CastleMazeCanvas.tsx`, `CastleMazeGame.tsx`):** losowy labirynt 2D zależny od `physicsLevel` (`7×5`, `9×7`, `11×8`), 3 Magiczne Bramy z zaklęciami po angielsku (pula 60/20/20 + lektor w `QuestionSolver`, przycisk `Cofnij się do korytarza`), ukryte gwiazdki `⭐`, `✨ Podpowiedź drogi` (iskierka-kompas BFS), światło pochodni / mgła wojny na `physicsLevel >= 2`, patrole (`👻`, `🐉`) na `physicsLevel === 3`, duży D-pad pod telefon + sterowanie palcem i klawiaturą oraz finałowe otwarcie Wielkiej Skrzyni z nagrodą awatara.
+- **Dodatkowe usprawnienia (`App.tsx`, `ProfileSelectScreen.tsx`, `AdventureBoardScreen.tsx`, `boardMap.ts`, `audio.ts`):** dodano przycisk `🏰 Szybki test: Labirynt` na ekranie startowym, dedykowane etykiety `🚗 Jedź na Leśny Rajd (1⚡)` / `🏰 Wejdź do Labiryntu (1⚡)`, dźwięk `'gate'` oraz owinięto `Mission1Stage1` w `MiniGameErrorBoundary`.
+- **Weryfikacja i publikacja:** `npm run build` (kod `0`, osobny chunk `CastleMazeGame` + `dist/sw.js`) oraz testy w przeglądarce (`375×812` i `1280×800`, 0 błędów konsoli / JS) potwierdziły pełny przepływ gry i otwieranie Magicznej Bramy; zapisano `D-017`, zacommitowano i wypchnięto na `origin/main` (GitHub Pages).
 
 ## ➡️ Następne kroki (w kolejności)
-1. 🟡 Test poprawki *Śnieżnego Wzgórza* oraz Paczek 2–3 na fizycznym telefonie po odświeżeniu PWA z GitHub Pages.
+1. 🟡 Test Paczek 2–3 (*Chmurne Lotnisko 3D*, *Most nad Rzeką*, *Śnieżne Wzgórze*) oraz *Labiryntu Zamku Skarbów* na fizycznym telefonie po odświeżeniu PWA z GitHub Pages.
 2. 💡 **Sklepik za gwiazdki (`⭐`) i rozbudowa garderoby:** wydawanie zebranych gwiazdek na nowe ubrania, czapki, dodatki i zwierzaki (z lektorem) w `AvatarCreatorModal.tsx`.
 3. 💡 **Multiplayer wielourządzeniowy (Etap 2 / LIVE) + przenoszenie profilu kodem/QR** (wg `D-003`, `D-004`).
 
@@ -34,18 +33,19 @@
 - **Plansza 2.5D „Pop-up” (`AdventureBoardScreen.tsx`):** płynne przesuwanie `touch-none` + `rAF` + bezwładność, pinch-to-zoom, `+`/`−`/`Cała mapa`, pasek `Idź obok:`, energia tury (`3⚡`), Grzybki-Wiadomości i wielokrotne wejścia do lokacji.
 - **Pajęczyna pająka Gitgita (`SpiderWebModal.tsx`):** 5 pytań w 3 formatach z 2-wierszowym formularzem pisowni mieszczącym się na 375 px.
 - **4 interaktywne mini-gry pól przystankowych (`src/components/minigames/`):** *Łowienie Rybek* (`RiverFishingGame.tsx`), *Nocna Latarka* (`OwlFlashlightGame.tsx`), *Leśny Koszyk* (`PineBasketGame.tsx`) oraz *Motylkowe Pary* (`MeadowButterfliesGame.tsx`).
-- **3 duże mini-gry lokacji kluczowych (`src/components/minigames/`):**
+- **4 duże mini-gry lokacji kluczowych + finał Zamku (`src/components/minigames/` i `Mission1Stage1.tsx`):**
+  - 🚗 *Leśny Rajd* (`Mission1Stage1.tsx`, `CarDriveGame.tsx` — Phaser 4 + Matter.js, chroniony `MiniGameErrorBoundary`),
   - ✈️ *Chmurne Lotnisko 3D* (`FlightCanvas3D.tsx`, `AirportFlightGame.tsx` — Three.js),
   - 🌉 *Most nad Rzeką* (`BridgePhysicsCanvas.tsx`, `BridgeBuilderGame.tsx` — Phaser 4 + Matter.js),
-  - ❄️ *Śnieżne Wzgórze* (`SnowballPhysicsCanvas.tsx`, `SnowballBattleGame.tsx` — Phaser 4 + Matter.js).
-- Quiz części auta, quiz paliwowy oraz jazda autem w Phaser 4 + Matter.js (`Mission1Stage1.tsx`, `CarDriveGame.tsx`) i szybki test Etapu 2 (`Mission1Stage2Web.tsx` + `Mission1Flow.tsx`).
+  - ❄️ *Śnieżne Wzgórze* (`SnowballPhysicsCanvas.tsx`, `SnowballBattleGame.tsx` — Phaser 4 + Matter.js),
+  - 🏰 *Labirynt Zamku Skarbów* (`CastleMazeGame.tsx`, `CastleMazeCanvas.tsx`, `castleMazeGenerator.ts` — Canvas 2D, 3 Magiczne Bramy, szybki test `🏰 Szybki test: Labirynt`).
+- Szybki test Etapu 2 (`Mission1Stage2Web.tsx` + `Mission1Flow.tsx`).
 
 ## 🟡 W trakcie / do weryfikacji
-- Test Paczek 2–3 (*Chmurne Lotnisko 3D*, *Most nad Rzeką*, *Śnieżne Wzgórze*) na fizycznym telefonie po odświeżeniu PWA z GitHub Pages (`.github/workflows/deploy.yml`).
-- Finał *Zamku Skarbów* (`LocationChallengeModal.tsx` po zebraniu 3 Kluczy).
+- Test Paczek 2–3 (*Chmurne Lotnisko 3D*, *Most nad Rzeką*, *Śnieżne Wzgórze*) oraz *Labiryntu Zamku Skarbów* na fizycznym telefonie po odświeżeniu PWA z GitHub Pages (`.github/workflows/deploy.yml`).
 
 ## 🔴 Braki i znane problemy
-- Wszystkie 4 lokacje kluczowe (*Leśny Rajd*, *Chmurne Lotnisko*, *Most nad Rzeką*, *Śnieżne Wzgórze*) oraz 4 pola przystankowe mają już własne interaktywne mini-gry. W `LocationChallengeModal.tsx` pozostał już wyłącznie finał *Zamku Skarbów* (możliwy do rozbudowy w przyszłości o osobną scenę finałową).
+- Wszystkie 9 grywalnych lokacji na planszy (4 kluczowe z Kluczami, 4 pola przystankowe oraz finałowy *Zamek Skarbów*) mają już własne interaktywne mini-gry (wszystkie chronione przez `MiniGameErrorBoundary`). Pozostałe kierunki rozwoju to opcjonalny Sklepik za `⭐` i Multiplayer LIVE z `💡 Pomysły w toku`.
 
 ---
 
@@ -62,6 +62,8 @@
 ## 📜 Historia sesji (starsze wpisy)
 | Data | Temat | Chat | Efekt |
 | :--- | :--- | :--- | :--- |
+| 2026-12-13 | Audyt wszystkich lokacji planszy i propozycja Labiryntu w Zamku Skarbów | `chaty/2026-12-13_07_audyt_gier_i_labirynt_zamku.txt` | Zweryfikowano 10 pól planszy (`castle` jako jedyne bez mini-gry), wskazano brak `MiniGameErrorBoundary` przy *Leśnym Rajdzie* i zatwierdzono plan *Labiryntu Zamku Skarbów* (`D-017`) |
+| 2026-12-13 | Naprawa błędu znikającego obrazu w *Śnieżnym Wzgórzu* i dodanie `MiniGameErrorBoundary` | `chaty/2026-12-11_06_kolejne_etapy_wdrozenia.txt` | Commit `9cafef7`: zabezpieczono zniszczone etykiety w `SnowballPhysicsCanvas.tsx`, dodano blokady wielokrotnych trafień, kolizje fortów i `MiniGameErrorBoundary.tsx`; wypchnięto na GitHub Pages |
 | 2026-12-10 | Uwagi z testów na telefonie i propozycje rozwiązań (UX mapy, przycisk Sprawdź, mini-gry pól, słownik 60/20/20) | `chaty/2026-12-09_03_plan_rozwoju_gry.txt` | Pobrano `13f9475`, zdiagnozowano usterki na telefonie i zaplanowano Etapy A → B → C |
 | 2026-12-10 | Scalenie postaci Laury i ilustrowanej Pajęczyny pająka Gitgita z Paczką 1 (Plansza 2.5D) i wysyłka na GitHub Pages | `chaty/2026-12-10_05_laura_i_pajeczyna_gitgita.txt` | Dodano Laurę (`laura_head.png`, `outfit_laura`), ilustrowaną scenę `gitgit_web_scene.jpg` oraz scalono z Paczką 1 (`13f9475`); zapisano `D-010`, `D-011` |
 | 2026-12-10 | Wdrożenie Paczki 1 (Plansza 2.5D „Pop-up”, energia tury, Grzybki-Wiadomości, 5-pytaniowa Pajęczyna) i scalenie z postacią Lili | `chaty/2026-12-10_04_koncepcja_planszy.txt` | Zbudowano `AdventureBoardScreen.tsx`, `boardMap.ts`, `SpiderWebModal.tsx`, `MushroomModal.tsx`, `LocationChallengeModal.tsx`; zapisano `D-008`, `D-009` |

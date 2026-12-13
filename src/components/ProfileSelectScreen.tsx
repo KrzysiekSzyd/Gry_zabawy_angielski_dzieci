@@ -21,6 +21,7 @@ interface ProfileSelectScreenProps {
   onToggleMute: () => void;
   onStartAdventure: () => void;
   onQuickTestWeb: () => void;
+  onQuickTestCastle: () => void;
 }
 
 export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
@@ -36,6 +37,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
   onToggleMute,
   onStartAdventure,
   onQuickTestWeb,
+  onQuickTestCastle,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<PlayerProfile | undefined>(undefined);
@@ -247,7 +249,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
             </div>
           </div>
 
-          <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
             <button
               type="button"
               disabled={selectedIds.length === 0}
@@ -263,6 +265,23 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
               title="Przetestuj od razu Etap 2: Angielska Pajęczyna"
             >
               🕸️ Szybki test: Pajęczyna
+            </button>
+
+            <button
+              type="button"
+              disabled={selectedIds.length === 0}
+              onClick={() => {
+                playSfx('click');
+                onQuickTestCastle();
+              }}
+              className={`flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl text-sm font-extrabold border-2 transition ${
+                selectedIds.length > 0
+                  ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 active:scale-95'
+                  : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+              }`}
+              title="Przetestuj od razu finałowy Labirynt Zamku Skarbów bez zbierania 3 Kluczy"
+            >
+              🏰 Szybki test: Labirynt
             </button>
 
             <button
