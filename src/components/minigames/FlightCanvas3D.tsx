@@ -842,6 +842,7 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
     resizeObserver.observe(container);
 
     return () => {
+      rebuildWaveRef.current = null;
       window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       clearWaveObjects();

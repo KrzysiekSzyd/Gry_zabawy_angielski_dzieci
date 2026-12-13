@@ -45,3 +45,27 @@ Tak zrób comit i wypchnij na pages
 [ASYSTENT — 2026-12-13 19:22]
 --------------------------------------------------------------------------------
 Zaktualizowano `POSTEP.md` oraz archiwum rozmowy, zacommitowano wszystkie zmiany Paczek 2 i 3 (Chmurne Lotnisko 3D w Three.js, Most nad Rzeką i Śnieżne Wzgórze w Phaser 4 + Matter.js, finał Zamku Skarbów, dokumentacja i konfiguracja PWA) oraz wypchnięto je na `origin/main` w celu publikacji na GitHub Pages.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-13 19:55]
+--------------------------------------------------------------------------------
+W grze śnieżki jak się zbija przeszkodą to nagle znika obraz i nic się nie da zrobić 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-13 20:03]
+--------------------------------------------------------------------------------
+Zdiagnozowano i naprawiono błąd powodujący biały ekran w *Śnieżnym Wzgórzu*:
+- Przyczyna: po strąceniu błędnego bałwanka (lub przewróceniu go klockiem fortu) na poziomie angielskiego >= 2 niszczony był obiekt etykiety `sm.cardContainer` (`sm.labelTxt`), a jednocześnie włączała się podpowiedź `setHintRevealed(true)`, co wyzwalało `refreshSnowmanLabels()` i wywołanie `.setText()` na już zniszczonym obiekcie Phaser Text (rzut błędu w `useEffect` odmontowywał aplikację).
+- Naprawa: dodano w `SnowballPhysicsCanvas.tsx` bezpieczniki dla zniszczonych etykiet i cząsteczek, flagę `roundSolvedLocal`, kolizje `collisionstart` z blokami lodu/śniegu (`playSfx('snowhit')`), stabilniejsze filary fortów oraz czyszczenie refów w cleanupach (`SnowballPhysicsCanvas.tsx`, `FlightCanvas3D.tsx`, `BridgePhysicsCanvas.tsx`). W `SnowballBattleGame.tsx` dodano `roundSolvedRef` i czyszczenie timera, a w `AdventureBoardScreen.tsx` owinięto mini-gry nowym `MiniGameErrorBoundary.tsx`.
+- Weryfikacja: `npm run build` kod 0 + test w przeglądarce (`375×812`, profil Lili Poziom 2) potwierdził trafienie błędnego bałwanka (`🧸`), odsłonięcie polskich podpisów na pozostałych bałwankach, trafienie celu (`⚽`) i płynne przejście do Rundy 2 przy 0 błędów konsoli. Zapytano użytkownika o commit i wysyłkę poprawki na GitHub Pages.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-13 20:29]
+--------------------------------------------------------------------------------
+Pomylka
+Pomyłka, nie firebase tylko pages 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-13 20:29]
+--------------------------------------------------------------------------------
+Zaktualizowano `POSTEP.md` oraz archiwum rozmowy, zacommitowano poprawkę *Śnieżnego Wzgórza* i `MiniGameErrorBoundary.tsx` oraz wypchnięto zmiany na `origin/main` (GitHub Pages).

@@ -67,7 +67,7 @@ const FORT_LAYOUTS: FortLayout[] = [
       { x: 530, y: 332, w: 28, h: 72, material: 'ice' },
       { x: 500, y: 284, w: 96, h: 22, material: 'snow' },
       { x: 635, y: 344, w: 72, h: 48, material: 'snow' },
-      { x: 760, y: 332, w: 28, h: 72, material: 'ice' },
+      { x: 760, y: 332, w: 44, h: 72, material: 'ice' },
       { x: 760, y: 284, w: 72, h: 22, material: 'snow' },
     ],
     snowmen: [
@@ -89,7 +89,7 @@ const FORT_LAYOUTS: FortLayout[] = [
     snowmen: [
       { x: 480, y: 294 },
       { x: 615, y: 247 },
-      { x: 750, y: 203 },
+      { x: 750, y: 200 },
     ],
   },
   // Runda 4: Podwójny mur ochronny
@@ -116,7 +116,7 @@ const FORT_LAYOUTS: FortLayout[] = [
       { x: 515, y: 284, w: 92, h: 20, material: 'snow' },
       { x: 645, y: 344, w: 68, h: 48, material: 'snow' },
       { x: 645, y: 298, w: 60, h: 44, material: 'ice' },
-      { x: 765, y: 332, w: 26, h: 72, material: 'ice' },
+      { x: 765, y: 332, w: 44, h: 72, material: 'ice' },
       { x: 765, y: 284, w: 70, h: 20, material: 'snow' },
     ],
     snowmen: [
@@ -223,7 +223,9 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
       snowballAgeMs = 0;
       stillMs = 0;
       hasThrownInRound = false;
+      roundSolvedLocal = false;
       roundAgeMs = 0;
+      lastImpactAt = 0;
 
       isAiming = false;
       dragStart = { x: SLING_X, y: SLING_Y };
@@ -240,6 +242,33 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
           this.load.image('snow_hero', `${import.meta.env.BASE_URL}avatars/${headFile}`);
         }
       }
+
+      handleCollisionStart = (event: Phaser.Physics.Matter.Events.CollisionStartEvent) => {
+        const now = this.time.now;
+        if (now - this.lastImpactAt < 180) return;
+
+        for (const pair of event.pairs) {
+          const a = pair.bodyA;
+          const b = pair.bodyB;
+          const isBallA = a.label === 'snowball';
+          const isBallB = b.label === 'snowball';
+          if (!isBallA && !isBallB) continue;
+
+          const other = isBallA ? b : a;
+          if (other.label === 'fort_ice' || other.label === 'fort_snow') {
+            this.lastImpactAt = now;
+            playSfx('snowhit');
+            const ballBody = isBallA ? a : b;
+            this.spawnSnowBurst(
+              ballBody.position.x,
+              ballBody.position.y,
+              other.label === 'fort_ice' ? 0xbae6fd : 0xffffff,
+              6
+            );
+            break;
+          }
+        }
+      };
 
       create() {
         this.bgGfx = this.add.graphics().setDepth(1);
@@ -279,9 +308,15 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
             .setDepth(5);
         }
 
+        this.matter.world.on('collisionstart', this.handleCollisionStart);
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+          this.matter.world.off('collisionstart', this.handleCollisionStart);
+        });
+
         // Obsługa naciągu procy dotykiem i myszą
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
           if (
+            this.roundSolvedLocal ||
             propsRef.current.roundSolved ||
             this.activeSnowball !== null ||
             propsRef.current.ammoLeft <= 0
@@ -321,8 +356,6 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
       updateAimFromPointer(px: number, py: number) {
         let dx = this.dragStart.x - px;
         let dy = this.dragStart.y - py;
-        // Jeśli ktoś przeciągnie w dół/prawo od punktu początkowego zamiast ciągnąć w tył,
-        // upewnijmy się, że strzelamy w stronę fortów (dx >= 15 jeśli mocno pociągnięto)
         const maxPull = 135;
         const len = Math.hypot(dx, dy);
         if (len > maxPull) {
@@ -344,10 +377,21 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
         this.blocks = [];
 
         for (const sm of this.snowmen) {
-          sm.cardContainer.destroy();
+          if (!sm.hit && sm.cardContainer && sm.cardContainer.scene) {
+            sm.cardContainer.destroy();
+          }
         }
         this.snowmen = [];
+
+        for (const p of this.particles) {
+          if (p.obj && p.obj.scene) {
+            p.obj.destroy();
+          }
+        }
+        this.particles = [];
+
         this.hasThrownInRound = false;
+        this.roundSolvedLocal = false;
         this.roundAgeMs = 0;
         this.isAiming = false;
         this.aimPull = { x: 0, y: 0 };
@@ -429,6 +473,9 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
 
       refreshSnowmanLabels() {
         for (const sm of this.snowmen) {
+          if (sm.hit || !sm.labelTxt || !sm.labelTxt.scene || !sm.cardContainer.scene) {
+            continue;
+          }
           sm.labelTxt.setText(propsRef.current.showPolishLabels ? sm.target.word.pl : '');
         }
       }
@@ -672,7 +719,13 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
           fg.fillTriangle(0, -10, 9, -8, 0, -6);
           fg.restore();
 
-          sm.cardContainer.setPosition(pos.x, pos.y - 52);
+          if (sm.cardContainer.scene) {
+            sm.cardContainer.setPosition(pos.x, pos.y - 52);
+          }
+
+          if (this.roundSolvedLocal || propsRef.current.roundSolved) {
+            continue;
+          }
 
           // Wykrycie trafienia bezpośrednio śnieżką LUB przewrócenia/zrzucenia z fortu
           let hitNow = false;
@@ -697,7 +750,9 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
 
           if (hitNow) {
             sm.hit = true;
-            sm.cardContainer.destroy();
+            if (sm.cardContainer.scene) {
+              sm.cardContainer.destroy();
+            }
             this.matter.world.remove(sm.body);
             playSfx('snowhit');
             this.spawnSnowBurst(
@@ -706,7 +761,14 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
               sm.target.isTarget ? 0xfacc15 : 0xe2e8f0,
               18
             );
-            callbacksRef.current.onTargetHit(sm.target.word, sm.target.isTarget);
+
+            if (sm.target.isTarget) {
+              this.roundSolvedLocal = true;
+              callbacksRef.current.onTargetHit(sm.target.word, true);
+              break;
+            }
+
+            callbacksRef.current.onTargetHit(sm.target.word, false);
           }
         }
 
@@ -749,6 +811,8 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
     });
 
     return () => {
+      rebuildRoundRef.current = null;
+      updateLabelsRef.current = null;
       game.destroy(true);
     };
   }, [physicsLevel, playerAvatar.characterPreset]);

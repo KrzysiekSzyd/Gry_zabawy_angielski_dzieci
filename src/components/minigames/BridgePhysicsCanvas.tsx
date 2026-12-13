@@ -833,6 +833,8 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
     });
 
     return () => {
+      startTestFnRef.current = null;
+      resetBuildViewFnRef.current = null;
       game.destroy(true);
     };
   }, [physicsLevel, playerAvatar.characterPreset]);

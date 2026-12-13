@@ -6,16 +6,14 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-13 — Zatwierdzenie testów mobilnych oraz wdrożenie i publikacja Paczek 2 i 3 na GitHub Pages**
-- **Potwierdzenie testów z telefonu:** użytkownik potwierdził poprawne i płynne działanie mapy 2.5D oraz zmian z Etapów A–C na fizycznym telefonie.
-- **Rozpoznanie i dobór silników:** dla Paczki 2 (*Chmurne Lotnisko 3D*) dodano silnik **Three.js** (`three`, ładowany leniwie przez `React.lazy`, ~145 kB gzip w osobnym chunku), a dla Paczki 3 (*Most nad Rzeką* i *Śnieżne Wzgórze*) wykorzystano już zainstalowany silnik **Phaser 4 + Matter.js**. Rozszerzono też limit precache PWA (`vite.config.ts`) oraz dodano dźwięki SFX (`whoosh`, `splash`, `wood`, `crack`, `snowhit` w `src/utils/audio.ts`).
-- **Paczka 2 — ✈️ Chmurne Lotnisko (`FlightCanvas3D.tsx`, `AirportFlightGame.tsx`):** wybór 1 z 3 samolotów, lot 3D zza ogona z wirującym śmigłem, portretem Lili/Laury w kokpicie, wyspami, chmurami, gwiazdkami ⭐, przeszkodami (chmury burzowe ⚡ i balony 🎈), 6 bramkami słówek 60/20/20, Tęczową Bramą Mety, Kluczem Lotniska 🔑 i nagrodą awatara.
-- **Paczka 3a — 🌉 Most nad Rzeką (`BridgePhysicsCanvas.tsx`, `BridgeBuilderGame.tsx`):** 4-pytaniowy quiz o materiały (60/20/20) powiększający budżet desek/wsporników, tryb budowy kratownicy (siatka węzłów, `Podpowiedź` Warrena, Gumka), fizyczny przejazd autka z naprężeniami belek i zrywaniem przeciążonych więzów na poziomach 2–3, Klucz Mostu 🔑 i nagroda awatara.
-- **Paczka 3b — ❄️ Śnieżne Wzgórze (`SnowballPhysicsCanvas.tsx`, `SnowballBattleGame.tsx`) + finał Zamku:** zimowa scena z procą, parabolą trajektorii z wiatrem (`physicsLevel` 1–3), 5 fortami śnieżno-lodowymi, 3 bałwankami na rundę (60/20/20), opcją ulepienia nowych śnieżek bez bolesnej porażki, Kluczem Śnieżnego Wzgórza 🔑 oraz uroczystym banerem w finale *Zamku Skarbów* (`LocationChallengeModal.tsx`).
-- **Weryfikacja i publikacja:** `npm run build` zakończony kodem 0 (chunki `SnowballBattleGame` 19.8 kB, `BridgeBuilderGame` 24.9 kB, `AirportFlightGame` 575.4 kB, `dist/sw.js`), testy end-to-end w przeglądarce (`1280×800` i `375×812`) potwierdziły działanie wszystkich 3 nowych gier przy **0 błędów konsoli**, a całość została zacommitowana i wypchnięta na `origin/main` (GitHub Pages).
+**2026-12-13 — Naprawa błędu znikającego obrazu w *Śnieżnym Wzgórzu* i dodanie `MiniGameErrorBoundary`**
+- **Przyczyna zgłoszonego błędu:** przy zbiciu błędnego bałwanka (lub przewróceniu go przeszkodą na poziomie `englishLevel >= 2`) `SnowballPhysicsCanvas.tsx` niszczył kartę `sm.cardContainer`, a `SnowballBattleGame.tsx` włączał `setHintRevealed(true)`, przez co `refreshSnowmanLabels()` próbowało wywołać `.setText()` na zniszczonym obiekcie `Phaser.GameObjects.Text` — wyjątek odmontowywał cały widok gry na biały ekran.
+- **Naprawa i utwardzenie:** w `SnowballPhysicsCanvas.tsx` dodano bezpieczniki dla zniszczonych etykiet i czyszczenia cząsteczek, synchroniczną blokadę wielokrotnych trafień w rundzie (`roundSolvedLocal` + `roundSolvedRef` w `SnowballBattleGame.tsx` z cleanupem timera), dźwięk i obłok śniegu przy zderzeniu śnieżki z fortami (`collisionstart`), stabilniejsze filary fortów w rundach 2, 3 i 5 oraz wyzerowanie refów scen w cleanupach (`SnowballPhysicsCanvas.tsx`, `FlightCanvas3D.tsx`, `BridgePhysicsCanvas.tsx`).
+- **Ochrona przed białym ekranem:** utworzono `src/components/MiniGameErrorBoundary.tsx` i owinięto nim wszystkie mini-gry w `AdventureBoardScreen.tsx`.
+- **Weryfikacja i publikacja:** `npm run build` kod 0; reprodukcja na telefonie `375×812` z profilem Lili (`Poziom 2`) potwierdziła trafienie błędnego bałwanka (`To był bałwanek „miś”`), bezpieczne odsłonięcie polskich napisów na pozostałych bałwankach, trafienie celu i przejście do Rundy 2 przy **0 błędów konsoli** — całość zacommitowana i wypchnięta na `origin/main` (GitHub Pages).
 
 ## ➡️ Następne kroki (w kolejności)
-1. 🟡 Test Paczek 2 i 3 (*Chmurne Lotnisko 3D*, *Most nad Rzeką*, *Śnieżne Wzgórze*) na fizycznym telefonie po odświeżeniu PWA z GitHub Pages.
+1. 🟡 Test poprawki *Śnieżnego Wzgórza* oraz Paczek 2–3 na fizycznym telefonie po odświeżeniu PWA z GitHub Pages.
 2. 💡 **Sklepik za gwiazdki (`⭐`) i rozbudowa garderoby:** wydawanie zebranych gwiazdek na nowe ubrania, czapki, dodatki i zwierzaki (z lektorem) w `AvatarCreatorModal.tsx`.
 3. 💡 **Multiplayer wielourządzeniowy (Etap 2 / LIVE) + przenoszenie profilu kodem/QR** (wg `D-003`, `D-004`).
 

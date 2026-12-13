@@ -69,6 +69,17 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
     latestProfileRef.current = player;
   }, [player]);
 
+  const roundSolvedRef = useRef(false);
+  const nextRoundTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (nextRoundTimerRef.current !== null) {
+        window.clearTimeout(nextRoundTimerRef.current);
+      }
+    };
+  }, []);
+
   const currentTarget = words[roundIdx];
 
   const roundTargets = useMemo<SnowballTargetOption[]>(() => {
@@ -95,9 +106,10 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
   }, [roundIdx, finished, currentTarget]);
 
   const handleTargetHit = (word: WordItem, isTarget: boolean) => {
-    if (!currentTarget || roundSolved || finished) return;
+    if (!currentTarget || roundSolvedRef.current || roundSolved || finished) return;
 
     if (isTarget) {
+      roundSolvedRef.current = true;
       setRoundSolved(true);
       playSfx('correct');
 
@@ -112,13 +124,18 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
         text: `❄️ Celny rzut! „${currentTarget.en}” = ${currentTarget.emoji} (${currentTarget.pl})!`,
       });
 
-      window.setTimeout(() => {
+      if (nextRoundTimerRef.current !== null) {
+        window.clearTimeout(nextRoundTimerRef.current);
+      }
+      nextRoundTimerRef.current = window.setTimeout(() => {
+        nextRoundTimerRef.current = null;
         setFeedback(null);
         setHadMistake(false);
         setHintRevealed(false);
         setBallInAir(false);
 
         if (roundIdx + 1 < words.length) {
+          roundSolvedRef.current = false;
           setRoundIdx((prev) => prev + 1);
           setAmmoLeft(4);
           setRoundSolved(false);

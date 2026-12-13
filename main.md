@@ -47,6 +47,7 @@ src/
     ├── AvatarCreatorModal.tsx      # Kreator / edytor awatara (Lili vs Laura vs Własny Awatar) i poziomu angielskiego
     ├── ProfileSelectScreen.tsx     # Ekran startowy: drużyna (1–4), trudność, szybki test Pajęczyny i przycisk 📖 Słowniczka
     ├── WordDictionaryModal.tsx     # Okno „Osobisty Słowniczek” (🟢 Znam / 🟠 Ćwiczę / 🔵 Nowe, filtry, błędy pisowni, TTS)
+    ├── MiniGameErrorBoundary.tsx   # Zabezpieczenie ErrorBoundary dla mini-gier (przycisk powrotu na planszę przy błędzie sceny)
     ├── AdventureBoardScreen.tsx    # Duża plansza 2.5D z płynnym rAF/zoom/pinch, paskiem „Idź obok:”, Grzybkami i leniwym dispatch mini-gier
     ├── SpiderWebModal.tsx          # 5-pytaniowa Pajęczyna Gitgita + współdzielony `QuestionSolver` (2-wierszowy formularz pisowni)
     ├── MushroomModal.tsx           # Sadzenie i otwieranie znikających Grzybków-Wiadomości
