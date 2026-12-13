@@ -14,10 +14,11 @@ Legenda statusów: `✅ działa` · `🟡 w trakcie / do weryfikacji` · `🔴 b
 | :--- | :--- | :--- |
 | Interfejs i awatar | React + TypeScript + Vite + Tailwind CSS (PWA) | ✅ |
 | Plansza przygody 2.5D | React + CSS 3D `preserve-3d` + `rAF` / `touch-none` + SVG (`AdventureBoardScreen.tsx`) | ✅ |
-| Fizyka i zręczność mini-gier | Phaser 4 + Matter.js (`CarDriveGame.tsx`) + 4 mini-gry HTML5/rAF (`minigames/`) | ✅ |
-| Dźwięk i lektor | Web Speech API (TTS) + Web Audio API (SFX) | 🟡 |
+| Fizyka i zręczność 2D | Phaser 4 + Matter.js (`CarDriveGame.tsx`, `BridgePhysicsCanvas.tsx`, `SnowballPhysicsCanvas.tsx`) + 4 mini-gry HTML5/rAF (`minigames/`) | ✅ |
+| Lotnictwo 3D zza ogona | Three.js WebGL ładowane leniwie przez `React.lazy` (`FlightCanvas3D.tsx`, `AirportFlightGame.tsx`) | ✅ |
+| Dźwięk i lektor | Web Speech API (TTS) + Web Audio API (SFX: klik, quiz, auto, pajęczyna, lot, woda, drewno, śnieg) | 🟡 |
 | Zapis i Dane | `localStorage` (profile, `wordStats`, stan planszy) + algorytm 60/20/20 (`wordMastery.ts`, `vocabulary.ts`) | ✅ |
-| Hosting | GitHub Pages (`.github/workflows/deploy.yml`) | 🟡 |
+| Hosting | GitHub Pages (`.github/workflows/deploy.yml`, PWA Workbox do 5 MB) | 🟡 |
 | Multiplayer (etap 2) | Colyseus / Supabase Realtime | 💡 |
 
 ### 1.1. Struktura folderów kodu
@@ -46,20 +47,26 @@ src/
     ├── AvatarCreatorModal.tsx      # Kreator / edytor awatara (Lili vs Laura vs Własny Awatar) i poziomu angielskiego
     ├── ProfileSelectScreen.tsx     # Ekran startowy: drużyna (1–4), trudność, szybki test Pajęczyny i przycisk 📖 Słowniczka
     ├── WordDictionaryModal.tsx     # Okno „Osobisty Słowniczek” (🟢 Znam / 🟠 Ćwiczę / 🔵 Nowe, filtry, błędy pisowni, TTS)
-    ├── AdventureBoardScreen.tsx    # Duża plansza 2.5D z płynnym rAF/zoom/pinch, paskiem „Idź obok:”, Grzybkami i dispatch mini-gier
+    ├── AdventureBoardScreen.tsx    # Duża plansza 2.5D z płynnym rAF/zoom/pinch, paskiem „Idź obok:”, Grzybkami i leniwym dispatch mini-gier
     ├── SpiderWebModal.tsx          # 5-pytaniowa Pajęczyna Gitgita + współdzielony `QuestionSolver` (2-wierszowy formularz pisowni)
     ├── MushroomModal.tsx           # Sadzenie i otwieranie znikających Grzybków-Wiadomości
-    ├── LocationChallengeModal.tsx  # Quizowe wyzwania lokacji kluczowych (Lotnisko, Most, Śnieżki, Zamek) przed Paczkami 2–3
+    ├── LocationChallengeModal.tsx  # Finałowe wyzwanie Zamku Skarbów (z uroczystym otwarciem Wielkiej Skrzyni)
     ├── Mission1Flow.tsx            # Orkiestrator Misji 1 (szybki test Pajęczyny / spięcie Etap 1 → Etap 2 → Skrzynia)
     ├── Mission1Stage1.tsx          # Przebieg turowy Leśnego Rajdu (części auta, wybór auta, paliwo, jazda)
     ├── Mission1Stage2Web.tsx       # Samodzielny Etap 2: Pajęczyna pająka Gitgita (ratowanie przyjaciela / zwierzaka)
     ├── CarDriveGame.tsx            # Mini-gra jazdy autem w Phaser 4 + Matter.js (portret Lili/Laury z czapką w kabinie)
-    └── minigames/                  # 4 interaktywne mini-gry dla pól przystankowych
-        ├── types.ts                # Wspólne typy (`MiniGameResult`, `StopoverMiniGameProps`)
+    └── minigames/                  # 4 mini-gry przystankowe + 3 duże mini-gry kluczowe (Paczki 2–3)
+        ├── types.ts                # Wspólne typy (`MiniGameResult` z `unlockedItem`, `StopoverMiniGameProps`)
         ├── RiverFishingGame.tsx    # 🌊 Brzeg Rzeki — „Łowienie Rybek”
         ├── OwlFlashlightGame.tsx   # 🦉 Polana Sowy — „Nocna Latarka”
         ├── PineBasketGame.tsx      # 🌲 Sosnowy Zakręt — „Leśny Koszyk”
-        └── MeadowButterfliesGame.tsx # 🌻 Słoneczna Łąka — „Motylkowe Pary”
+        ├── MeadowButterfliesGame.tsx # 🌻 Słoneczna Łąka — „Motylkowe Pary”
+        ├── FlightCanvas3D.tsx      # ✈️ Scena 3D lotu zza ogona w Three.js (Chmurne Lotnisko)
+        ├── AirportFlightGame.tsx   # ✈️ Chmurne Lotnisko — wybór samolotu, 6 bramek 60/20/20, Brama Mety (lazy)
+        ├── BridgePhysicsCanvas.tsx # 🌉 Konstruktor kratownicy i test przejazdu w Phaser 4 + Matter.js
+        ├── BridgeBuilderGame.tsx   # 🌉 Most nad Rzeką — quiz materiałów + budowa + test przejazdu (lazy)
+        ├── SnowballPhysicsCanvas.tsx # ❄️ Zimowa fizyka procy, wiatru i fortów w Phaser 4 + Matter.js
+        └── SnowballBattleGame.tsx  # ❄️ Śnieżne Wzgórze — „Bitwa na Śnieżki” 5 rund 60/20/20 (lazy)
 ```
 
 ### 1.2. Model danych
@@ -68,8 +75,8 @@ src/
 | `localStorage` (`druzyna_slow_profiles_v1`, `druzyna_slow_seeded_laura_v1`) | Lista `PlayerProfile`: `id`, `name`, `englishLevel`, `avatar`, `unlockedItems`, `stars`, `reviewWords`, `wordStats` (`Record<string, WordMasteryStat>` z `seen`, `correct`, `mistakes`, `spellingMistakes`, `streak`, `mastery`, `lastSeenAt`), `missionsCompleted` | `src/utils/storage.ts` (czyta/pisze i migruje stare `reviewWords` do `wordStats`) + `src/utils/wordMastery.ts` |
 | `localStorage` (`druzyna_slow_board_v1`) | `BoardSessionState`: pozycje pionków graczy, aktywna tura, `energyLeft`, gwiazdki/wizyty/klucze na lokacjach, aktywne `mushrooms` | `src/utils/storage.ts`, `AdventureBoardScreen.tsx` |
 | `src/data/boardMap.ts` | `BOARD_NODES` (10 lokacji), `BOARD_EDGES`, `BOARD_DECORATIONS`, `DEFAULT_TURN_ENERGY` (`3`), `KEYS_REQUIRED_FOR_CASTLE` (`3`) | `AdventureBoardScreen.tsx` (czyta) |
-| `src/data/vocabulary.ts` | `CAR_PARTS_POOL` (7), `VOCABULARY_POOL` (132), `ALL_DICTIONARY_WORDS` (139), `SENTENCE_QUESTIONS_POOL` (32), `CATEGORY_LABELS_PL`, `MUSHROOM_PRESETS`, `CAR_OPTIONS`, generatory 60/20/20 i `selectMiniGameWords` | Wszystkie quizy, Pajęczyna, `WordDictionaryModal.tsx` i 4 mini-gry w `minigames/` |
-| `src/data/avatarItems.ts` | Lista `AVATAR_ITEMS` (startery m.in. `outfit_lili`, `outfit_laura` „Sweterek ze Słońcem” i nagrody ze skrzyń) | `AvatarView.tsx`, `AvatarCreatorModal.tsx`, `LocationChallengeModal.tsx`, `Mission1Flow.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx` |
+| `src/data/vocabulary.ts` | `CAR_PARTS_POOL` (7), `VOCABULARY_POOL` (132), `ALL_DICTIONARY_WORDS` (139), `SENTENCE_QUESTIONS_POOL` (32), `CATEGORY_LABELS_PL`, `MUSHROOM_PRESETS`, `CAR_OPTIONS`, generatory 60/20/20 i `selectMiniGameWords` | Wszystkie quizy, Pajęczyna, `WordDictionaryModal.tsx` i 7 mini-gier w `minigames/` |
+| `src/data/avatarItems.ts` | Lista `AVATAR_ITEMS` (startery m.in. `outfit_lili`, `outfit_laura` „Sweterek ze Słońcem” i nagrody ze skrzyń) | `AvatarView.tsx`, `AvatarCreatorModal.tsx`, `LocationChallengeModal.tsx`, `AirportFlightGame.tsx`, `BridgeBuilderGame.tsx`, `SnowballBattleGame.tsx`, `Mission1Flow.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx` |
 
 ---
 
@@ -78,7 +85,7 @@ src/
 | Element / widok | Prowadzi do | Dostępny od | Status |
 | :--- | :--- | :--- | :--- |
 | `ProfileSelectScreen` | `AvatarCreatorModal`, `WordDictionaryModal`, `AdventureBoardScreen` lub `Mission1Flow` (`stage2`) | Start aplikacji | ✅ |
-| `AdventureBoardScreen` | `SpiderWebModal` (w drodze) → `Mission1Stage1` (Rajd), 4 mini-gry przystankowe (`minigames/`) lub `LocationChallengeModal` (Most/Lotnisko/Śnieżki/Zamek), `WordDictionaryModal`, `PlantMushroomModal`, `OpenMushroomModal` | Po wybraniu min. 1 gracza (`Ruszamy na Misję!`) | ✅ |
+| `AdventureBoardScreen` | `SpiderWebModal` (w drodze) → `Mission1Stage1` (Rajd), 4 mini-gry przystankowe (`minigames/`), 3 leniwe mini-gry kluczowe (`AirportFlightGame`, `BridgeBuilderGame`, `SnowballBattleGame`), `LocationChallengeModal` (Zamek), `WordDictionaryModal`, `PlantMushroomModal`, `OpenMushroomModal` | Po wybraniu min. 1 gracza (`Ruszamy na Misję!`) | ✅ |
 | `Mission1Flow` | Przepływ `stage1` (`Mission1Stage1`) → `stage2` (`Mission1Stage2Web`) → `chest_reward` → powrót do `ProfileSelectScreen` | Kliknięcie `🕸️ Szybki test: Pajęczyna` | ✅ |
 
 ---
@@ -119,7 +126,7 @@ src/
 | `3D Pop-up` / `Z góry` | Przełącza pochylenie planszy (22° na telefonie / 32° na desktopie vs 0°) i pionowy kontrobrót figurek | `setPerspective` (`AdventureBoardScreen.tsx`) | ✅ |
 | `📖 Słowniczek` (w nagłówku) | Otwiera `WordDictionaryModal` dla aktualnego gracza | `setDictionaryOpen` (`AdventureBoardScreen.tsx`) | ✅ |
 | Pasek `Idź obok:` pod mapą + węzły na planszy | Pozwala jednym dotknięciem przejść na dowolne sąsiednie pole bez przewijania mapy (animacja spaceru → Pajęczyna Gitgita) | `handleMoveToNeighbor` (`AdventureBoardScreen.tsx`) | ✅ |
-| `Zagraj w mini-grę` / `Wejdź do zadania (1⚡)` | Uruchamia `Mission1Stage1` (Rajd), 4 mini-gry przystankowe (`RiverFishingGame`, `OwlFlashlightGame`, `PineBasketGame`, `MeadowButterfliesGame`) lub `LocationChallengeModal` (lokacje kluczowe i Zamek) | `handleEnterCurrentLocation` (`AdventureBoardScreen.tsx`) | ✅ |
+| `Zagraj w mini-grę` / `Startuj samolotem` / `Zbuduj most` / `Bitwa na śnieżki` | Uruchamia `Mission1Stage1` (Rajd), 4 mini-gry przystankowe, 3 leniwe mini-gry kluczowe (`AirportFlightGame`, `BridgeBuilderGame`, `SnowballBattleGame`) lub `LocationChallengeModal` (Zamek) | `handleEnterCurrentLocation` (`AdventureBoardScreen.tsx`) | ✅ |
 | `🍄 Zostaw Grzybek` / `🍄 Otwórz Grzybek` | Otwiera modal sadzenia lub odbioru grzybka na bieżącym polu | `PlantMushroomModal` / `OpenMushroomModal` (`AdventureBoardScreen.tsx`) | ✅ |
 | `Podaj telefon → [Imię]` / `Odnów Energię` | Przekazuje turę następnemu graczowi, odnawia `3⚡` i pokazuje ekran przekazania | `handleEndTurn` (`AdventureBoardScreen.tsx`) | ✅ |
 | `↺ Nowa wyprawa` | Resetuje pozycje i postęp pól na planszy (zachowując gwiazdki i słowniczek bohaterów) | `handleResetExpedition` (`AdventureBoardScreen.tsx`) | ✅ |
@@ -147,13 +154,13 @@ src/
 | `Super! (+1 ⭐) — Grzybek znika` | Czyta wiadomość z lektorem, przyznaje `+1 ⭐` i usuwa grzybek z sesji | `OpenMushroomModal` (`MushroomModal.tsx`) | ✅ |
 **Dane:** zapisuje/usuwa rekordy `MushroomMessage` w `BoardSessionState`.
 
-### 3.6. Wyzwania lokacji kluczowych i Zamku (`LocationChallengeModal.tsx`)
-**Cel:** Zadania 4 pytań (3 formaty, dobór 60/20/20) dla lokacji z Kluczami czekających na mini-gry z Paczek 2–3 (*Chmurne Lotnisko*, *Most nad Rzeką*, *Śnieżne Wzgórze*) oraz finału w *Zamku Skarbów*.
-**Dostępny od:** Kliknięcie `Wejdź do zadania (1⚡)` na lokacji niebędącej Rajdem ani żadnym z 4 pól przystankowych.
+### 3.6. Finał Zamku Skarbów (`LocationChallengeModal.tsx`)
+**Cel:** Finałowe wyzwanie 4 pytań (3 formaty, dobór 60/20/20) otwierające *Wielką Skrzynię Zamku Skarbów* po zdobyciu min. 3 Kluczy 🔑 w lokacjach głównych.
+**Dostępny od:** Kliknięcie `Wejdź do zadania (1⚡)` w *Zamku Skarbów* (`castle`) po zebraniu 3 Kluczy.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
 | `QuestionSolver` (4 zadania) | Sprawdza wiedzę, zapisuje statystyki przez `recordWordAttempt` i liczy ocenę mistrzostwa (`1–3 ⭐`) | `handleCorrect` / `handleWrong` (`LocationChallengeModal.tsx`) | 🟡 |
-| `Wróć na Planszę Przygody!` | Aktualizuje gwiazdki, wizyty `×N`, klucze `🔑` i ewentualnie nowy element awatara | `onComplete` (`LocationChallengeModal.tsx`) | 🟡 |
+| Baner `👑 WIELKA SKRZYNIA ZAMKU SKARBÓW OTWARTA!` + `Wróć na Planszę Przygody!` | Prezentuje uroczyste otwarcie skrzyni, aktualizację gwiazdek, wizyt `×N` i nowy przedmiot awatara | `onComplete` (`LocationChallengeModal.tsx`) | 🟡 |
 **Dane:** czyta `wordStats`, `reviewWords` i `AVATAR_ITEMS` / zapisuje `stars`, `wordStats`, `missionsCompleted`, `unlockedItems`.
 
 ### 3.7. Leśny Rajd (`Mission1Stage1.tsx`)
@@ -207,3 +214,37 @@ src/
 | Zakładki (`Użyte` / `Znam` / `Ćwiczę` / `Nowe`) + filtr kategorii | Filtrują listę 139 słówek według stanu nauki i działu tematycznego | `WordDictionaryModal` (`WordDictionaryModal.tsx`) | ✅ |
 | Pasek opanowania + odznaki błędów + przycisk `🔊` | Wyświetla `%` opanowania, skuteczność `✓`, licznik `Błędy: X` / `⌨️ Pisownia: Y` i odtwarza angielskie słowo głosem | `speakEnglish` (`audio.ts`) | ✅ |
 **Dane:** czyta `PlayerProfile.wordStats` i `ALL_DICTIONARY_WORDS` (`vocabulary.ts`).
+
+### 3.12. Chmurne Lotnisko — Lot 3D zza ogona (`AirportFlightGame.tsx` + `FlightCanvas3D.tsx`)
+**Cel:** Zręcznościowa mini-gra lotnicza 3D w silniku **Three.js** (ładowana leniwie przez `React.lazy`), łącząca przelot samolotem z perspektywy zza ogona z doborem słówek 60/20/20 i zdobyciem Klucza 🔑.
+**Dostępny od:** Kliknięcie `✈️ Startuj samolotem (1⚡)` na polu `airport` w `AdventureBoardScreen.tsx`.
+| Element / przycisk | Co robi | Funkcja / plik | Status |
+| :--- | :--- | :--- | :--- |
+| Wybór samolotu (3 modele) + `🛫 Startuj w chmury!` | Wybiera malowanie samolotu (`PLANE_OPTIONS`) i uruchamia scenę 3D | `AirportFlightGame` (`AirportFlightGame.tsx`) | ✅ |
+| Scena lotu 3D (`WebGLRenderer`, chmury, wyspy, samolot ze śmigłem i portretem pilota) | Przesuwa świat i 3 bramki ze słówkami (`TorusGeometry` + karty Canvas 2D), gwiazdki ⭐, balony i chmury burzowe ⚡; po 6/6 bramek wysyła Tęczową Bramę Mety | `FlightCanvas3D` (`FlightCanvas3D.tsx`) | ✅ |
+| Sterowanie dotykowe / `⬅️ ⬆️ ⬇️ ➡️` / strzałki / WASD | Prowadzi samolot w korytarzu 3D z przechyleniami skrzydeł (`roll`/`pitch`) | `updatePointerTarget` / `keysRef` (`FlightCanvas3D.tsx`) | ✅ |
+| `Posłuchaj` / `Wolniej` / `Podpowiedź` / `Pauza` | Odtwarza szukane słowo głosem, odsłania polski podpis na kartach bramek lub pauzuje lot | `speakEnglish` (`audio.ts`) | ✅ |
+| Obsługa bramek (`handleGatePass` / `handleGateMissedAll`) | Zapisuje postęp słowa (`recordWordAttempt`), wykreśla błędne bramki do ponownego nalotu, a na koniec przyznaje gwiazdki, Klucz 🔑 i nagrodę awatara | `finishFlight` (`AirportFlightGame.tsx`) | ✅ |
+**Dane:** czyta `player.wordStats`, `physicsLevel`, `AVATAR_ITEMS`, portret Lili/Laury / zapisuje `wordStats`, `stars`, `missionsCompleted`, `unlockedItems` i `keyCollected`.
+
+### 3.13. Most nad Rzeką (`BridgeBuilderGame.tsx` + `BridgePhysicsCanvas.tsx`)
+**Cel:** Fizyczna mini-gra konstrukcyjna w **Phaser 4 + Matter.js** (ładowana leniwie), w której dziecko najpierw zdobywa dodatkowe deski i wsporniki w angielskim quizie, a potem buduje kratownicowy most i testuje przejazd autka.
+**Dostępny od:** Kliknięcie `🌉 Zbuduj most (1⚡)` na polu `bridge` w `AdventureBoardScreen.tsx`.
+| Element / przycisk | Co robi | Funkcja / plik | Status |
+| :--- | :--- | :--- | :--- |
+| Quiz materiałów (4 pytania 60/20/20) | Zwiększa budżet materiałów (start `8🪵 + 12🔩`, za dobrą odpowiedź za 1. razem `+1🪵 +2🔩`) i zapisuje `wordStats` | `handleAnswer` (`BridgeBuilderGame.tsx`) | ✅ |
+| Narzędzia budowy (`🪵 Droga` / `🔩 Wspornik` / `🗑️ Gumka` / `💡 Podpowiedź` / `↺ Wyczyść`) | Pozwalają łączyć węzły siatki kratownicy dotykiem/myszą i podglądać sprawdzoną kratownicę Warrena | `BridgeScene` (`BridgePhysicsCanvas.tsx`) | ✅ |
+| `🚗 TESTUJ MOST!` / `🔧 Popraw most` | Tworzy fizyczne piny, deski i auto z zawieszeniem (z filtrowaniem kolizji, naprężeniami na żywo i zrywaniem przeciążonych więzów dla `physicsLevel >= 2`); po wpadnięciu do wody pozwala poprawić istniejącą konstrukcję | `startPhysicsTest` (`BridgePhysicsCanvas.tsx`) | ✅ |
+| Podsumowanie przejazdu | Przyznaje `1–3 ⭐` mistrzostwa, gwiazdki, Klucz Mostu 🔑 i nagrodę awatara | `handleCrossSuccess` (`BridgeBuilderGame.tsx`) | ✅ |
+**Dane:** czyta `VOCABULARY_POOL`, `player.wordStats`, `physicsLevel`, `AVATAR_ITEMS` / zapisuje `wordStats`, `stars`, `missionsCompleted`, `unlockedItems` i `keyCollected`.
+
+### 3.14. Śnieżne Wzgórze — Bitwa na Śnieżki (`SnowballBattleGame.tsx` + `SnowballPhysicsCanvas.tsx`)
+**Cel:** Zimowa mini-gra zręcznościowo-fizyczna w **Phaser 4 + Matter.js** (ładowana leniwie): strzelanie śnieżkami z procy z uwzględnieniem wiatru, burzenie fortów ze śniegu i lodu oraz trafianie bałwanków ze słówkami z puli 60/20/20.
+**Dostępny od:** Kliknięcie `❄️ Bitwa na śnieżki (1⚡)` na polu `snowballs` w `AdventureBoardScreen.tsx`.
+| Element / przycisk | Co robi | Funkcja / plik | Status |
+| :--- | :--- | :--- | :--- |
+| Zimowa scena 5 fortów + proca z parabolą (`SnowballPhysicsCanvas`) | Przeciąganie palcem/myszą rysuje kropkowaną trajektorię z wiatrem (`physicsLevel` 1–3) i wystrzeliwuje śnieżkę burzącą bloki śniegu/lodu oraz bałwanki | `SnowballScene` (`SnowballPhysicsCanvas.tsx`) | ✅ |
+| `Posłuchaj` / `Wolniej` / `Podpowiedź` | Czyta słowo po angielsku i opcjonalnie pokazuje polskie podpisy pod emotkami bałwanków | `SnowballBattleGame` (`SnowballBattleGame.tsx`) | ✅ |
+| `❄️ Ulep 3 nowe śnieżki!` | Odnawia amunicję bez utraty postępu rundy, gdy skończą się 4 śnieżki | `SnowballBattleGame.tsx` | ✅ |
+| Obsługa trafień (`handleTargetHit`) | Zapisuje wynik w `wordStats`, po 5 rundach przyznaje `1–3 ⭐`, gwiazdki, Klucz Śnieżnego Wzgórza 🔑 i nagrodę awatara | `handleTargetHit` (`SnowballBattleGame.tsx`) | ✅ |
+**Dane:** czyta `VOCABULARY_POOL`, `player.wordStats`, `physicsLevel`, `AVATAR_ITEMS` / zapisuje `wordStats`, `stars`, `missionsCompleted`, `unlockedItems` i `keyCollected`.

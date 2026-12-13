@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -53,6 +53,10 @@ import { OwlFlashlightGame } from './minigames/OwlFlashlightGame';
 import { PineBasketGame } from './minigames/PineBasketGame';
 import { MeadowButterfliesGame } from './minigames/MeadowButterfliesGame';
 
+const AirportFlightGame = React.lazy(() => import('./minigames/AirportFlightGame'));
+const BridgeBuilderGame = React.lazy(() => import('./minigames/BridgeBuilderGame'));
+const SnowballBattleGame = React.lazy(() => import('./minigames/SnowballBattleGame'));
+
 interface AdventureBoardScreenProps {
   team: PlayerProfile[];
   physicsLevel: PhysicsLevel;
@@ -72,6 +76,7 @@ const STOPOVER_GAME_IDS = new Set([
   'pine_trail',
   'sunny_meadow',
 ]);
+const KEY_MINIGAME_IDS = new Set(['airport', 'bridge', 'snowballs']);
 
 function getDefaultZoomForWidth(width: number): number {
   if (width < 640) return 0.62;
@@ -1368,10 +1373,16 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                   <>
                     <Play className="w-4 h-4 fill-current" />
                     {currentProgress.visits > 0
-                      ? `Zagraj ponownie (1⚡)`
-                      : isStopoverMiniGame
-                        ? `Zagraj w mini-grę (1⚡)`
-                        : `Wejdź do zadania (1⚡)`}
+                      ? 'Zagraj ponownie (1⚡)'
+                      : currentNode.id === 'airport'
+                        ? '✈️ Startuj samolotem (1⚡)'
+                        : currentNode.id === 'bridge'
+                          ? '🌉 Zbuduj most (1⚡)'
+                          : currentNode.id === 'snowballs'
+                            ? '❄️ Bitwa na śnieżki (1⚡)'
+                            : isStopoverMiniGame
+                              ? 'Zagraj w mini-grę (1⚡)'
+                              : 'Wejdź do zadania (1⚡)'}
                   </>
                 )}
               </button>
@@ -1542,21 +1553,90 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
         />
       )}
 
-      {activeChallengeNode && !STOPOVER_GAME_IDS.has(activeChallengeNode.id) && (
-        <LocationChallengeModal
-          node={activeChallengeNode}
-          player={activePlayer}
-          previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
-          onUpdateProfile={onUpdateProfile}
-          onCancel={() => setActiveChallengeNode(null)}
-          onComplete={({ masteryStars }) => {
-            recordLocationCompletion(activeChallengeNode, masteryStars);
-            const doneName = activeChallengeNode.namePl;
-            setActiveChallengeNode(null);
-            showToast(`Ukończono: ${doneName}! Możesz tu wejść ponownie.`);
-          }}
-        />
+      {/* Mini-gry dużych lokacji z Kluczami (Paczki 2 i 3) ładowane leniwie */}
+      {activeChallengeNode && KEY_MINIGAME_IDS.has(activeChallengeNode.id) && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 bg-sky-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white rounded-3xl px-8 py-6 shadow-2xl border-2 border-sky-200 text-center space-y-2">
+                <p className="text-3xl animate-bounce">{activeChallengeNode.emoji}</p>
+                <p className="font-black text-slate-800 text-base sm:text-lg">
+                  ⏳ Ładowanie mini-gry: {activeChallengeNode.namePl}...
+                </p>
+              </div>
+            </div>
+          }
+        >
+          {activeChallengeNode.id === 'airport' && (
+            <AirportFlightGame
+              node={activeChallengeNode}
+              player={activePlayer}
+              physicsLevel={physicsLevel}
+              previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+              onUpdateProfile={onUpdateProfile}
+              onCancel={() => setActiveChallengeNode(null)}
+              onComplete={({ masteryStars }) => {
+                recordLocationCompletion(activeChallengeNode, masteryStars);
+                const doneName = activeChallengeNode.namePl;
+                setActiveChallengeNode(null);
+                showToast(`Ukończono: ${doneName}! Możesz tu wrócić w kolejnych turach.`);
+              }}
+            />
+          )}
+
+          {activeChallengeNode.id === 'bridge' && (
+            <BridgeBuilderGame
+              node={activeChallengeNode}
+              player={activePlayer}
+              physicsLevel={physicsLevel}
+              previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+              onUpdateProfile={onUpdateProfile}
+              onCancel={() => setActiveChallengeNode(null)}
+              onComplete={({ masteryStars }) => {
+                recordLocationCompletion(activeChallengeNode, masteryStars);
+                const doneName = activeChallengeNode.namePl;
+                setActiveChallengeNode(null);
+                showToast(`Ukończono: ${doneName}! Możesz tu wrócić w kolejnych turach.`);
+              }}
+            />
+          )}
+
+          {activeChallengeNode.id === 'snowballs' && (
+            <SnowballBattleGame
+              node={activeChallengeNode}
+              player={activePlayer}
+              physicsLevel={physicsLevel}
+              previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+              onUpdateProfile={onUpdateProfile}
+              onCancel={() => setActiveChallengeNode(null)}
+              onComplete={({ masteryStars }) => {
+                recordLocationCompletion(activeChallengeNode, masteryStars);
+                const doneName = activeChallengeNode.namePl;
+                setActiveChallengeNode(null);
+                showToast(`Ukończono: ${doneName}! Możesz tu wrócić w kolejnych turach.`);
+              }}
+            />
+          )}
+        </Suspense>
       )}
+
+      {activeChallengeNode &&
+        !STOPOVER_GAME_IDS.has(activeChallengeNode.id) &&
+        !KEY_MINIGAME_IDS.has(activeChallengeNode.id) && (
+          <LocationChallengeModal
+            node={activeChallengeNode}
+            player={activePlayer}
+            previousVisits={session.nodeProgress[activeChallengeNode.id]?.visits || 0}
+            onUpdateProfile={onUpdateProfile}
+            onCancel={() => setActiveChallengeNode(null)}
+            onComplete={({ masteryStars }) => {
+              recordLocationCompletion(activeChallengeNode, masteryStars);
+              const doneName = activeChallengeNode.namePl;
+              setActiveChallengeNode(null);
+              showToast(`Ukończono: ${doneName}! Możesz tu wejść ponownie.`);
+            }}
+          />
+        )}
 
       {/* Słowniczek aktywnego gracza */}
       {dictionaryOpen && (

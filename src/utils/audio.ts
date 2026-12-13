@@ -63,7 +63,12 @@ export type SfxType =
   | 'mud'
   | 'lap'
   | 'snap'
-  | 'rescue';
+  | 'rescue'
+  | 'whoosh'
+  | 'splash'
+  | 'wood'
+  | 'crack'
+  | 'snowhit';
 
 export function playSfx(type: SfxType) {
   if (isMuted) return;
@@ -153,6 +158,29 @@ export function playSfx(type: SfxType) {
       playTone(783.99, 0.1, 'triangle', 0.18, 0.15);
       playTone(1046.5, 0.14, 'triangle', 0.27, 0.17);
       playTone(1318.5, 0.32, 'sine', 0.39, 0.18);
+      break;
+    case 'whoosh':
+      playTone(340, 0.07, 'sine', 0, 0.1);
+      playTone(520, 0.09, 'sine', 0.03, 0.12);
+      playTone(280, 0.12, 'sine', 0.08, 0.08);
+      break;
+    case 'splash':
+      playTone(220, 0.08, 'triangle', 0, 0.14);
+      playTone(150, 0.12, 'sine', 0.05, 0.13);
+      playTone(320, 0.1, 'sine', 0.08, 0.09);
+      break;
+    case 'wood':
+      playTone(240, 0.04, 'triangle', 0, 0.14);
+      playTone(180, 0.05, 'square', 0.02, 0.06);
+      break;
+    case 'crack':
+      playTone(190, 0.05, 'sawtooth', 0, 0.13);
+      playTone(120, 0.09, 'sawtooth', 0.03, 0.14);
+      playTone(85, 0.11, 'triangle', 0.06, 0.11);
+      break;
+    case 'snowhit':
+      playTone(280, 0.05, 'sine', 0, 0.13);
+      playTone(170, 0.08, 'triangle', 0.03, 0.11);
       break;
   }
 }

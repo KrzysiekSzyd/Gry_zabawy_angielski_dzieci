@@ -220,14 +220,24 @@ export const LocationChallengeModal: React.FC<LocationChallengeModalProps> = ({
         ) : (
           finished && (
             <div className="text-center py-4 space-y-4">
+              {node.kind === 'castle' && (
+                <div className="rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-100 border-2 border-amber-400 p-3 shadow-sm">
+                  <p className="text-sm sm:text-base font-black text-amber-900 tracking-wide">
+                    👑 WIELKA SKRZYNIA ZAMKU SKARBÓW OTWARTA!
+                  </p>
+                  <p className="text-xs font-bold text-amber-800 mt-0.5">
+                    Gratulacje! 3 Klucze otworzyły zamek — cała wyprawa zakończona pełnym sukcesem!
+                  </p>
+                </div>
+              )}
               <div className="text-5xl">
-                {node.kind === 'castle' ? '🏆' : node.emoji}
+                {node.kind === 'castle' ? '🏆👑' : node.emoji}
               </div>
               <div>
                 <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
                   <Sparkles className="w-6 h-6 text-amber-500" />
                   {node.kind === 'castle'
-                    ? 'Wielka Skrzynia Zamku Otwarta!'
+                    ? `Mistrzowie Wyprawy — brawo, ${player.name}!`
                     : `Brawo, ${player.name}!`}
                 </h3>
                 <p className="text-slate-700 font-bold mt-1">

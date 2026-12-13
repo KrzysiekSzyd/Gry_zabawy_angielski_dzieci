@@ -1,0 +1,47 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-11 15:42
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/8cb6ed94-01eb-4849-8874-5a986e9d310d
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-11 15:42]
+--------------------------------------------------------------------------------
+jakie mamy kolejne etapy do wdrożenia? czym sie teraz zajmiemy?
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-11 15:42]
+--------------------------------------------------------------------------------
+Podsumowano stan bieżący po wypchnięciu Etapów A–C na GitHub Pages (plansza 2.5D z poprawionym UX na telefonie, Lili i Laura, Pajęczyna pająka Gitgita, Leśny Rajd, 4 mini-gry przystankowe, Grzybki-Wiadomości, Osobisty Słowniczek 60/20/20 ze 139 słówkami Tiger & Friends 1–3) oraz przedstawiono kolejne etapy wg `POSTEP.md` i `DECYZJE.md` (`D-002`..`D-014`):
+1. Test na fizycznym telefonie (iOS/Android) po odświeżeniu PWA na GitHub Pages i zebranie ewentualnych uwag.
+2. Paczka 2 — Chmurne Lotnisko (mini-gra lotu samolotem z perspektywy zza ogona, `D-008`) zamiast obecnego quizu `LocationChallengeModal.tsx`.
+3. Paczka 3 — Most nad Rzeką (Matter.js) i Śnieżne Wzgórze (bitwa na śnieżki, trajektoria + wiatr) oraz bardziej uroczysty finał w Zamku Skarbów (`D-002`).
+4. Dalsze kierunki po domknięciu mapy: Sklepik za gwiazdki (`⭐`) i rozbudowa garderoby w `AvatarCreatorModal.tsx` oraz docelowo przenoszenie profilu kodem/QR i tryb wielourządzeniowy LIVE (`D-003`, `D-004`).
+
+Zarekomendowano jako kolejny krok realizację Paczki 2 (Chmurne Lotnisko) — o ile testy na telefonie przeszły pomyślnie — i zapytano użytkownika o decyzję, czym zająć się teraz.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-11 15:49]
+--------------------------------------------------------------------------------
+1 - weryfikacja na telefonie przeszła, mapa już działa płynnie, więc to jest zatwierdzone
+2 i 3 paczka - można przystąpić do rozpoznania tej paczki, czy sa jakieś gotowe silniki które możemy użyć? jak sa to trzeba to zrobić i już kodować, 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-11 16:22]
+--------------------------------------------------------------------------------
+Odnotowano zatwierdzenie testu na telefonie w `POSTEP.md`, dobrano gotowe silniki i wdrożono obie paczki (Paczka 2 i Paczka 3):
+- Dobór silników: Three.js (`three`, ładowany leniwie przez `React.lazy`, ~145 kB gzip) dla lotu samolotem 3D zza ogona (*Chmurne Lotnisko*), oraz już zainstalowany Phaser 4 + Matter.js dla *Mostu nad Rzeką* i *Śnieżnego Wzgórza*.
+- Zaktualizowano `vite.config.ts` (limit precache PWA 5 MB), `src/utils/audio.ts` (nowe SFX), `src/components/minigames/types.ts`, `src/data/boardMap.ts` i `src/components/LocationChallengeModal.tsx` (uroczysty baner finału Zamku Skarbów) oraz podpięto leniwe chunki w `src/components/AdventureBoardScreen.tsx`.
+- Zbudowano 6 nowych modułów: `FlightCanvas3D.tsx`, `AirportFlightGame.tsx`, `BridgePhysicsCanvas.tsx`, `BridgeBuilderGame.tsx`, `SnowballPhysicsCanvas.tsx`, `SnowballBattleGame.tsx`.
+- Zweryfikowano `npm run build` (kod 0) oraz pełne testy w przeglądarce desktop (1280×800) i mobile (375×812) z 0 błędów konsoli (w tym pełny przejazd mostu kratownicowego do ekranu zwycięstwa po dopracowaniu złączy desek, kół i klatkowej detekcji utknięcia).
+- Zaktualizowano dokumentację (`DECYZJE.md` D-015/D-016, `SLOWNIK.md`, `main.md`, `POSTEP.md`, `chaty/`) i zapytano o zgodę na commit i wysyłkę na GitHub Pages.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-13 19:22]
+--------------------------------------------------------------------------------
+Tak zrób comit i wypchnij na pages 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-13 19:22]
+--------------------------------------------------------------------------------
+Zaktualizowano `POSTEP.md` oraz archiwum rozmowy, zacommitowano wszystkie zmiany Paczek 2 i 3 (Chmurne Lotnisko 3D w Three.js, Most nad Rzeką i Śnieżne Wzgórze w Phaser 4 + Matter.js, finał Zamku Skarbów, dokumentacja i konfiguracja PWA) oraz wypchnięto je na `origin/main` w celu publikacji na GitHub Pages.
