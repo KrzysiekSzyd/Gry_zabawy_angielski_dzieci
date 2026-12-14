@@ -1,10 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Sparkles, Turtle, Volume2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { WordItem } from '../../types/game';
-import { getMiniGameDistractors, selectMiniGameWords } from '../../data/vocabulary';
+import {
+  CATEGORY_LABELS_PL,
+  getMiniGameDistractors,
+  selectMiniGameWords,
+} from '../../data/vocabulary';
 import { playSfx, speakEnglish } from '../../utils/audio';
-import { recordWordAttempt } from '../../utils/wordMastery';
+import { useVoiceAvailability } from '../../utils/useVoiceAvailability';
 import { AvatarView } from '../AvatarView';
+import { AudioPromptBar } from './shared/AudioPromptBar';
+import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
+import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
 
 interface FallingDrop {
@@ -36,9 +43,11 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
     ])
   );
 
+  const { muted } = useVoiceAvailability();
   const [roundIdx, setRoundIdx] = useState(0);
   const [hadMistake, setHadMistake] = useState(false);
   const [totalMistakes, setTotalMistakes] = useState(0);
+  const [hintStage, setHintStage] = useState<0 | 1 | 2>(0);
   const [transitionLock, setTransitionLock] = useState(false);
   const [drops, setDrops] = useState<FallingDrop[]>([]);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
@@ -54,17 +63,14 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
   const transitionLockRef = useRef(false);
   const hadMistakeRef = useRef(false);
   const totalMistakesRef = useRef(0);
+  const usedFullHintRef = useRef(false);
+  const fullHintsUsedRef = useRef(0);
   const roundIdxRef = useRef(0);
 
-  const latestProfileRef = useRef(player);
-  useEffect(() => {
-    latestProfileRef.current = player;
-  }, [player]);
-
-  const onUpdateProfileRef = useRef(onUpdateProfile);
-  useEffect(() => {
-    onUpdateProfileRef.current = onUpdateProfile;
-  }, [onUpdateProfile]);
+  const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
+    player,
+    onUpdateProfile
+  );
 
   useEffect(() => {
     transitionLockRef.current = transitionLock;
@@ -214,11 +220,12 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
               setTransitionLock(true);
               playSfx('correct');
 
-              const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-                outcome: hadMistakeRef.current ? 'correct_after_mistake' : 'correct_first_try',
+              recordAttempt(currentTarget.id, {
+                outcome:
+                  hadMistakeRef.current || usedFullHintRef.current
+                    ? 'correct_after_mistake'
+                    : 'correct_first_try',
               });
-              latestProfileRef.current = updated;
-              onUpdateProfileRef.current(updated);
 
               setFeedback({
                 type: 'ok',
@@ -229,6 +236,8 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
                 setFeedback(null);
                 setHadMistake(false);
                 hadMistakeRef.current = false;
+                setHintStage(0);
+                usedFullHintRef.current = false;
                 setTransitionLock(false);
                 transitionLockRef.current = false;
 
@@ -236,19 +245,17 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
                   setRoundIdx((prev) => prev + 1);
                 } else {
                   playSfx('win');
-                  const mistakes = totalMistakesRef.current;
+                  const mistakes = totalMistakesRef.current + fullHintsUsedRef.current;
                   const masteryStars: 1 | 2 | 3 =
                     mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
                   const starsEarned = 4 + (masteryStars === 3 ? 2 : 0);
 
-                  const withReward = {
-                    ...latestProfileRef.current,
-                    stars: latestProfileRef.current.stars + starsEarned,
-                    missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
-                  };
-                  latestProfileRef.current = withReward;
-                  onUpdateProfileRef.current(withReward);
-                  setFinished({ starsEarned, masteryStars });
+                  const result = grantCompletionReward({
+                    starsEarned,
+                    masteryStars,
+                    grantChestItem: false,
+                  });
+                  setFinished(result);
                 }
               }, 700);
             } else if (d.word) {
@@ -257,12 +264,9 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
               setHadMistake(true);
               totalMistakesRef.current += 1;
               setTotalMistakes((prev) => prev + 1);
+              setHintStage(2);
 
-              const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-                outcome: 'mistake',
-              });
-              latestProfileRef.current = updated;
-              onUpdateProfileRef.current(updated);
+              recordAttempt(currentTarget.id, { outcome: 'mistake' });
 
               setFeedback({
                 type: 'hint',
@@ -345,40 +349,54 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
 
         {!finished && currentTarget ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
-              <div className="space-y-0.5">
-                <p className="text-xs font-bold text-emerald-700">
-                  🧺 Przesuwaj koszyk palcem lub przyciskami i łap słowo! Unikaj szyszek 🌰
-                </p>
-                <p className="text-lg sm:text-xl font-black text-slate-900">
-                  Złap: <span className="text-emerald-700">„{currentTarget.en}”</span>
-                  {(player.englishLevel === 1 || hadMistake) && (
-                    <span className="ml-2 text-sm font-bold text-slate-500">
-                      ({currentTarget.pl})
-                    </span>
-                  )}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentTarget.en, 0.92)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs"
-                >
-                  <Volume2 className="w-3.5 h-3.5" />
-                  Posłuchaj
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentTarget.en, 0.65)}
-                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-800 font-bold text-xs"
-                >
-                  <Turtle className="w-3.5 h-3.5" />
-                  Wolniej
-                </button>
-              </div>
-            </div>
+            <AudioPromptBar
+              audioText={currentTarget.en}
+              muted={muted}
+              theme="emerald"
+              extraButtons={
+                hintStage < 2 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      if (hintStage === 0) {
+                        setHintStage(1);
+                        speakEnglish(currentTarget.en, 0.72);
+                      } else {
+                        setHintStage(2);
+                        speakEnglish(currentTarget.en, 0.72);
+                        if (!hadMistakeRef.current && !usedFullHintRef.current) {
+                          usedFullHintRef.current = true;
+                          fullHintsUsedRef.current += 1;
+                        }
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-900 font-bold text-xs"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    {hintStage === 0 ? 'Podpowiedź' : 'Znaczenie PL'}
+                  </button>
+                ) : undefined
+              }
+            >
+              <p className="text-xs font-bold text-emerald-700">
+                🧺 Przesuwaj koszyk palcem lub przyciskami i łap słowo! Unikaj szyszek 🌰
+              </p>
+              <p className="text-lg sm:text-xl font-black text-slate-900">
+                Złap: <span className="text-emerald-700">„{currentTarget.en}”</span>
+                {hintStage >= 2 && (
+                  <span className="ml-2 text-sm font-bold text-amber-700">
+                    ({currentTarget.pl})
+                  </span>
+                )}
+              </p>
+              {hintStage >= 1 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold">
+                  {CATEGORY_LABELS_PL[currentTarget.category].emoji} Kategoria:{' '}
+                  {CATEGORY_LABELS_PL[currentTarget.category].label}
+                </span>
+              )}
+            </AudioPromptBar>
 
             {/* Scena lasu ze spadającymi obiektami */}
             <div
@@ -490,31 +508,12 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
           </>
         ) : (
           finished && (
-            <div className="text-center py-4 space-y-4">
-              <div className="text-5xl">🧺</div>
-              <div>
-                <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
-                  <Sparkles className="w-6 h-6 text-amber-500" />
-                  Brawo, {player.name}! Piękne zbiory!
-                </h3>
-                <p className="text-slate-700 font-bold mt-1">
-                  Ocena miejsca: {'⭐'.repeat(finished.masteryStars)}
-                  {'☆'.repeat(3 - finished.masteryStars)} • Zdobyte gwiazdki:{' '}
-                  <span className="text-amber-600">+{finished.starsEarned} ⭐</span>
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  onComplete(finished);
-                }}
-                className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
-              >
-                Wróć na Planszę Przygody!
-              </button>
-            </div>
+            <MiniGameRewardScreen
+              icon="🧺"
+              title={`Brawo, ${player.name}! Piękne zbiory!`}
+              result={finished}
+              onContinue={() => onComplete(finished)}
+            />
           )
         )}
       </div>

@@ -16,6 +16,7 @@ export interface WordMasteryStat {
   wordId: string;
   seen: number;
   correct: number;
+  firstTryCorrect?: number;
   mistakes: number;
   spellingMistakes: number;
   streak: number;
@@ -48,7 +49,8 @@ export type WordCategory =
   | 'school'
   | 'body'
   | 'toys'
-  | 'weather';
+  | 'weather'
+  | 'prepositions';
 
 export interface WordItem {
   id: string;
@@ -58,6 +60,7 @@ export interface WordItem {
   category: WordCategory;
   level: EnglishLevel;
   descriptionPl?: string;
+  showPolishInSpelling?: boolean;
 }
 
 export interface QuizQuestion {
@@ -95,6 +98,7 @@ export interface SpiderWebQuestion {
   wordId: string;
   type: WebQuestionType;
   promptPl: string;
+  promptEn?: string;
   emoji: string;
   audioText: string;
   hideText?: boolean;
@@ -108,6 +112,7 @@ export interface SpiderWebQuestion {
   expectedAnswer?: string;
   letterBank?: string[];
   meaningPl?: string;
+  showPolishInSpelling?: boolean;
   hintPl: string;
 }
 

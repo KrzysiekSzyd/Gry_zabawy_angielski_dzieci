@@ -1,4 +1,5 @@
 import { PhysicsLevel } from '../../types/game';
+import { shuffleArray as shuffleArr } from '../../utils/shuffle';
 
 export interface MazeCoord {
   c: number;
@@ -51,15 +52,6 @@ export interface CastleMazeLayout {
 
 function keyOf(c: number, r: number): string {
   return `${c},${r}`;
-}
-
-function shuffleArr<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }
 
 function getOpenNeighbors(grid: MazeCell[][], coord: MazeCoord): MazeCoord[] {

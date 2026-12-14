@@ -1,10 +1,159 @@
 let isMuted = false;
 let audioCtx: AudioContext | null = null;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesChecked = false;
+let speakTimer: number | null = null;
+let speakToken = 0;
+
+export interface AudioAvailabilitySnapshot {
+  muted: boolean;
+  voiceUnavailable: boolean;
+}
+
+function isSpeechSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof SpeechSynthesisUtterance !== 'undefined'
+  );
+}
+
+function normalizeLang(lang: string): string {
+  return lang.toLowerCase().replace('_', '-');
+}
+
+function pickEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  if (voices.length === 0) return undefined;
+
+  const preferredGbNames = [
+    'google uk english',
+    'daniel',
+    'martha',
+    'serena',
+    'kate',
+    'libby',
+    'sonia',
+    'arthur',
+  ];
+  const preferredUsNames = ['google us english', 'samantha', 'ava', 'aria', 'alex'];
+
+  const gbVoices = voices.filter((v) => normalizeLang(v.lang).startsWith('en-gb'));
+  const bestGb = gbVoices.find((v) =>
+    preferredGbNames.some((name) => v.name.toLowerCase().includes(name))
+  );
+  if (bestGb) return bestGb;
+  if (gbVoices.length > 0) return gbVoices[0];
+
+  const usVoices = voices.filter((v) => normalizeLang(v.lang).startsWith('en-us'));
+  const bestUs = usVoices.find((v) =>
+    preferredUsNames.some((name) => v.name.toLowerCase().includes(name))
+  );
+  if (bestUs) return bestUs;
+
+  return voices.find((v) => normalizeLang(v.lang).startsWith('en'));
+}
+
+function computeVoiceUnavailable(): boolean {
+  return isMuted || !isSpeechSupported() || (voicesChecked && !pickEnglishVoice(cachedVoices));
+}
+
+let audioSnapshot: AudioAvailabilitySnapshot = {
+  muted: false,
+  voiceUnavailable: !isSpeechSupported(),
+};
+const audioListeners = new Set<() => void>();
+
+function syncAudioSnapshot(): void {
+  const nextMuted = isMuted;
+  const nextUnavailable = computeVoiceUnavailable();
+  if (
+    audioSnapshot.muted === nextMuted &&
+    audioSnapshot.voiceUnavailable === nextUnavailable
+  ) {
+    return;
+  }
+  audioSnapshot = {
+    muted: nextMuted,
+    voiceUnavailable: nextUnavailable,
+  };
+  audioListeners.forEach((listener) => listener());
+}
+
+function refreshVoices(): SpeechSynthesisVoice[] {
+  if (!isSpeechSupported()) return [];
+  try {
+    const list = window.speechSynthesis.getVoices();
+    if (list.length > 0) {
+      cachedVoices = list;
+      voicesChecked = true;
+      syncAudioSnapshot();
+    }
+    return cachedVoices.length > 0 ? cachedVoices : list;
+  } catch {
+    return cachedVoices;
+  }
+}
+
+if (isSpeechSupported()) {
+  refreshVoices();
+  try {
+    const synth = window.speechSynthesis;
+    if (typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', refreshVoices);
+    } else {
+      synth.onvoiceschanged = refreshVoices;
+    }
+  } catch {
+    // Ignoruj ograniczenia przeglądarki przy rejestracji voiceschanged
+  }
+
+  if (!voicesChecked) {
+    window.setTimeout(() => {
+      refreshVoices();
+      if (!voicesChecked) {
+        voicesChecked = true;
+        syncAudioSnapshot();
+      }
+    }, 1200);
+  }
+}
+
+export function getAudioAvailabilitySnapshot(): AudioAvailabilitySnapshot {
+  return audioSnapshot;
+}
+
+export function subscribeAudioState(listener: () => void): () => void {
+  audioListeners.add(listener);
+  return () => {
+    audioListeners.delete(listener);
+  };
+}
+
+export function isVoiceUnavailable(): boolean {
+  return audioSnapshot.voiceUnavailable;
+}
+
+export function stopSpeaking(): void {
+  if (speakTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(speakTimer);
+    speakTimer = null;
+  }
+  speakToken += 1;
+  if (isSpeechSupported()) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignoruj błędy TTS
+    }
+  }
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (Ctx) {
       audioCtx = new Ctx();
     }
@@ -17,9 +166,10 @@ function getAudioContext(): AudioContext | null {
 
 export function setMuted(muted: boolean) {
   isMuted = muted;
-  if (muted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
+  if (muted) {
+    stopSpeaking();
   }
+  syncAudioSnapshot();
 }
 
 export function getMuted(): boolean {
@@ -27,24 +177,45 @@ export function getMuted(): boolean {
 }
 
 export function speakEnglish(text: string, rate = 0.92) {
-  if (isMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+  if (isMuted || !isSpeechSupported() || !text.trim()) {
     return;
   }
   try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-GB';
-    utterance.rate = rate;
-    utterance.pitch = 1.05;
-
-    const voices = window.speechSynthesis.getVoices();
-    const enVoice =
-      voices.find((v) => v.lang.startsWith('en-GB')) ||
-      voices.find((v) => v.lang.startsWith('en-'));
-    if (enVoice) {
-      utterance.voice = enVoice;
+    if (speakTimer !== null) {
+      window.clearTimeout(speakTimer);
+      speakTimer = null;
     }
-    window.speechSynthesis.speak(utterance);
+    speakToken += 1;
+    const token = speakToken;
+
+    window.speechSynthesis.cancel();
+
+    speakTimer = window.setTimeout(() => {
+      speakTimer = null;
+      if (isMuted || token !== speakToken || !isSpeechSupported()) {
+        return;
+      }
+      try {
+        const voices = refreshVoices();
+        const enVoice = pickEnglishVoice(voices);
+        try {
+          window.speechSynthesis.resume();
+        } catch {
+          // Ignoruj jeśli przeglądarka nie wymaga resume
+        }
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = enVoice?.lang || 'en-GB';
+        utterance.rate = rate;
+        utterance.pitch = 1.05;
+        if (enVoice) {
+          utterance.voice = enVoice;
+        }
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        // Ignoruj błędy TTS w środowiskach bez syntezy mowy
+      }
+    }, 45);
   } catch {
     // Ignoruj błędy TTS w środowiskach bez syntezy mowy
   }

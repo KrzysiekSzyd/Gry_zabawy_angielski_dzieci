@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Scissors, Sparkles, Turtle, Volume2, Gift } from 'lucide-react';
+import { ArrowLeft, Eye, Scissors, Sparkles, Turtle, Volume2, Gift } from 'lucide-react';
 import { PlayerProfile, QuizQuestion } from '../types/game';
 import { AVATAR_ITEMS } from '../data/avatarItems';
 import { generateWebRescueQuestion } from '../data/vocabulary';
 import { AvatarView } from './AvatarView';
 import { playSfx, speakEnglish } from '../utils/audio';
+import { useVoiceAvailability } from '../utils/useVoiceAvailability';
+import { useSafeTimeouts } from '../utils/useSafeTimeouts';
 import { recordWordAttempt } from '../utils/wordMastery';
 
 interface Mission1Stage2WebProps {
@@ -70,7 +72,11 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
   const [hadMistake, setHadMistake] = useState(false);
   const [eliminatedIndices, setEliminatedIndices] = useState<number[]>([]);
   const [isAdvancing, setIsAdvancing] = useState(false);
+  const [revealedListeningText, setRevealedListeningText] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
+
+  const { muted, voiceUnavailable } = useVoiceAvailability();
+  const { scheduleTimeout } = useSafeTimeouts();
 
   const [starsByPlayer, setStarsByPlayer] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {};
@@ -125,12 +131,13 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
       const nextUsed = [...usedWordIds, currentQuestion.wordId];
       setUsedWordIds(nextUsed);
 
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         setFeedback(null);
         setJustCutIndex(null);
         setHadMistake(false);
         setEliminatedIndices([]);
         setIsAdvancing(false);
+        setRevealedListeningText(false);
 
         if (nextCut < TOTAL_THREADS) {
           const nextIdx = nextCut;
@@ -383,37 +390,74 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
           {/* Karta pytania lub podsumowanie ratunku */}
           <div className="lg:col-span-7">
             {phase === 'rescue' ? (
-              <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-md border border-emerald-100 space-y-5">
-                <div className="bg-sky-50 rounded-2xl p-4 sm:p-5 border border-sky-100 space-y-3 text-center">
-                  <p className="text-slate-700 font-bold text-base sm:text-lg">
-                    {currentQuestion.promptPl}
-                  </p>
+              (() => {
+                const shouldHideListeningWord =
+                  Boolean(currentQuestion.hideText) &&
+                  !voiceUnavailable &&
+                  !revealedListeningText;
+                return (
+                  <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-md border border-emerald-100 space-y-5">
+                    <div className="bg-sky-50 rounded-2xl p-4 sm:p-5 border border-sky-100 space-y-3 text-center">
+                      <p className="text-slate-700 font-bold text-base sm:text-lg">
+                        {currentQuestion.promptPl}
+                      </p>
 
-                  {!currentQuestion.hideText && (
-                    <p className="text-2xl sm:text-3xl font-black text-sky-800 tracking-wide">
-                      „{currentQuestion.promptEn}”
-                    </p>
-                  )}
+                      {shouldHideListeningWord ? (
+                        <p className="text-xl sm:text-2xl font-black text-sky-800">
+                          🎧 Posłuchaj lektora!
+                        </p>
+                      ) : (
+                        <div className="space-y-1">
+                          <p className="text-2xl sm:text-3xl font-black text-sky-800 tracking-wide">
+                            „{currentQuestion.promptEn}”
+                          </p>
+                          {currentQuestion.hideText && voiceUnavailable && (
+                            <p className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                              {muted
+                                ? '🔇 Dźwięk wyciszony — pokazano napis'
+                                : '🔇 Brak lektora — pokazano napis'}
+                            </p>
+                          )}
+                        </div>
+                      )}
 
-                  <div className="flex items-center justify-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => speakEnglish(currentQuestion.audioText, 0.92)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                      Posłuchaj
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => speakEnglish(currentQuestion.audioText, 0.65)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
-                    >
-                      <Turtle className="w-4 h-4" />
-                      Wolniej
-                    </button>
-                  </div>
-                </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(currentQuestion.audioText, 0.92)}
+                          title={muted ? 'Dźwięk jest wyciszony' : 'Odtwórz po angielsku'}
+                          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm shadow ${
+                            muted
+                              ? 'bg-slate-200 text-slate-600'
+                              : 'bg-sky-500 hover:bg-sky-600 text-white'
+                          }`}
+                        >
+                          <Volume2 className="w-4 h-4" />
+                          {muted ? 'Posłuchaj (🔇)' : 'Posłuchaj'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(currentQuestion.audioText, 0.65)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
+                        >
+                          <Turtle className="w-4 h-4" />
+                          Wolniej
+                        </button>
+                        {shouldHideListeningWord && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playSfx('click');
+                              setRevealedListeningText(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
+                          >
+                            <Eye className="w-4 h-4" />
+                            Pokaż napis
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   {currentQuestion.options.map((opt, idx) => {
@@ -453,7 +497,9 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
                     {feedback.text}
                   </div>
                 )}
-              </div>
+                  </div>
+                );
+              })()
             ) : (
               <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-emerald-300 text-center space-y-5">
                 <h2 className="text-2xl sm:text-3xl font-black text-emerald-700 flex items-center justify-center gap-2">

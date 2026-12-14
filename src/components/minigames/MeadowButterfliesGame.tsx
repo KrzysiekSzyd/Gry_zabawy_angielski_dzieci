@@ -1,20 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Sparkles, Volume2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, Check, Volume2 } from 'lucide-react';
 import { WordItem } from '../../types/game';
-import { selectMiniGameWords } from '../../data/vocabulary';
+import { selectMiniGameWords, VOCABULARY_POOL } from '../../data/vocabulary';
 import { playSfx, speakEnglish } from '../../utils/audio';
-import { recordWordAttempt } from '../../utils/wordMastery';
+import { shuffleArray } from '../../utils/shuffle';
+import { useSafeTimeouts } from '../../utils/useSafeTimeouts';
 import { AvatarView } from '../AvatarView';
+import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
+import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
-
-function shuffleLocal<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
   node,
@@ -25,9 +19,10 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
   onComplete,
   onCancel,
 }) => {
-  // 6 słówek z unikalnymi emoji (2 słoneczne rundy po 3 pary)
+  // 6 par (2x3) na L1-L2, 8 par (2x4) na L3 — zawsze z unikalnymi emoji
+  const targetPairCount = physicsLevel === 3 ? 8 : 6;
   const [pairs] = useState<WordItem[]>(() => {
-    const picked = selectMiniGameWords(player.englishLevel, player.wordStats, 6, [
+    const picked = selectMiniGameWords(player.englishLevel, player.wordStats, targetPairCount + 4, [
       'nature',
       'colors',
       'animals',
@@ -36,10 +31,26 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
     ]);
     const unique: WordItem[] = [];
     const seenEmoji = new Set<string>();
+    const seenIds = new Set<string>();
     for (const w of picked) {
-      if (!seenEmoji.has(w.emoji)) {
+      if (!seenEmoji.has(w.emoji) && !seenIds.has(w.id)) {
         seenEmoji.add(w.emoji);
+        seenIds.add(w.id);
         unique.push(w);
+        if (unique.length >= targetPairCount) break;
+      }
+    }
+    if (unique.length < targetPairCount) {
+      const fallback = shuffleArray(
+        VOCABULARY_POOL.filter((w) => w.level <= player.englishLevel)
+      );
+      for (const w of fallback) {
+        if (!seenEmoji.has(w.emoji) && !seenIds.has(w.id)) {
+          seenEmoji.add(w.emoji);
+          seenIds.add(w.id);
+          unique.push(w);
+          if (unique.length >= targetPairCount) break;
+        }
       }
     }
     return unique;
@@ -53,8 +64,8 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
   const [waveIdx, setWaveIdx] = useState(0);
   const currentWave = waves[waveIdx] || [];
 
-  const leftCards = useMemo(() => shuffleLocal(currentWave), [currentWave]);
-  const rightCards = useMemo(() => shuffleLocal(currentWave), [currentWave]);
+  const leftCards = useMemo(() => shuffleArray(currentWave), [currentWave]);
+  const rightCards = useMemo(() => shuffleArray(currentWave), [currentWave]);
 
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
   const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
@@ -65,10 +76,11 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
   const [finished, setFinished] = useState<MiniGameResult | null>(null);
 
-  const latestProfileRef = useRef(player);
-  useEffect(() => {
-    latestProfileRef.current = player;
-  }, [player]);
+  const { scheduleTimeout } = useSafeTimeouts();
+  const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
+    player,
+    onUpdateProfile
+  );
 
   const tryMatchPair = (leftId: string, rightId: string) => {
     const leftWord = currentWave.find((w) => w.id === leftId);
@@ -79,13 +91,11 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
       setTransitionLock(true);
       playSfx('star');
 
-      const updated = recordWordAttempt(latestProfileRef.current, leftWord.id, {
+      recordAttempt(leftWord.id, {
         outcome: mistakenWordIds.includes(leftWord.id)
           ? 'correct_after_mistake'
           : 'correct_first_try',
       });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
 
       const nextMatched = [...matchedIds, leftId];
       setMatchedIds(nextMatched);
@@ -96,7 +106,7 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
         text: `🦋 Para złapana! „${leftWord.en}” = ${leftWord.emoji} (${leftWord.pl})!`,
       });
 
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         setTransitionLock(false);
 
         if (nextMatched.length >= currentWave.length) {
@@ -115,14 +125,12 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
               totalMistakes === 0 ? 3 : totalMistakes <= 2 ? 2 : 1;
             const starsEarned = 4 + (masteryStars === 3 ? 2 : 0);
 
-            const withReward = {
-              ...latestProfileRef.current,
-              stars: latestProfileRef.current.stars + starsEarned,
-              missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
-            };
-            latestProfileRef.current = withReward;
-            onUpdateProfile(withReward);
-            setFinished({ starsEarned, masteryStars });
+            const result = grantCompletionReward({
+              starsEarned,
+              masteryStars,
+              grantChestItem: false,
+            });
+            setFinished(result);
           }
         }
       }, 520);
@@ -130,20 +138,19 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
       setTransitionLock(true);
       playSfx('wrong');
       setTotalMistakes((prev) => prev + 1);
-      setMistakenWordIds((prev) => (prev.includes(rightWord.id) ? prev : [...prev, rightWord.id]));
+      setMistakenWordIds((prev) =>
+        Array.from(new Set([...prev, leftWord.id, rightWord.id]))
+      );
 
-      const updated = recordWordAttempt(latestProfileRef.current, rightWord.id, {
-        outcome: 'mistake',
-      });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
+      recordAttempt(rightWord.id, { outcome: 'mistake' });
+      recordAttempt(leftWord.id, { outcome: 'mistake' });
 
       setFeedback({
         type: 'hint',
-        text: `Nie tym razem! „${rightWord.en}” oznacza po polsku „${rightWord.pl}”.`,
+        text: `Nie tym razem! „${rightWord.en}” to „${rightWord.pl}” (${rightWord.emoji}), a ${leftWord.emoji} to „${leftWord.en}” (${leftWord.pl}).`,
       });
 
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         setSelectedLeftId(null);
         setSelectedRightId(null);
         setTransitionLock(false);
@@ -228,16 +235,29 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
                 <p className="text-xs font-black uppercase text-center text-emerald-800">
                   🦋 Obrazki
                 </p>
-                {leftCards.map((word) => {
+                {leftCards.map((word, idx) => {
                   const isMatched = matchedIds.includes(word.id);
                   const isSelected = selectedLeftId === word.id;
+                  const driftClass =
+                    isMatched || isSelected
+                      ? ''
+                      : physicsLevel === 2
+                        ? 'butterfly-drift-gentle'
+                        : physicsLevel === 3
+                          ? 'butterfly-drift-fast'
+                          : '';
                   return (
                     <button
                       key={`left_${word.id}`}
                       type="button"
                       disabled={isMatched || transitionLock}
                       onClick={() => handleSelectLeft(word)}
-                      className={`w-full py-3.5 px-3 rounded-2xl border-3 flex items-center justify-center gap-2 shadow-sm transition ${
+                      style={
+                        driftClass
+                          ? { animationDelay: `${(idx * 0.35).toFixed(2)}s` }
+                          : undefined
+                      }
+                      className={`w-full py-3.5 px-3 rounded-2xl border-3 flex items-center justify-center gap-2 shadow-sm transition ${driftClass} ${
                         isMatched
                           ? 'bg-emerald-100/80 border-emerald-400 text-emerald-700 opacity-55'
                           : isSelected
@@ -258,16 +278,29 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
                 <p className="text-xs font-black uppercase text-center text-amber-800">
                   🌼 Angielskie słowa
                 </p>
-                {rightCards.map((word) => {
+                {rightCards.map((word, idx) => {
                   const isMatched = matchedIds.includes(word.id);
                   const isSelected = selectedRightId === word.id;
+                  const driftClass =
+                    isMatched || isSelected
+                      ? ''
+                      : physicsLevel === 2
+                        ? 'butterfly-drift-gentle'
+                        : physicsLevel === 3
+                          ? 'butterfly-drift-fast'
+                          : '';
                   return (
                     <button
                       key={`right_${word.id}`}
                       type="button"
                       disabled={isMatched || transitionLock}
                       onClick={() => handleSelectRight(word)}
-                      className={`w-full py-3.5 px-3 rounded-2xl border-3 flex items-center justify-between gap-2 shadow-sm transition ${
+                      style={
+                        driftClass
+                          ? { animationDelay: `${(idx * 0.4 + 0.2).toFixed(2)}s` }
+                          : undefined
+                      }
+                      className={`w-full py-3.5 px-3 rounded-2xl border-3 flex items-center justify-between gap-2 shadow-sm transition ${driftClass} ${
                         isMatched
                           ? 'bg-emerald-100/80 border-emerald-400 text-emerald-700 opacity-55'
                           : isSelected
@@ -300,31 +333,12 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
           </>
         ) : (
           finished && (
-            <div className="text-center py-4 space-y-4">
-              <div className="text-5xl">🦋</div>
-              <div>
-                <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
-                  <Sparkles className="w-6 h-6 text-amber-500" />
-                  Słoneczna Łąka rozkwitła, {player.name}!
-                </h3>
-                <p className="text-slate-700 font-bold mt-1">
-                  Ocena miejsca: {'⭐'.repeat(finished.masteryStars)}
-                  {'☆'.repeat(3 - finished.masteryStars)} • Zdobyte gwiazdki:{' '}
-                  <span className="text-amber-600">+{finished.starsEarned} ⭐</span>
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  onComplete(finished);
-                }}
-                className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
-              >
-                Wróć na Planszę Przygody!
-              </button>
-            </div>
+            <MiniGameRewardScreen
+              icon="🦋"
+              title={`Słoneczna Łąka rozkwitła, ${player.name}!`}
+              result={finished}
+              onContinue={() => onComplete(finished)}
+            />
           )
         )}
       </div>

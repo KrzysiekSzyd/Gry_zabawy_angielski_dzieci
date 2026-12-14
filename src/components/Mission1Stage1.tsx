@@ -1,12 +1,19 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Volume2, Turtle, Fuel, Car, Gift, Sparkles, ArrowRight } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { ArrowLeft, Volume2, Turtle, Fuel, Car, Gift, Sparkles, ArrowRight, Eye } from 'lucide-react';
 import { CarOption, PhysicsLevel, PlayerProfile, QuizQuestion } from '../types/game';
 import { CAR_OPTIONS, generateCarPartQuestions, generateFuelQuestions } from '../data/vocabulary';
 import { AvatarItemDef, getRewardableItems } from '../data/avatarItems';
 import { AvatarView } from './AvatarView';
-import { CarDriveGame } from './CarDriveGame';
 import { playSfx, speakEnglish } from '../utils/audio';
+import { useVoiceAvailability } from '../utils/useVoiceAvailability';
+import { useSafeTimeouts } from '../utils/useSafeTimeouts';
 import { recordWordAttempt } from '../utils/wordMastery';
+
+const CarDriveGame = lazy(() =>
+  import('./CarDriveGame').then((m) => ({
+    default: m.CarDriveGame,
+  }))
+);
 
 interface Mission1Stage1Props {
   team: PlayerProfile[];
@@ -34,6 +41,8 @@ interface TurnReward {
   playerId: string;
   playerName: string;
   starsEarned: number;
+  masteryStars: 1 | 2 | 3;
+  quizMistakes: number;
   unlockedItem?: AvatarItemDef;
 }
 
@@ -55,12 +64,17 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
   );
   const [qIndex, setQIndex] = useState(0);
   const [hadMistakeOnCurrent, setHadMistakeOnCurrent] = useState(false);
+  const [quizMistakes, setQuizMistakes] = useState(0);
   const [eliminatedIndices, setEliminatedIndices] = useState<number[]>([]);
   const [isAdvancing, setIsAdvancing] = useState(false);
+  const [revealedListeningText, setRevealedListeningText] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
 
+  const { muted, voiceUnavailable } = useVoiceAvailability();
+  const { scheduleTimeout } = useSafeTimeouts();
+
   const [selectedCar, setSelectedCar] = useState<CarOption>(CAR_OPTIONS[0]);
-  const [fuelPercent, setFuelPercent] = useState(50);
+  const [fuelPercent, setFuelPercent] = useState(40);
   const [lastStars, setLastStars] = useState(0);
   const [stage1Stars, setStage1Stars] = useState<Record<string, number>>({});
   const [teamRewards, setTeamRewards] = useState<TurnReward[]>([]);
@@ -82,10 +96,12 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
     setQuestions(generateCarPartQuestions(nextPlayer.englishLevel, 5));
     setQIndex(0);
     setHadMistakeOnCurrent(false);
+    setQuizMistakes(0);
     setEliminatedIndices([]);
     setIsAdvancing(false);
+    setRevealedListeningText(false);
     setFeedback(null);
-    setFuelPercent(50);
+    setFuelPercent(40);
     setPhase('car_parts');
   };
 
@@ -113,11 +129,12 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
 
       setFeedback({ type: 'ok', text: `Brawo! „${currentQ.promptEn}” — świetnie!` });
 
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         setFeedback(null);
         setHadMistakeOnCurrent(false);
         setEliminatedIndices([]);
         setIsAdvancing(false);
+        setRevealedListeningText(false);
         if (qIndex + 1 < questions.length) {
           setQIndex((prev) => prev + 1);
         } else if (phase === 'car_parts') {
@@ -129,6 +146,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
     } else {
       playSfx('wrong');
       setHadMistakeOnCurrent(true);
+      setQuizMistakes((prev) => prev + 1);
       setEliminatedIndices((prev) => (prev.includes(optionIdx) ? prev : [...prev, optionIdx]));
       onUpdateProfile(
         recordWordAttempt(currentPlayer, currentQ.wordId, {
@@ -164,6 +182,13 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
     }
 
     // Tryb samodzielny (bez orkiestratora): przyznaj gwiazdki i nagrodę od razu
+    const masteryStars: 1 | 2 | 3 =
+      quizMistakes === 0 && starsEarned >= 8
+        ? 3
+        : quizMistakes <= 2 && starsEarned >= 4
+          ? 2
+          : 1;
+
     const rewardable = getRewardableItems(currentPlayer.unlockedItems);
     const unlockedItem =
       rewardable.length > 0
@@ -186,6 +211,8 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
         playerId: currentPlayer.id,
         playerName: currentPlayer.name,
         starsEarned,
+        masteryStars,
+        quizMistakes,
         unlockedItem,
       },
     ]);
@@ -202,6 +229,11 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
     if (!q) return null;
 
     const showAudioButtons = phase === 'fuel_quiz' || hadMistakeOnCurrent || isAdvancing;
+    const shouldHideListeningWord =
+      phase === 'fuel_quiz' &&
+      Boolean(q.hideText) &&
+      !voiceUnavailable &&
+      !revealedListeningText;
 
     return (
       <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-md border border-emerald-100 max-w-2xl mx-auto space-y-5">
@@ -230,21 +262,40 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
         <div className="bg-sky-50 rounded-2xl p-4 sm:p-5 border border-sky-100 space-y-3 text-center">
           <p className="text-slate-700 font-bold text-base sm:text-lg">{q.promptPl}</p>
 
-          {!q.hideText && phase === 'fuel_quiz' && (
-            <p className="text-2xl sm:text-3xl font-black text-sky-800 tracking-wide">
-              „{q.promptEn}”
-            </p>
-          )}
+          {phase === 'fuel_quiz' &&
+            (shouldHideListeningWord ? (
+              <p className="text-xl sm:text-2xl font-black text-sky-800">
+                🎧 Posłuchaj lektora!
+              </p>
+            ) : (
+              <div className="space-y-1">
+                <p className="text-2xl sm:text-3xl font-black text-sky-800 tracking-wide">
+                  „{q.promptEn}”
+                </p>
+                {q.hideText && voiceUnavailable && (
+                  <p className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                    {muted
+                      ? '🔇 Dźwięk wyciszony — pokazano napis'
+                      : '🔇 Brak lektora — pokazano napis'}
+                  </p>
+                )}
+              </div>
+            ))}
 
           {showAudioButtons ? (
-            <div className="flex items-center justify-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => speakEnglish(q.audioText, 0.92)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow"
+                title={muted ? 'Dźwięk jest wyciszony' : 'Odtwórz po angielsku'}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm shadow ${
+                  muted
+                    ? 'bg-slate-200 text-slate-600'
+                    : 'bg-sky-500 hover:bg-sky-600 text-white'
+                }`}
               >
                 <Volume2 className="w-4 h-4" />
-                Posłuchaj
+                {muted ? 'Posłuchaj (🔇)' : 'Posłuchaj'}
               </button>
               <button
                 type="button"
@@ -254,6 +305,19 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                 <Turtle className="w-4 h-4" />
                 Wolniej
               </button>
+              {shouldHideListeningWord && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    setRevealedListeningText(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-sm"
+                >
+                  <Eye className="w-4 h-4" />
+                  Pokaż napis
+                </button>
+              )}
             </div>
           ) : (
             <p className="text-xs font-bold text-sky-700/80">
@@ -374,6 +438,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                     setHadMistakeOnCurrent(false);
                     setEliminatedIndices([]);
                     setIsAdvancing(false);
+                    setRevealedListeningText(false);
                     setFeedback(null);
                     setPhase('fuel_quiz');
                   }}
@@ -397,14 +462,26 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
 
         {/* Faza 4: Jazda autem (Phaser + Matter.js) */}
         {phase === 'drive' && (
-          <CarDriveGame
-            playerName={currentPlayer.name}
-            playerAvatar={currentPlayer.avatar}
-            car={selectedCar}
-            fuelPercent={fuelPercent}
-            physicsLevel={physicsLevel}
-            onFinish={handleFinishDrive}
-          />
+          <Suspense
+            fallback={
+              <div className="bg-white rounded-3xl p-8 shadow-xl border-2 border-amber-200 text-center space-y-2">
+                <p className="text-4xl animate-bounce">🏎️</p>
+                <p className="font-black text-slate-800">
+                  ⏳ Uruchamianie silnika gry rajdowej...
+                </p>
+              </div>
+            }
+          >
+            <CarDriveGame
+              playerName={currentPlayer.name}
+              playerAvatar={currentPlayer.avatar}
+              car={selectedCar}
+              fuelPercent={fuelPercent}
+              physicsLevel={physicsLevel}
+              compactMode={Boolean(onCompleteSinglePlayer)}
+              onFinish={handleFinishDrive}
+            />
+          </Suspense>
         )}
 
         {/* Podsumowanie tury przed przekazaniem kolejnej osobie */}
@@ -506,6 +583,13 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                     <span className="font-black text-slate-800 text-lg">{r.playerName}</span>
                     <span className="font-black text-amber-600">⭐ +{r.starsEarned}</span>
                   </div>
+                  <p className="text-xs font-bold text-slate-600">
+                    Ocena rajdu: {'⭐'.repeat(r.masteryStars)}
+                    {'☆'.repeat(3 - r.masteryStars)}{' '}
+                    {r.quizMistakes === 0
+                      ? '(bezbłędny quiz!)'
+                      : `(błędy w quizie: ${r.quizMistakes})`}
+                  </p>
                   {r.unlockedItem ? (
                     <p className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
                       <Gift className="w-4 h-4" />
@@ -527,7 +611,13 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                 if (onCompleteSinglePlayer) {
                   const first = teamRewards[0];
                   const stars = first?.starsEarned ?? lastStars;
-                  const masteryStars: 1 | 2 | 3 = stars >= 12 ? 3 : stars >= 6 ? 2 : 1;
+                  const masteryStars: 1 | 2 | 3 =
+                    first?.masteryStars ??
+                    (quizMistakes === 0 && stars >= 8
+                      ? 3
+                      : quizMistakes <= 2 && stars >= 4
+                        ? 2
+                        : 1);
                   onCompleteSinglePlayer({
                     starsEarned: stars,
                     masteryStars,

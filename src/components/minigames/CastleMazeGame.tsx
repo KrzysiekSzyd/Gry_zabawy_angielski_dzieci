@@ -4,20 +4,19 @@ import {
   Compass,
   Crown,
   DoorOpen,
-  Gift,
   RotateCcw,
-  Sparkles,
   Star,
 } from 'lucide-react';
-import { PlayerProfile, SpiderWebQuestion } from '../../types/game';
+import { SpiderWebQuestion } from '../../types/game';
 import { AvatarItemDef, getRewardableItems } from '../../data/avatarItems';
 import { generateLocationChallengeQuestions } from '../../data/vocabulary';
 import { playSfx, speakEnglish } from '../../utils/audio';
-import { recordWordAttempt } from '../../utils/wordMastery';
 import { AvatarView } from '../AvatarView';
 import { QuestionSolver } from '../SpiderWebModal';
 import { CastleMazeCanvas } from './CastleMazeCanvas';
 import { CastleMazeLayout, generateCastleMaze } from './castleMazeGenerator';
+import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
+import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
 
 interface CastleMazeGameProps extends StopoverMiniGameProps {
@@ -41,8 +40,9 @@ export const CastleMazeGame: React.FC<CastleMazeGameProps> = ({
       'castle',
       player.englishLevel,
       player.reviewWords,
-      player.wordStats
-    ).slice(0, 3)
+      player.wordStats,
+      3
+    )
   );
 
   const [unlockedGateIds, setUnlockedGateIds] = useState<number[]>([]);
@@ -69,10 +69,11 @@ export const CastleMazeGame: React.FC<CastleMazeGameProps> = ({
     mazeStarsCount: number;
   } | null>(null);
 
-  const latestProfileRef = useRef<PlayerProfile>(player);
-  useEffect(() => {
-    latestProfileRef.current = player;
-  }, [player]);
+  const {
+    latestProfileRef,
+    applyProfilePatch,
+    recordAttempt,
+  } = useMiniGameProfile(player, onUpdateProfile);
 
   const completedRef = useRef(false);
   const gateTimerRef = useRef<number | null>(null);
@@ -113,12 +114,6 @@ export const CastleMazeGame: React.FC<CastleMazeGameProps> = ({
     }
   }, [activeGateId, currentGateQuestion, finished]);
 
-  const applyProfilePatch = (patch: Partial<PlayerProfile>) => {
-    const next = { ...latestProfileRef.current, ...patch };
-    latestProfileRef.current = next;
-    onUpdateProfile(next);
-  };
-
   const handleReachGate = (gateId: number) => {
     if (finished || activeGateId !== null || unlockedGateIds.includes(gateId)) return;
     playSfx('click');
@@ -145,16 +140,10 @@ export const CastleMazeGame: React.FC<CastleMazeGameProps> = ({
     setGateTransitionLock(true);
     playSfx('gate');
 
-    const updated = recordWordAttempt(
-      latestProfileRef.current,
-      currentGateQuestion.wordId,
-      {
-        outcome: hadMistakeOnGate ? 'correct_after_mistake' : 'correct_first_try',
-        isSpelling: currentGateQuestion.type === 'spelling',
-      }
-    );
-    latestProfileRef.current = updated;
-    onUpdateProfile(updated);
+    recordAttempt(currentGateQuestion.wordId, {
+      outcome: hadMistakeOnGate ? 'correct_after_mistake' : 'correct_first_try',
+      isSpelling: currentGateQuestion.type === 'spelling',
+    });
 
     const gateIdToUnlock = activeGateId;
     setGateFeedback({
@@ -188,16 +177,10 @@ export const CastleMazeGame: React.FC<CastleMazeGameProps> = ({
     setHadMistakeOnGate(true);
     setTotalMistakes((m) => m + 1);
 
-    const updated = recordWordAttempt(
-      latestProfileRef.current,
-      currentGateQuestion.wordId,
-      {
-        outcome: 'mistake',
-        isSpelling: currentGateQuestion.type === 'spelling',
-      }
-    );
-    latestProfileRef.current = updated;
-    onUpdateProfile(updated);
+    recordAttempt(currentGateQuestion.wordId, {
+      outcome: 'mistake',
+      isSpelling: currentGateQuestion.type === 'spelling',
+    });
 
     if (
       (currentGateQuestion.type === 'choice' || currentGateQuestion.type === 'sentence') &&
@@ -244,29 +227,37 @@ export const CastleMazeGame: React.FC<CastleMazeGameProps> = ({
     const masteryStars: 1 | 2 | 3 =
       totalMistakes <= 1 ? 3 : totalMistakes <= 3 ? 2 : 1;
 
-    const rewardable = getRewardableItems(latestProfileRef.current.unlockedItems);
     let unlockedItem: AvatarItemDef | undefined;
     let bonusStarsForAllItems = 0;
+    let starsEarned: number;
 
-    if (rewardable.length > 0) {
-      unlockedItem = rewardable[Math.floor(Math.random() * rewardable.length)];
+    if (isQuickTest) {
+      starsEarned = masteryStars === 3 ? 3 : 2;
+      applyProfilePatch({
+        stars: latestProfileRef.current.stars + starsEarned,
+      });
     } else {
-      bonusStarsForAllItems = 4;
+      const rewardable = getRewardableItems(latestProfileRef.current.unlockedItems);
+      if (rewardable.length > 0) {
+        unlockedItem = rewardable[Math.floor(Math.random() * rewardable.length)];
+      } else {
+        bonusStarsForAllItems = 4;
+      }
+
+      starsEarned =
+        10 +
+        collectedStarIds.length +
+        (masteryStars === 3 ? 2 : 0) +
+        bonusStarsForAllItems;
+
+      applyProfilePatch({
+        stars: latestProfileRef.current.stars + starsEarned,
+        missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
+        unlockedItems: unlockedItem
+          ? [...latestProfileRef.current.unlockedItems, unlockedItem.id]
+          : latestProfileRef.current.unlockedItems,
+      });
     }
-
-    const starsEarned =
-      10 +
-      collectedStarIds.length +
-      (masteryStars === 3 ? 2 : 0) +
-      bonusStarsForAllItems;
-
-    applyProfilePatch({
-      stars: latestProfileRef.current.stars + starsEarned,
-      missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
-      unlockedItems: unlockedItem
-        ? [...latestProfileRef.current.unlockedItems, unlockedItem.id]
-        : latestProfileRef.current.unlockedItems,
-    });
 
     setFinished({
       result: {
@@ -289,8 +280,9 @@ export const CastleMazeGame: React.FC<CastleMazeGameProps> = ({
         'castle',
         latestProfileRef.current.englishLevel,
         latestProfileRef.current.reviewWords,
-        latestProfileRef.current.wordStats
-      ).slice(0, 3)
+        latestProfileRef.current.wordStats,
+        3
+      )
     );
     setUnlockedGateIds([]);
     setCollectedStarIds([]);
@@ -421,63 +413,54 @@ export const CastleMazeGame: React.FC<CastleMazeGameProps> = ({
             <div className="rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-100 border-2 border-amber-400 p-3.5 shadow-sm">
               <p className="text-sm sm:text-base font-black text-amber-900 tracking-wide flex items-center justify-center gap-1.5">
                 <Crown className="w-5 h-5 text-amber-600" />
-                WIELKA SKRZYNIA ZAMKU SKARBÓW OTWARTA!
+                {isQuickTest
+                  ? '⚙️ TRENING LABIRYNTU UKOŃCZONY!'
+                  : 'WIELKA SKRZYNIA ZAMKU SKARBÓW OTWARTA!'}
               </p>
               <p className="text-xs font-bold text-amber-800 mt-1">
                 Przeszedłeś labirynt zamkowych komnat i otworzyłeś wszystkie 3 Magiczne Bramy!
               </p>
             </div>
 
-            <div className="text-5xl">🏆👑</div>
-
-            <div>
-              <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
-                <Sparkles className="w-6 h-6 text-amber-500" />
-                Mistrzowie Wyprawy — brawo, {player.name}!
-              </h3>
-              <p className="text-slate-700 font-bold mt-1">
-                Ocena labiryntu: {'⭐'.repeat(finished.result.masteryStars)}
-                {'☆'.repeat(3 - finished.result.masteryStars)} • Zdobyte gwiazdki:{' '}
-                <span className="text-amber-600">+{finished.result.starsEarned} ⭐</span>
-              </p>
-              <p className="text-xs font-bold text-slate-500 mt-1">
-                Gwiazdki w korytarzach: {finished.mazeStarsCount}/{layout.stars.length}
-                {finished.bonusStarsForAllItems > 0
-                  ? ` • Bonus mistrza (pełna garderoba): +${finished.bonusStarsForAllItems} ⭐`
-                  : ''}
-              </p>
-            </div>
-
-            {finished.result.unlockedItem && (
-              <div className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 font-bold text-emerald-800 text-sm">
-                <Gift className="w-5 h-5 text-amber-600" />
-                Nowy przedmiot dla awatara: {finished.result.unlockedItem.emoji}{' '}
-                {finished.result.unlockedItem.labelPl}!
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              {isQuickTest && (
-                <button
-                  type="button"
-                  onClick={handleRestartNewMaze}
-                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 font-black text-sm sm:text-base"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  Nowy labirynt
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  onComplete(finished.result);
-                }}
-                className="px-7 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base sm:text-lg shadow-lg"
-              >
-                {isQuickTest ? 'Wróć do Menu Drużyny!' : 'Wróć na Planszę Przygody!'}
-              </button>
-            </div>
+            <MiniGameRewardScreen
+              icon={isQuickTest ? '🏰⚙️' : '🏆👑'}
+              title={
+                isQuickTest
+                  ? `Trening Labiryntu ukończony — brawo, ${player.name}!`
+                  : `Mistrzowie Wyprawy — brawo, ${player.name}!`
+              }
+              result={finished.result}
+              ratingLabel="Ocena labiryntu"
+              extraContent={
+                <>
+                  <p className="text-xs font-bold text-slate-500 mt-1">
+                    Gwiazdki w korytarzach: {finished.mazeStarsCount}/{layout.stars.length}
+                    {finished.bonusStarsForAllItems > 0
+                      ? ` • Bonus mistrza (pełna garderoba): +${finished.bonusStarsForAllItems} ⭐`
+                      : ''}
+                  </p>
+                  {isQuickTest && (
+                    <p className="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 inline-block mt-3">
+                      ⚙️ Tryb treningowy — słówka zapisały się w Słowniczku! Unikalne stroje awatara
+                      zdobywasz w skrzyni na Planszy Przygody.
+                    </p>
+                  )}
+                </>
+              }
+              secondaryAction={
+                isQuickTest
+                  ? {
+                      label: 'Nowy labirynt',
+                      icon: <RotateCcw className="w-4 h-4" />,
+                      onClick: handleRestartNewMaze,
+                    }
+                  : undefined
+              }
+              continueLabel={
+                isQuickTest ? 'Wróć do Menu Drużyny!' : 'Wróć na Planszę Przygody!'
+              }
+              onContinue={() => onComplete(finished.result)}
+            />
           </div>
         )}
       </div>

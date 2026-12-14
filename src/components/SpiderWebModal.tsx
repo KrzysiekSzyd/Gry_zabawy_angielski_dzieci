@@ -1,9 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, Turtle, Sparkles, HelpCircle, Check, Delete, ArrowLeft } from 'lucide-react';
+import {
+  Volume2,
+  Turtle,
+  Sparkles,
+  HelpCircle,
+  Check,
+  Delete,
+  ArrowLeft,
+  Eye,
+} from 'lucide-react';
 import { EnglishLevel, PlayerProfile, SpiderWebQuestion } from '../types/game';
 import { generateSpiderWebQuestions } from '../data/vocabulary';
 import { AvatarView } from './AvatarView';
 import { playSfx, speakEnglish } from '../utils/audio';
+import { useVoiceAvailability } from '../utils/useVoiceAvailability';
+import { useSafeTimeouts } from '../utils/useSafeTimeouts';
 import { recordWordAttempt } from '../utils/wordMastery';
 
 interface QuestionSolverProps {
@@ -15,6 +26,18 @@ interface QuestionSolverProps {
   disabled?: boolean;
   onCorrect: () => void;
   onWrong: () => void;
+}
+
+function computeUsedBankIndices(cleanTyped: string, letterBank?: string[]): number[] {
+  if (!letterBank || letterBank.length === 0 || !cleanTyped) return [];
+  const used: number[] = [];
+  for (const ch of cleanTyped.toLowerCase()) {
+    const foundIdx = letterBank.findIndex((b, idx) => b === ch && !used.includes(idx));
+    if (foundIdx >= 0) {
+      used.push(foundIdx);
+    }
+  }
+  return used;
 }
 
 export const QuestionSolver: React.FC<QuestionSolverProps> = ({
@@ -29,14 +52,53 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
 }) => {
   const [typedAnswer, setTypedAnswer] = useState('');
   const [usedBankIndices, setUsedBankIndices] = useState<number[]>([]);
+  const [revealedListeningText, setRevealedListeningText] = useState(false);
+  const [shakeSpelling, setShakeSpelling] = useState(false);
+  const [wrongAttempt, setWrongAttempt] = useState<{ qId: string; count: number }>({
+    qId: question.id,
+    count: 0,
+  });
+  const shakeTimerRef = useRef<number | null>(null);
+
+  const { muted, voiceUnavailable } = useVoiceAvailability();
+
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current !== null) {
+        window.clearTimeout(shakeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     setTypedAnswer('');
     setUsedBankIndices([]);
+    setRevealedListeningText(false);
+    setShakeSpelling(false);
+    setWrongAttempt({ qId: question.id, count: 0 });
   }, [question.id]);
 
   const expectedClean = (question.expectedAnswer || '').toLowerCase().replace(/[^a-z]/g, '');
   const showBank = englishLevel <= 2 || forceShowBank;
+
+  useEffect(() => {
+    if (question.type !== 'spelling') return;
+    const hasWrongAttemptOnThis = wrongAttempt.qId === question.id && wrongAttempt.count > 0;
+    if (revealedPrefixCount <= 0 && !hasWrongAttemptOnThis) return;
+
+    const prefillLen =
+      expectedClean.length <= 1 ? 0 : Math.min(revealedPrefixCount, expectedClean.length - 1);
+    const nextTyped = expectedClean.slice(0, prefillLen);
+    setTypedAnswer(nextTyped);
+    setUsedBankIndices(computeUsedBankIndices(nextTyped, question.letterBank));
+  }, [
+    question.id,
+    question.type,
+    question.letterBank,
+    revealedPrefixCount,
+    wrongAttempt,
+    expectedClean,
+  ]);
 
   const handleSpellingSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -46,6 +108,18 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
     if (actualClean === expectedClean) {
       onCorrect();
     } else {
+      setShakeSpelling(true);
+      if (shakeTimerRef.current !== null) {
+        window.clearTimeout(shakeTimerRef.current);
+      }
+      shakeTimerRef.current = window.setTimeout(() => {
+        shakeTimerRef.current = null;
+        setShakeSpelling(false);
+      }, 400);
+      setWrongAttempt((prev) => ({
+        qId: question.id,
+        count: (prev.qId === question.id ? prev.count : 0) + 1,
+      }));
       onWrong();
     }
   };
@@ -60,8 +134,9 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
   const handleBackspace = () => {
     if (disabled || typedAnswer.length === 0) return;
     playSfx('click');
-    setTypedAnswer((prev) => prev.slice(0, -1));
-    setUsedBankIndices((prev) => prev.slice(0, -1));
+    const next = typedAnswer.slice(0, -1);
+    setTypedAnswer(next);
+    setUsedBankIndices(computeUsedBankIndices(next, question.letterBank));
   };
 
   const typeBadge =
@@ -71,24 +146,37 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
         ? '📝 Uzupełnij zdanie'
         : '⌨️ Wpisz angielskie słowo';
 
+  const englishWord = question.promptEn || question.audioText;
+  const isListeningHidden =
+    question.type === 'choice' &&
+    Boolean(question.hideText) &&
+    !voiceUnavailable &&
+    !revealedListeningText;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">
           {typeBadge}
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => speakEnglish(question.audioText, 0.92)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-xs"
+            title={muted ? 'Dźwięk jest wyciszony' : 'Odtwórz po angielsku'}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs shadow-xs ${
+              muted
+                ? 'bg-slate-200 text-slate-600'
+                : 'bg-sky-500 hover:bg-sky-600 text-white'
+            }`}
           >
             <Volume2 className="w-3.5 h-3.5" />
-            Posłuchaj
+            {muted ? 'Posłuchaj (🔇)' : 'Posłuchaj'}
           </button>
           <button
             type="button"
             onClick={() => speakEnglish(question.audioText, 0.65)}
+            title={muted ? 'Dźwięk jest wyciszony' : 'Odtwórz wolniej'}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 hover:bg-sky-50 text-sky-800 font-bold text-xs"
           >
             <Turtle className="w-3.5 h-3.5" />
@@ -102,7 +190,38 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
         <p className="text-slate-700 font-bold text-sm sm:text-base">{question.promptPl}</p>
 
         {question.type === 'choice' && (
-          <div className="text-5xl py-1">{question.emoji}</div>
+          <div className="py-1 space-y-2">
+            {isListeningHidden ? (
+              <div className="flex flex-col items-center gap-2">
+                <div className="text-4xl">🎧</div>
+                <p className="text-sm font-black text-sky-800">Posłuchaj uważnie!</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    setRevealedListeningText(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-xs shadow-2xs"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  Pokaż napis
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <p className="text-2xl sm:text-3xl font-black text-sky-800 tracking-wide">
+                  „{englishWord}”
+                </p>
+                {question.hideText && voiceUnavailable && (
+                  <p className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                    {muted
+                      ? '🔇 Dźwięk wyciszony — pokazano napis'
+                      : '🔇 Brak lektora — pokazano napis'}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         {question.type === 'sentence' && (
@@ -121,25 +240,33 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
         {question.type === 'spelling' && (
           <div className="space-y-2">
             <div className="text-5xl">{question.emoji}</div>
-            {question.meaningPl && englishLevel <= 2 && (
+            {question.meaningPl && (englishLevel <= 2 || question.showPolishInSpelling) && (
               <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
                 Po polsku: {question.meaningPl}
               </p>
             )}
             {/* Okienka na kolejne litery słowa */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+            <div
+              className={`flex flex-wrap items-center justify-center gap-1.5 pt-1 ${
+                shakeSpelling ? 'animate-spelling-shake' : ''
+              }`}
+            >
               {expectedClean.split('').map((ch, i) => {
                 const typedChar = typedAnswer.replace(/[^a-zA-Z]/g, '')[i];
+                const isHintedPrefill =
+                  i < revealedPrefixCount && typedChar?.toLowerCase() === ch;
                 const hinted = !typedChar && i < revealedPrefixCount;
                 return (
                   <span
                     key={i}
-                    className={`w-8 h-9 rounded-xl border-2 flex items-center justify-center font-black text-base uppercase ${
-                      typedChar
-                        ? 'border-indigo-500 bg-white text-indigo-700 shadow-xs'
-                        : hinted
-                          ? 'border-amber-300 bg-amber-50 text-amber-600'
-                          : 'border-slate-300 bg-white/70 text-slate-300'
+                    className={`w-8 h-9 rounded-xl border-2 flex items-center justify-center font-black text-base uppercase transition ${
+                      isHintedPrefill
+                        ? 'border-amber-400 bg-amber-50 text-amber-800 shadow-xs'
+                        : typedChar
+                          ? 'border-indigo-500 bg-white text-indigo-700 shadow-xs'
+                          : hinted
+                            ? 'border-amber-300 bg-amber-50 text-amber-600'
+                            : 'border-slate-300 bg-white/70 text-slate-300'
                     }`}
                   >
                     {typedChar || (hinted ? ch : '')}
@@ -192,8 +319,10 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
               type="text"
               value={typedAnswer}
               onChange={(e) => {
-                setTypedAnswer(e.target.value);
-                setUsedBankIndices([]);
+                const nextVal = e.target.value;
+                setTypedAnswer(nextVal);
+                const cleanVal = nextVal.toLowerCase().replace(/[^a-z]/g, '');
+                setUsedBankIndices(computeUsedBankIndices(cleanVal, question.letterBank));
               }}
               placeholder="Wpisz po angielsku..."
               enterKeyHint="done"
@@ -296,6 +425,8 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
   const [isEscaped, setIsEscaped] = useState(false);
   const [transitionLock, setTransitionLock] = useState(false);
 
+  const { scheduleTimeout } = useSafeTimeouts();
+  const rewardGrantedRef = useRef(false);
   const latestProfileRef = useRef(player);
   useEffect(() => {
     latestProfileRef.current = player;
@@ -337,7 +468,7 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
       text: `✂️ Nitka ${nextCuts}/5 przecięta! Świetna robota!`,
     });
 
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       setFeedback(null);
       setJustCutIndex(null);
       setHadMistake(false);
@@ -351,9 +482,6 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
         setQIndex((prev) => prev + 1);
       } else {
         playSfx('rescue');
-        applyProfilePatch({
-          stars: latestProfileRef.current.stars + 5,
-        });
         setIsEscaped(true);
       }
     }, 650);
@@ -569,9 +697,9 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-bold text-emerald-100 px-1">
-              <span>Przecięte nitki: {cutCount} / 5</span>
-              <span className="text-amber-300">Nagroda za przejście: +5 ⭐</span>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-bold text-emerald-100 px-1">
+              <span className="whitespace-nowrap">Przecięte nitki: {cutCount} / 5</span>
+              <span className="text-amber-300 whitespace-nowrap">Nagroda za przejście: +5 ⭐</span>
             </div>
           </div>
 
@@ -653,6 +781,11 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    if (rewardGrantedRef.current) return;
+                    rewardGrantedRef.current = true;
+                    applyProfilePatch({
+                      stars: latestProfileRef.current.stars + 5,
+                    });
                     playSfx('click');
                     onEscaped(5);
                   }}

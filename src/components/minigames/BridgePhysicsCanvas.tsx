@@ -248,7 +248,7 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
             return;
           }
 
-          const hitNode = this.findNearestNode(px, py, 28);
+          const hitNode = this.findNearestNode(px, py, 44);
           if (!hitNode) {
             this.selectedNodeId = null;
             return;
@@ -275,7 +275,7 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
 
         this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
           if (modeRef.current !== 'build' || !this.selectedNodeId) return;
-          const hitNode = this.findNearestNode(pointer.x, pointer.y, 28);
+          const hitNode = this.findNearestNode(pointer.x, pointer.y, 44);
           if (hitNode && hitNode.id !== this.selectedNodeId && toolRef.current !== 'erase') {
             this.tryAddBeam(this.selectedNodeId, hitNode.id, toolRef.current);
             this.selectedNodeId = null;
@@ -342,7 +342,7 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
       tryEraseBeamAt(x: number, y: number) {
         const current = beamsRef.current;
         let target: BridgeBeamDef | null = null;
-        let bestD = 20;
+        let bestD = 28;
 
         for (const b of current) {
           const na = getNodeById(b.a);
@@ -658,17 +658,17 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
 
             if (isReachable) {
               ug.lineStyle(3, 0x10b981, 0.9);
-              ug.strokeCircle(n.x, n.y, 13);
+              ug.strokeCircle(n.x, n.y, 17);
             }
             if (isSelected) {
               ug.lineStyle(4, 0xf59e0b, 1);
-              ug.strokeCircle(n.x, n.y, 14);
+              ug.strokeCircle(n.x, n.y, 18);
             }
 
             ug.fillStyle(anchored ? 0xef4444 : n.isRoadLevel ? 0xf59e0b : 0x38bdf8, 1);
-            ug.fillCircle(n.x, n.y, anchored ? 9 : 8);
+            ug.fillCircle(n.x, n.y, anchored ? 12 : 11);
             ug.lineStyle(2, 0xffffff, 1);
-            ug.strokeCircle(n.x, n.y, anchored ? 9 : 8);
+            ug.strokeCircle(n.x, n.y, anchored ? 12 : 11);
           }
           return;
         }

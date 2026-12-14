@@ -38,6 +38,7 @@ import {
 } from '../data/boardMap';
 import {
   clearBoardSession,
+  isSameTeamSet,
   loadBoardSession,
   saveBoardSession,
 } from '../utils/storage';
@@ -46,7 +47,6 @@ import { AvatarView } from './AvatarView';
 import { SpiderWebModal } from './SpiderWebModal';
 import { OpenMushroomModal, PlantMushroomModal } from './MushroomModal';
 import { LocationChallengeModal } from './LocationChallengeModal';
-import { Mission1Stage1 } from './Mission1Stage1';
 import { WordDictionaryModal } from './WordDictionaryModal';
 import { MiniGameErrorBoundary } from './MiniGameErrorBoundary';
 import { RiverFishingGame } from './minigames/RiverFishingGame';
@@ -54,6 +54,11 @@ import { OwlFlashlightGame } from './minigames/OwlFlashlightGame';
 import { PineBasketGame } from './minigames/PineBasketGame';
 import { MeadowButterfliesGame } from './minigames/MeadowButterfliesGame';
 
+const Mission1Stage1 = React.lazy(() =>
+  import('./Mission1Stage1').then((m) => ({
+    default: m.Mission1Stage1,
+  }))
+);
 const AirportFlightGame = React.lazy(() => import('./minigames/AirportFlightGame'));
 const BridgeBuilderGame = React.lazy(() => import('./minigames/BridgeBuilderGame'));
 const SnowballBattleGame = React.lazy(() => import('./minigames/SnowballBattleGame'));
@@ -97,12 +102,26 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
   const [session, setSession] = useState<BoardSessionState>(() => {
     const teamIds = team.map((p) => p.id);
     const saved = loadBoardSession();
-    if (
-      saved &&
-      saved.teamIds.length === teamIds.length &&
-      saved.teamIds.every((id, idx) => id === teamIds[idx])
-    ) {
-      return saved;
+    if (saved && isSameTeamSet(saved.teamIds, teamIds)) {
+      const activePlayerId = saved.teamIds[saved.activeTurnIndex] || saved.teamIds[0];
+      const mappedTurnIndex = Math.max(0, teamIds.indexOf(activePlayerId));
+      const nextPositions: Record<string, string> = { ...saved.playerPositions };
+      teamIds.forEach((id) => {
+        if (!nextPositions[id]) nextPositions[id] = 'camp';
+      });
+      const nextProgress = { ...saved.nodeProgress };
+      BOARD_NODES.forEach((n) => {
+        if (!nextProgress[n.id]) {
+          nextProgress[n.id] = { stars: 0, visits: 0, keyCollected: false };
+        }
+      });
+      return {
+        ...saved,
+        teamIds,
+        activeTurnIndex: mappedTurnIndex,
+        playerPositions: nextPositions,
+        nodeProgress: nextProgress,
+      };
     }
     return createInitialBoardSession(teamIds);
   });
@@ -670,17 +689,30 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
         locationName="Leśny Rajd"
         onExit={() => setActiveRallyMode(false)}
       >
-        <Mission1Stage1
-          team={[activePlayer]}
-          physicsLevel={physicsLevel}
-          onUpdateProfile={onUpdateProfile}
-          onExitToMenu={() => setActiveRallyMode(false)}
-          onCompleteSinglePlayer={({ masteryStars }) => {
-            recordLocationCompletion(currentNode, masteryStars);
-            setActiveRallyMode(false);
-            showToast(`Ukończono Leśny Rajd! Możesz wracać tu wielokrotnie!`);
-          }}
-        />
+        <React.Suspense
+          fallback={
+            <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-sky-50 to-emerald-50">
+              <div className="bg-white rounded-3xl px-8 py-6 shadow-xl border-2 border-sky-200 text-center space-y-2">
+                <p className="text-4xl animate-bounce">🚗</p>
+                <p className="font-black text-slate-800">
+                  ⏳ Ładowanie Leśnego Rajdu...
+                </p>
+              </div>
+            </div>
+          }
+        >
+          <Mission1Stage1
+            team={[activePlayer]}
+            physicsLevel={physicsLevel}
+            onUpdateProfile={onUpdateProfile}
+            onExitToMenu={() => setActiveRallyMode(false)}
+            onCompleteSinglePlayer={({ masteryStars }) => {
+              recordLocationCompletion(currentNode, masteryStars);
+              setActiveRallyMode(false);
+              showToast(`Ukończono Leśny Rajd! Możesz wracać tu wielokrotnie!`);
+            }}
+          />
+        </React.Suspense>
       </MiniGameErrorBoundary>
     );
   }

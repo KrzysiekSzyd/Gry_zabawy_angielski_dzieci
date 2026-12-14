@@ -1,16 +1,22 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Gift, Sparkles } from 'lucide-react';
 import { PhysicsLevel, PlayerProfile } from '../types/game';
 import { AvatarItemDef, getRewardableItems } from '../data/avatarItems';
 import { AvatarView } from './AvatarView';
-import { Mission1Stage1 } from './Mission1Stage1';
 import { Mission1Stage2Web } from './Mission1Stage2Web';
 import { playSfx } from '../utils/audio';
+
+const Mission1Stage1 = lazy(() =>
+  import('./Mission1Stage1').then((m) => ({
+    default: m.Mission1Stage1,
+  }))
+);
 
 interface Mission1FlowProps {
   team: PlayerProfile[];
   physicsLevel: PhysicsLevel;
   initialStage: 'stage1' | 'stage2';
+  isTraining?: boolean;
   onUpdateProfile: (updated: PlayerProfile) => void;
   onExitToMenu: () => void;
 }
@@ -29,6 +35,7 @@ export const Mission1Flow: React.FC<Mission1FlowProps> = ({
   team,
   physicsLevel,
   initialStage,
+  isTraining = false,
   onUpdateProfile,
   onExitToMenu,
 }) => {
@@ -45,18 +52,23 @@ export const Mission1Flow: React.FC<Mission1FlowProps> = ({
     const summaries: MissionRewardSummary[] = team.map((player) => {
       const s1 = stage1Stars[player.id] ?? 0;
       const s2 = stage2Stars[player.id] ?? 0;
-      const total = s1 + s2;
+      const total = isTraining ? Math.min(3, Math.max(2, s2)) : s1 + s2;
 
-      const rewardable = getRewardableItems(player.unlockedItems);
-      const unlockedItem =
-        rewardable.length > 0
-          ? rewardable[Math.floor(Math.random() * rewardable.length)]
-          : undefined;
+      let unlockedItem: AvatarItemDef | undefined;
+      if (!isTraining) {
+        const rewardable = getRewardableItems(player.unlockedItems);
+        unlockedItem =
+          rewardable.length > 0
+            ? rewardable[Math.floor(Math.random() * rewardable.length)]
+            : undefined;
+      }
 
       const updatedProfile: PlayerProfile = {
         ...player,
         stars: player.stars + total,
-        missionsCompleted: player.missionsCompleted + 1,
+        missionsCompleted: isTraining
+          ? player.missionsCompleted
+          : player.missionsCompleted + 1,
         unlockedItems: unlockedItem
           ? [...player.unlockedItems, unlockedItem.id]
           : player.unlockedItems,
@@ -80,13 +92,26 @@ export const Mission1Flow: React.FC<Mission1FlowProps> = ({
 
   if (flowPhase === 'stage1') {
     return (
-      <Mission1Stage1
-        team={team}
-        physicsLevel={physicsLevel}
-        onUpdateProfile={onUpdateProfile}
-        onStageComplete={handleStage1Complete}
-        onExitToMenu={onExitToMenu}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-sky-50 to-emerald-50">
+            <div className="bg-white rounded-3xl px-8 py-6 shadow-xl border-2 border-sky-200 text-center space-y-2">
+              <p className="text-4xl animate-bounce">🚗</p>
+              <p className="font-black text-slate-800">
+                ⏳ Ładowanie etapu Leśnego Rajdu...
+              </p>
+            </div>
+          </div>
+        }
+      >
+        <Mission1Stage1
+          team={team}
+          physicsLevel={physicsLevel}
+          onUpdateProfile={onUpdateProfile}
+          onStageComplete={handleStage1Complete}
+          onExitToMenu={onExitToMenu}
+        />
+      </Suspense>
     );
   }
 
@@ -105,17 +130,19 @@ export const Mission1Flow: React.FC<Mission1FlowProps> = ({
     <div className="min-h-screen bg-gradient-to-b from-sky-50 via-emerald-50 to-amber-50 p-4 sm:p-6 flex items-center justify-center">
       <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-amber-300 max-w-2xl w-full text-center space-y-6">
         <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-100 text-5xl shadow-inner">
-          🎁
+          {isTraining ? '🕸️' : '🎁'}
         </div>
         <div>
           <h2 className="text-2xl sm:text-3xl font-black text-amber-700 flex items-center justify-center gap-2">
             <Sparkles className="w-7 h-7 text-amber-500" />
-            Skrzynia Skarbów Otwarta!
+            {isTraining ? 'Trening Pajęczyny ukończony!' : 'Skrzynia Skarbów Otwarta!'}
           </h2>
           <p className="text-slate-600 font-medium mt-1">
-            {initialStage === 'stage1'
-              ? 'Misja 1 ukończona — przejechaliście Leśny Rajd i pokonaliście Angielską Pajęczynę!'
-              : 'Świetny ratunek w Angielskiej Pajęczynie! Oto Wasze nagrody (zapisane na stałe):'}
+            {isTraining
+              ? 'Świetny trening ratunkowy! Zdobyte słówka zapisały się w Słowniczku.'
+              : initialStage === 'stage1'
+                ? 'Misja 1 ukończona — przejechaliście Leśny Rajd i pokonaliście Angielską Pajęczynę!'
+                : 'Świetny ratunek w Angielskiej Pajęczynie! Oto Wasze nagrody (zapisane na stałe):'}
           </p>
         </div>
 
@@ -134,14 +161,18 @@ export const Mission1Flow: React.FC<Mission1FlowProps> = ({
                     </span>
                     <span className="font-black text-amber-600 shrink-0">⭐ +{r.totalStars}</span>
                   </div>
-                  {initialStage === 'stage1' && (
+                  {initialStage === 'stage1' && !isTraining && (
                     <p className="text-[11px] font-bold text-slate-500">
                       Rajd: +{r.stage1Stars} ⭐ • Pajęczyna: +{r.stage2Stars} ⭐
                     </p>
                   )}
                 </div>
               </div>
-              {r.unlockedItem ? (
+              {isTraining ? (
+                <p className="text-xs font-bold text-slate-600">
+                  ⚙️ Tryb treningowy — unikalne stroje ze skrzyń zdobywasz na Planszy Przygody!
+                </p>
+              ) : r.unlockedItem ? (
                 <p className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
                   <Gift className="w-4 h-4 shrink-0" />
                   Nowy strój/dodatek: {r.unlockedItem.emoji} {r.unlockedItem.labelPl}!
@@ -163,7 +194,7 @@ export const Mission1Flow: React.FC<Mission1FlowProps> = ({
           }}
           className="px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
         >
-          Wróć do Drużyny i Przymierz Nagrody!
+          {isTraining ? 'Wróć do Menu Drużyny' : 'Wróć do Drużyny i Przymierz Nagrody!'}
         </button>
       </div>
     </div>

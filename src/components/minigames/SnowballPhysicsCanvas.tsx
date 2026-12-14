@@ -24,7 +24,7 @@ interface SnowballPhysicsCanvasProps {
 
 const CANVAS_W = 860;
 const CANVAS_H = 440;
-const SLING_X = 148;
+const SLING_X = 185;
 const SLING_Y = 266;
 
 interface FortBlockSpec {
@@ -324,7 +324,7 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
             return;
           }
           this.isAiming = true;
-          const nearSling = Math.hypot(pointer.x - SLING_X, pointer.y - SLING_Y) < 95;
+          const nearSling = Math.hypot(pointer.x - SLING_X, pointer.y - SLING_Y) < 60;
           this.dragStart = nearSling
             ? { x: SLING_X, y: SLING_Y }
             : { x: pointer.x, y: pointer.y };
@@ -692,7 +692,8 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
           }
         }
 
-        // Rysowanie i trafienia bałwanków
+        // Rysowanie i dwuprzebiegowa detekcja trafień bałwanków (cel ma priorytet w tej samej klatce)
+        const hitsThisFrame: SnowmanActor[] = [];
         for (const sm of this.snowmen) {
           if (sm.hit) continue;
           const pos = sm.body.position;
@@ -749,6 +750,13 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
           }
 
           if (hitNow) {
+            hitsThisFrame.push(sm);
+          }
+        }
+
+        if (hitsThisFrame.length > 0 && !this.roundSolvedLocal && !propsRef.current.roundSolved) {
+          for (const sm of hitsThisFrame) {
+            const pos = sm.body.position;
             sm.hit = true;
             if (sm.cardContainer.scene) {
               sm.cardContainer.destroy();
@@ -761,14 +769,16 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
               sm.target.isTarget ? 0xfacc15 : 0xe2e8f0,
               18
             );
+          }
 
-            if (sm.target.isTarget) {
-              this.roundSolvedLocal = true;
-              callbacksRef.current.onTargetHit(sm.target.word, true);
-              break;
+          const targetHit = hitsThisFrame.find((sm) => sm.target.isTarget);
+          if (targetHit) {
+            this.roundSolvedLocal = true;
+            callbacksRef.current.onTargetHit(targetHit.target.word, true);
+          } else {
+            for (const sm of hitsThisFrame) {
+              callbacksRef.current.onTargetHit(sm.target.word, false);
             }
-
-            callbacksRef.current.onTargetHit(sm.target.word, false);
           }
         }
 

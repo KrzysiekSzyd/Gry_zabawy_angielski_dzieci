@@ -6,6 +6,7 @@ import { generateLocationChallengeQuestions } from '../data/vocabulary';
 import { AvatarView } from './AvatarView';
 import { QuestionSolver } from './SpiderWebModal';
 import { playSfx, speakEnglish } from '../utils/audio';
+import { useSafeTimeouts } from '../utils/useSafeTimeouts';
 import { recordWordAttempt } from '../utils/wordMastery';
 
 interface LocationChallengeModalProps {
@@ -50,6 +51,7 @@ export const LocationChallengeModal: React.FC<LocationChallengeModalProps> = ({
     unlockedItem?: AvatarItemDef;
   } | null>(null);
 
+  const { scheduleTimeout } = useSafeTimeouts();
   const latestProfileRef = useRef(player);
   useEffect(() => {
     latestProfileRef.current = player;
@@ -84,7 +86,7 @@ export const LocationChallengeModal: React.FC<LocationChallengeModalProps> = ({
 
     setFeedback({ type: 'ok', text: 'Brawo! Świetna odpowiedź!' });
 
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       setFeedback(null);
       setHadMistakeOnCurrent(false);
       setForceShowBank(false);

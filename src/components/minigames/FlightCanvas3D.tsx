@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { AvatarConfig, PhysicsLevel, WordItem } from '../../types/game';
+import { shuffleArray } from '../../utils/shuffle';
 
 export interface PlaneStyleOption {
   id: string;
@@ -38,6 +39,36 @@ interface FlightCanvas3DProps {
 
 const LANE_XS = [-6.2, 0, 6.2];
 const GATE_COLOR_HEXES = [0x38bdf8, 0xa855f7, 0xf97316];
+
+function disposeMaterial(mat: THREE.Material, skip?: Set<unknown>) {
+  if (skip?.has(mat)) return;
+  const withMap = mat as { map?: THREE.Texture | null };
+  if (withMap.map && !skip?.has(withMap.map)) {
+    withMap.map.dispose();
+  }
+  mat.dispose();
+}
+
+function disposeObject3D(root: THREE.Object3D, skip?: Set<unknown>) {
+  root.traverse((obj) => {
+    const meshLike = obj as {
+      geometry?: THREE.BufferGeometry;
+      material?: THREE.Material | THREE.Material[];
+    };
+    if (meshLike.geometry && !skip?.has(meshLike.geometry)) {
+      meshLike.geometry.dispose();
+    }
+    if (meshLike.material) {
+      if (Array.isArray(meshLike.material)) {
+        for (const m of meshLike.material) {
+          disposeMaterial(m, skip);
+        }
+      } else {
+        disposeMaterial(meshLike.material, skip);
+      }
+    }
+  });
+}
 
 function makeGateBadgeTexture(
   emoji: string,
@@ -271,6 +302,12 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
     }
 
     setWebglError(false);
+    const onContextLost = (ev: Event) => {
+      ev.preventDefault();
+      setWebglError(true);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     const initW = container.clientWidth || 720;
     const initH = container.clientHeight || 400;
@@ -499,19 +536,6 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
     const flightSpeed = physicsLevel === 1 ? 22 : physicsLevel === 2 ? 28 : 34;
     const ringRadius = physicsLevel === 1 ? 2.45 : physicsLevel === 2 ? 2.2 : 1.98;
 
-    const clearWaveObjects = () => {
-      while (waveGroup.children.length > 0) {
-        waveGroup.remove(waveGroup.children[0]);
-      }
-      for (const tex of activeTextures) {
-        tex.dispose();
-      }
-      activeTextures = [];
-      activeGates = [];
-      activeObstacles = [];
-      activeStars = [];
-    };
-
     const stormMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
     const balloonColors = [0xef4444, 0xf59e0b, 0xec4899, 0x10b981];
     const starGeo = new THREE.OctahedronGeometry(0.68, 0);
@@ -520,6 +544,19 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
       emissive: 0xca8a04,
       emissiveIntensity: 0.45,
     });
+    const sharedWaveResources = new Set<unknown>([starGeo, starMat, stormMat]);
+
+    const clearWaveObjects = () => {
+      disposeObject3D(waveGroup, sharedWaveResources);
+      waveGroup.clear();
+      for (const tex of activeTextures) {
+        tex.dispose();
+      }
+      activeTextures = [];
+      activeGates = [];
+      activeObstacles = [];
+      activeStars = [];
+    };
 
     const buildWave = () => {
       clearWaveObjects();
@@ -607,7 +644,7 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
 
       // Przeszkody między bramkami (zawsze zostawiają bezpieczny przelot!)
       const obstacleCount = physicsLevel === 1 ? 1 : physicsLevel === 2 ? 2 : 3;
-      const obsLanes = [-4.2, 0, 4.2, -2.5, 2.5].sort(() => Math.random() - 0.5);
+      const obsLanes = shuffleArray([-4.2, 0, 4.2, -2.5, 2.5]);
       for (let o = 0; o < obstacleCount; o++) {
         const ox = obsLanes[o % obsLanes.length];
         const oy = o % 2 === 0 ? 1.5 : -1.4;
@@ -790,6 +827,7 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
             let matchedGate: ActiveGate | null = null;
             let bestDist = Infinity;
             for (const g of activeGates) {
+              if (g.option.eliminated) continue;
               const dx = Math.abs(planeX - g.x);
               const dy = Math.abs(planeY - g.y);
               const d = Math.hypot(dx, dy);
@@ -845,7 +883,12 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
       rebuildWaveRef.current = null;
       window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       clearWaveObjects();
+      disposeObject3D(scene);
+      starGeo.dispose();
+      starMat.dispose();
+      stormMat.dispose();
       pilotTex.dispose();
       renderer.dispose();
       container.innerHTML = '';
@@ -920,49 +963,55 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
         />
       )}
 
-      {/* Przyciski kierunkowe pod sceną 3D (wygodne na telefonie obok sterowania palcem) */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5">
+      {/* Krzyżak kierunkowy (D-pad) pod sceną 3D (wygodny na telefonie obok sterowania palcem) */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="grid grid-cols-3 gap-1.5 w-fit">
+          <div aria-hidden="true" />
           <button
             type="button"
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={() => setDirection('up', true)}
+            onPointerUp={() => setDirection('up', false)}
+            onPointerLeave={() => setDirection('up', false)}
+            onPointerCancel={() => setDirection('up', false)}
+            className="min-w-14 h-12 flex items-center justify-center rounded-2xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-black shadow-xs touch-none select-none"
+            aria-label="Leć wyżej"
+          >
+            <ArrowUp className="w-5 h-5" />
+          </button>
+          <div aria-hidden="true" />
+          <button
+            type="button"
+            onContextMenu={(e) => e.preventDefault()}
             onPointerDown={() => setDirection('left', true)}
             onPointerUp={() => setDirection('left', false)}
             onPointerLeave={() => setDirection('left', false)}
             onPointerCancel={() => setDirection('left', false)}
-            className="px-4 py-3 rounded-2xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-black shadow-xs touch-none select-none"
+            className="min-w-14 h-12 flex items-center justify-center rounded-2xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-black shadow-xs touch-none select-none"
             aria-label="Leć w lewo"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <button
             type="button"
-            onPointerDown={() => setDirection('up', true)}
-            onPointerUp={() => setDirection('up', false)}
-            onPointerLeave={() => setDirection('up', false)}
-            onPointerCancel={() => setDirection('up', false)}
-            className="px-4 py-3 rounded-2xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-black shadow-xs touch-none select-none"
-            aria-label="Leć wyżej"
-          >
-            <ArrowUp className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
+            onContextMenu={(e) => e.preventDefault()}
             onPointerDown={() => setDirection('down', true)}
             onPointerUp={() => setDirection('down', false)}
             onPointerLeave={() => setDirection('down', false)}
             onPointerCancel={() => setDirection('down', false)}
-            className="px-4 py-3 rounded-2xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-black shadow-xs touch-none select-none"
+            className="min-w-14 h-12 flex items-center justify-center rounded-2xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-black shadow-xs touch-none select-none"
             aria-label="Leć niżej"
           >
             <ArrowDown className="w-5 h-5" />
           </button>
           <button
             type="button"
+            onContextMenu={(e) => e.preventDefault()}
             onPointerDown={() => setDirection('right', true)}
             onPointerUp={() => setDirection('right', false)}
             onPointerLeave={() => setDirection('right', false)}
             onPointerCancel={() => setDirection('right', false)}
-            className="px-4 py-3 rounded-2xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-black shadow-xs touch-none select-none"
+            className="min-w-14 h-12 flex items-center justify-center rounded-2xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-black shadow-xs touch-none select-none"
             aria-label="Leć w prawo"
           >
             <ArrowRight className="w-5 h-5" />
@@ -970,7 +1019,7 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
         </div>
 
         <p className="text-[11px] font-bold text-slate-500">
-          Przesuwaj palcem po niebie, używaj przycisków lub strzałek!
+          Przesuwaj palcem po niebie, używaj krzyżaka lub strzałek!
         </p>
       </div>
     </div>

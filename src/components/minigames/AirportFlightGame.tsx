@@ -1,23 +1,25 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Eye,
-  Gift,
-  KeyRound,
   Pause,
   Play,
-  Sparkles,
   Star,
-  Turtle,
-  Volume2,
 } from 'lucide-react';
 import { WordItem } from '../../types/game';
-import { AvatarItemDef, getRewardableItems } from '../../data/avatarItems';
-import { getMiniGameDistractors, selectMiniGameWords } from '../../data/vocabulary';
+import {
+  CATEGORY_LABELS_PL,
+  getMiniGameDistractors,
+  selectMiniGameWords,
+} from '../../data/vocabulary';
 import { playSfx, speakEnglish } from '../../utils/audio';
-import { recordWordAttempt } from '../../utils/wordMastery';
+import { shuffleArray } from '../../utils/shuffle';
+import { useVoiceAvailability } from '../../utils/useVoiceAvailability';
 import { AvatarView } from '../AvatarView';
 import { FlightCanvas3D, FlightGateOption, PlaneStyleOption } from './FlightCanvas3D';
+import { AudioPromptBar } from './shared/AudioPromptBar';
+import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
+import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
 
 const PLANE_OPTIONS: PlaneStyleOption[] = [
@@ -53,15 +55,6 @@ const PLANE_OPTIONS: PlaneStyleOption[] = [
   },
 ];
 
-function shuffleLocal<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 type FlightPhase = 'choose_plane' | 'flying' | 'summary';
 
 export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
@@ -88,29 +81,32 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
     ])
   );
 
+  const { muted, voiceUnavailable } = useVoiceAvailability();
   const [roundIdx, setRoundIdx] = useState(0);
   const [waveAttempt, setWaveAttempt] = useState(0);
   const [eliminatedIds, setEliminatedIds] = useState<string[]>([]);
   const [hadMistake, setHadMistake] = useState(false);
   const [totalMistakes, setTotalMistakes] = useState(0);
-  const [hintRevealed, setHintRevealed] = useState(false);
+  const [hintStage, setHintStage] = useState<0 | 1 | 2>(0);
+  const [usedFullHintOnRound, setUsedFullHintOnRound] = useState(false);
+  const [fullHintsUsed, setFullHintsUsed] = useState(0);
   const [bonusStars, setBonusStars] = useState(0);
   const [finishRun, setFinishRun] = useState(false);
   const [paused, setPaused] = useState(false);
   const [banner, setBanner] = useState<{ type: 'ok' | 'hint' | 'info'; text: string } | null>(null);
   const [summaryResult, setSummaryResult] = useState<MiniGameResult | null>(null);
 
-  const latestProfileRef = useRef(player);
-  useEffect(() => {
-    latestProfileRef.current = player;
-  }, [player]);
+  const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
+    player,
+    onUpdateProfile
+  );
 
   const currentTarget = targets[roundIdx];
 
   const baseRoundOptions = useMemo<WordItem[]>(() => {
     if (!currentTarget) return [];
     const distractors = getMiniGameDistractors(currentTarget, player.englishLevel, 2);
-    return shuffleLocal([currentTarget, ...distractors]);
+    return shuffleArray([currentTarget, ...distractors]);
   }, [currentTarget, player.englishLevel]);
 
   const gateOptions = useMemo<FlightGateOption[]>(() => {
@@ -132,30 +128,18 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
   const finishFlight = () => {
     if (summaryResult) return;
     playSfx('win');
+    const effectiveMistakes = totalMistakes + fullHintsUsed;
     const masteryStars: 1 | 2 | 3 =
-      totalMistakes === 0 ? 3 : totalMistakes <= 2 ? 2 : 1;
+      effectiveMistakes === 0 ? 3 : effectiveMistakes <= 2 ? 2 : 1;
     const starsEarned = 6 + (masteryStars === 3 ? 2 : 0) + Math.min(4, bonusStars);
 
-    let unlockedItem: AvatarItemDef | undefined;
-    if (node.givesKey && previousVisits === 0) {
-      const rewardable = getRewardableItems(latestProfileRef.current.unlockedItems);
-      if (rewardable.length > 0) {
-        unlockedItem = rewardable[Math.floor(Math.random() * rewardable.length)];
-      }
-    }
+    const result = grantCompletionReward({
+      starsEarned,
+      masteryStars,
+      grantChestItem: node.givesKey && previousVisits === 0,
+    });
 
-    const updated: typeof latestProfileRef.current = {
-      ...latestProfileRef.current,
-      stars: latestProfileRef.current.stars + starsEarned,
-      missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
-      unlockedItems: unlockedItem
-        ? [...latestProfileRef.current.unlockedItems, unlockedItem.id]
-        : latestProfileRef.current.unlockedItems,
-    };
-    latestProfileRef.current = updated;
-    onUpdateProfile(updated);
-
-    setSummaryResult({ starsEarned, masteryStars, unlockedItem });
+    setSummaryResult(result);
     setPhase('summary');
   };
 
@@ -164,11 +148,12 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
 
     if (isTarget) {
       playSfx('correct');
-      const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-        outcome: hadMistake ? 'correct_after_mistake' : 'correct_first_try',
+      recordAttempt(currentTarget.id, {
+        outcome:
+          hadMistake || usedFullHintOnRound
+            ? 'correct_after_mistake'
+            : 'correct_first_try',
       });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
 
       setBanner({
         type: 'ok',
@@ -180,7 +165,8 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
         setWaveAttempt(0);
         setEliminatedIds([]);
         setHadMistake(false);
-        setHintRevealed(false);
+        setHintStage(0);
+        setUsedFullHintOnRound(false);
       } else {
         setFinishRun(true);
         setWaveAttempt((prev) => prev + 1);
@@ -193,14 +179,10 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
       playSfx('wrong');
       setHadMistake(true);
       setTotalMistakes((prev) => prev + 1);
-      setHintRevealed(true);
+      setHintStage(2);
       setEliminatedIds((prev) => (prev.includes(word.id) ? prev : [...prev, word.id]));
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-        outcome: 'mistake',
-      });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
+      recordAttempt(currentTarget.id, { outcome: 'mistake' });
 
       setBanner({
         type: 'hint',
@@ -222,7 +204,8 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
     setWaveAttempt((prev) => prev + 1);
   };
 
-  const showPolishOnGates = player.englishLevel === 1 || hintRevealed;
+  const showPolishOnGates =
+    player.englishLevel === 1 && hintStage < 2 && !hadMistake;
   const roundKey = finishRun ? 9999 : roundIdx * 100 + waveAttempt;
 
   return (
@@ -362,59 +345,93 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
               />
             </div>
 
-            <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
+            {finishRun ? (
+              <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3">
                 <p className="text-[11px] font-extrabold uppercase text-sky-700">
-                  {finishRun ? 'Meta!' : 'Wleć w bramkę ze słowem:'}
+                  Meta!
                 </p>
                 <p className="text-xl sm:text-2xl font-black text-slate-900">
-                  {finishRun
-                    ? '🌈 Tęczowa Brama Mety!'
-                    : player.englishLevel >= 3 && !hintRevealed
-                      ? '🎧 Posłuchaj uważnie!'
-                      : currentTarget.en}
-                  {!finishRun && hintRevealed && (
+                  🌈 Tęczowa Brama Mety!
+                </p>
+              </div>
+            ) : (
+              <AudioPromptBar
+                audioText={currentTarget.en}
+                muted={muted}
+                theme="sky"
+                compactIcons={false}
+                slowButtonVariant="amber"
+                extraButtons={
+                  hintStage < 2 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('click');
+                        if (hintStage === 0) {
+                          setHintStage(1);
+                          speakEnglish(currentTarget.en, 0.72);
+                        } else {
+                          setHintStage(2);
+                          speakEnglish(currentTarget.en, 0.72);
+                          if (!hadMistake && !usedFullHintOnRound) {
+                            setUsedFullHintOnRound(true);
+                            setFullHintsUsed((prev) => prev + 1);
+                          }
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-900 font-bold text-xs"
+                    >
+                      <Eye className="w-4 h-4" />
+                      {hintStage === 0
+                        ? player.englishLevel >= 3 && !muted && !voiceUnavailable
+                          ? 'Pokaż napis'
+                          : 'Podpowiedź'
+                        : 'Znaczenie PL'}
+                    </button>
+                  ) : undefined
+                }
+              >
+                <p className="text-[11px] font-extrabold uppercase text-sky-700">
+                  Wleć w bramkę ze słowem:
+                </p>
+                <p className="text-xl sm:text-2xl font-black text-slate-900">
+                  {player.englishLevel >= 3 &&
+                  hintStage === 0 &&
+                  !muted &&
+                  !voiceUnavailable
+                    ? '🎧 Posłuchaj uważnie!'
+                    : currentTarget.en}
+                  {hintStage >= 2 && (
                     <span className="ml-2 text-sm font-bold text-amber-700">
                       ({currentTarget.pl})
                     </span>
                   )}
                 </p>
-              </div>
-
-              {!finishRun && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(currentTarget.en, 0.92)}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                    Posłuchaj
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(currentTarget.en, 0.65)}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs"
-                  >
-                    <Turtle className="w-4 h-4" />
-                    Wolniej
-                  </button>
-                  {!hintRevealed && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playSfx('click');
-                        setHintRevealed(true);
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-900 font-bold text-xs"
-                    >
-                      <Eye className="w-4 h-4" />
-                      Podpowiedź
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
+                {((player.englishLevel >= 3 &&
+                  hintStage === 0 &&
+                  (muted || voiceUnavailable)) ||
+                  hintStage >= 1) && (
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {player.englishLevel >= 3 &&
+                      hintStage === 0 &&
+                      (muted || voiceUnavailable) && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                          🔇{' '}
+                          {muted
+                            ? 'Dźwięk wyciszony — napis odkryty'
+                            : 'Brak głosu EN — napis odkryty'}
+                        </span>
+                      )}
+                    {hintStage >= 1 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold">
+                        {CATEGORY_LABELS_PL[currentTarget.category].emoji} Kategoria:{' '}
+                        {CATEGORY_LABELS_PL[currentTarget.category].label}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </AudioPromptBar>
+            )}
 
             <FlightCanvas3D
               planeStyle={selectedPlane}
@@ -459,47 +476,18 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
 
         {/* Faza 3: Podsumowanie */}
         {phase === 'summary' && summaryResult && (
-          <div className="text-center py-4 space-y-4">
-            <div className="text-5xl">✈️🏆</div>
-            <div>
-              <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
-                <Sparkles className="w-6 h-6 text-amber-500" />
-                Brawo, Kapitanie {player.name}!
-              </h3>
-              <p className="text-slate-700 font-bold mt-1">
-                Ocena lotu: {'⭐'.repeat(summaryResult.masteryStars)}
-                {'☆'.repeat(3 - summaryResult.masteryStars)} • Zdobyte gwiazdki:{' '}
-                <span className="text-amber-600">+{summaryResult.starsEarned} ⭐</span>
-              </p>
-              {node.givesKey && previousVisits === 0 && (
-                <p className="inline-flex items-center gap-1.5 text-sm font-black text-amber-700 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-full mt-2">
-                  <KeyRound className="w-4 h-4" />
-                  Zdobywasz Klucz Chmurnego Lotniska!
-                </p>
-              )}
-            </div>
-
-            {summaryResult.unlockedItem && (
-              <div className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 font-bold text-emerald-800 text-sm">
-                <Gift className="w-5 h-5 text-amber-600" />
-                Nowy przedmiot dla awatara: {summaryResult.unlockedItem.emoji}{' '}
-                {summaryResult.unlockedItem.labelPl}!
-              </div>
-            )}
-
-            <div>
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  onComplete(summaryResult);
-                }}
-                className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
-              >
-                Wróć na Planszę Przygody!
-              </button>
-            </div>
-          </div>
+          <MiniGameRewardScreen
+            icon="✈️🏆"
+            title={`Brawo, Kapitanie ${player.name}!`}
+            result={summaryResult}
+            ratingLabel="Ocena lotu"
+            keyBadgeText={
+              node.givesKey && previousVisits === 0
+                ? 'Zdobywasz Klucz Chmurnego Lotniska!'
+                : undefined
+            }
+            onContinue={() => onComplete(summaryResult)}
+          />
         )}
       </div>
     </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
-import { Fuel, Star, ArrowRight, ArrowUp, RotateCcw, Flag, Zap } from 'lucide-react';
+import { Fuel, Star, ArrowRight, ArrowUp, RotateCcw, Flag, Zap, Pause, Play } from 'lucide-react';
 import { AvatarConfig, CarOption, PhysicsLevel } from '../types/game';
 import { playSfx } from '../utils/audio';
 
@@ -8,8 +8,9 @@ interface CarDriveGameProps {
   playerName: string;
   playerAvatar: AvatarConfig;
   car: CarOption;
-  fuelPercent: number; // np. 50 - 110
+  fuelPercent: number; // np. 40 - 100
   physicsLevel: PhysicsLevel;
+  compactMode?: boolean;
   onFinish: (starsCollected: number) => void;
 }
 
@@ -49,6 +50,7 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
   car,
   fuelPercent,
   physicsLevel,
+  compactMode = false,
   onFinish,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -56,8 +58,10 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
-  // Czas jazdy zależny od paliwa: 100% = 150s (2.5 min), min 60s
-  const totalSeconds = Math.max(60, Math.round((fuelPercent / 100) * 150));
+  // Krótszy, dynamiczny rajd na Planszy Przygody (~48-80s) i pełny w trybie samodzielnym (~60-115s)
+  const totalSeconds = compactMode
+    ? Math.max(48, Math.round((fuelPercent / 100) * 80))
+    : Math.max(60, Math.round((fuelPercent / 100) * 115));
   const fuelLeftRef = useRef(totalSeconds);
   const [fuelLeft, setFuelLeft] = useState(totalSeconds);
   const [stars, setStars] = useState(0);
@@ -65,10 +69,26 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
   const [progressPercent, setProgressPercent] = useState(0);
   const [turboActive, setTurboActive] = useState(false);
   const [bannerText, setBannerText] = useState<string | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const isPausedRef = useRef(false);
+  const pauseSyncRef = useRef<((paused: boolean) => void) | null>(null);
 
   const starsRef = useRef(0);
   const finishedRef = useRef(false);
   const bannerTimerRef = useRef<number | null>(null);
+
+  const applyPause = (nextPaused: boolean) => {
+    if (finishedRef.current && nextPaused) return;
+    isPausedRef.current = nextPaused;
+    setIsPaused(nextPaused);
+    if (nextPaused) {
+      controlsRef.current = { gas: false, brake: false, jump: false };
+    }
+    pauseSyncRef.current?.(nextPaused);
+  };
+
+  const applyPauseRef = useRef(applyPause);
+  applyPauseRef.current = applyPause;
 
   const showBanner = (msg: string) => {
     setBannerText(msg);
@@ -82,7 +102,7 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (finishedRef.current) return;
+      if (finishedRef.current || isPausedRef.current) return;
       fuelLeftRef.current = Math.max(0, fuelLeftRef.current - 1);
       setFuelLeft(fuelLeftRef.current);
 
@@ -94,8 +114,16 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
       }
     }, 1000);
 
+    const handleVisibilityChange = () => {
+      if (document.hidden && !finishedRef.current) {
+        applyPauseRef.current(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (bannerTimerRef.current) {
         window.clearTimeout(bannerTimerRef.current);
       }
@@ -196,7 +224,30 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
           this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
         }
 
+        let pausedAt = 0;
+        pauseSyncRef.current = (paused: boolean) => {
+          if (paused) {
+            pausedAt = this.time.now;
+            this.matter.world.pause();
+          } else {
+            if (pausedAt > 0) {
+              const dtPaused = Math.max(0, this.time.now - pausedAt);
+              this.turboUntil += dtPaused;
+              this.inMudUntil += dtPaused;
+              this.lastGroundedTime += dtPaused;
+              this.lastJumpTime += dtPaused;
+              this.lastBoostTime += dtPaused;
+              pausedAt = 0;
+            }
+            this.matter.world.resume();
+          }
+        };
+        if (isPausedRef.current) {
+          pauseSyncRef.current(true);
+        }
+
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+          pauseSyncRef.current = null;
           this.matter.world.off('collisionstart', this.handleCollisionStart, this);
           this.matter.world.off('collisionactive', this.handleCollisionActive, this);
           this.matter.world.off('afterupdate', this.handleAfterUpdate, this);
@@ -1146,6 +1197,7 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
       }
 
       update(time: number, delta: number) {
+        if (isPausedRef.current || finishedRef.current) return;
         const goRight = Boolean(controlsRef.current.gas || this.cursors?.right.isDown);
         const goLeft = Boolean(controlsRef.current.brake || this.cursors?.left.isDown);
         const wantJump = Boolean(
@@ -1276,7 +1328,7 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
           }
         }
 
-        // Zbieranie kanistrów paliwa (+8s)
+        // Zbieranie kanistrów paliwa (+5s/6s + krótkie TURBO)
         for (const item of this.fuelItems) {
           if (item.collected) continue;
           item.sprite.y = item.baseY + Math.sin(time * 0.004 + item.phase) * 4;
@@ -1288,13 +1340,21 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
           );
           if (dist < 60) {
             item.collected = true;
+            const bonusSec = compactMode ? 5 : 6;
+            const turboDuration = compactMode ? 1800 : 1500;
+            this.turboUntil = Math.max(this.turboUntil, time + turboDuration);
             this.spawnBurst(item.sprite.x, item.sprite.y, 8, 0x10b981, 1.5, 4.2);
-            this.spawnFloatingText(item.sprite.x, item.sprite.y - 18, '+8s ⛽', '#059669');
+            this.spawnFloatingText(
+              item.sprite.x,
+              item.sprite.y - 18,
+              `+${bonusSec}s ⛽ TURBO!`,
+              '#059669'
+            );
             item.sprite.destroy();
-            fuelLeftRef.current += 8;
+            fuelLeftRef.current += bonusSec;
             setFuelLeft(fuelLeftRef.current);
             playSfx('fuel');
-            showBanner('⛽ Dodatkowe paliwo: +8 sekund!');
+            showBanner(`⛽ +${bonusSec}s paliwa i krótkie TURBO!`);
           }
         }
 
@@ -1387,7 +1447,7 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
     return () => {
       game.destroy(true);
     };
-  }, [car, physicsLevel, playerAvatar]);
+  }, [car, physicsLevel, playerAvatar, compactMode]);
 
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -1431,6 +1491,26 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
             <button
               type="button"
               onClick={() => {
+                playSfx('click');
+                applyPause(!isPaused);
+              }}
+              className={`inline-flex items-center gap-1 text-xs font-extrabold px-3 py-2 rounded-xl transition ${
+                isPaused
+                  ? 'bg-amber-400 hover:bg-amber-500 text-amber-950'
+                  : 'bg-sky-100 hover:bg-sky-200 text-sky-800'
+              }`}
+            >
+              {isPaused ? (
+                <Play className="w-3.5 h-3.5 fill-current" />
+              ) : (
+                <Pause className="w-3.5 h-3.5" />
+              )}
+              {isPaused ? 'Wznów' : 'Pauza'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 if (!finishedRef.current) {
                   finishedRef.current = true;
                   playSfx('win');
@@ -1460,11 +1540,29 @@ export const CarDriveGame: React.FC<CarDriveGameProps> = ({
         </div>
       </div>
 
-      {/* Okno gry Phaser z ewentualnym banerem bonusowym */}
+      {/* Okno gry Phaser z ewentualnym banerem bonusowym i pauzą */}
       <div className="relative max-w-4xl mx-auto">
         {bannerText && (
           <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-amber-400 text-amber-950 px-4 py-1.5 rounded-full font-black text-xs sm:text-sm shadow-lg border-2 border-white whitespace-nowrap">
             {bannerText}
+          </div>
+        )}
+        {isPaused && (
+          <div className="absolute inset-0 z-20 rounded-3xl bg-slate-950/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 p-4 text-center">
+            <p className="text-xl sm:text-2xl font-black text-white drop-shadow">
+              ⏸️ Jazda wstrzymana
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                applyPause(false);
+              }}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base shadow-xl active:scale-95"
+            >
+              <Play className="w-5 h-5 fill-current" />
+              Wznów jazdę
+            </button>
           </div>
         )}
         <div

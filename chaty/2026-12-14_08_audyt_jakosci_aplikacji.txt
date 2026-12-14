@@ -1,0 +1,188 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-14 00:25
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/94ea0935-ebd7-40eb-832b-32f3c37b65a2
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-14 00:25]
+--------------------------------------------------------------------------------
+możęsz przeprowadzić audyt aplikacji i zasugerować poprawę jakości gier i funkcjionowania aplikacji, wynik przygotuj w osobnym dokumencie żęby można było się później do tego odnieść 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-14 00:27]
+--------------------------------------------------------------------------------
+Przeczytano dokumentację projektu (`CEL_PROJEKTU.md`, `POSTEP.md`, `DECYZJE.md`, `SLOWNIK.md`, `main.md`, `chaty/2026-12-13_07_audyt_gier_i_labirynt_zamku.txt`), zweryfikowano build produkcyjny (`npm run build` zakończony kodem `0`; główny chunk `index-*.js` waży `1 830,54 kB`, bo statycznie ładuje silnik Phaser) i rozpoczęto szczegółowy przegląd kodu źródłowego.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-14 00:33]
+--------------------------------------------------------------------------------
+dokończ zadanie 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-14 00:44]
+--------------------------------------------------------------------------------
+Przeprowadzono pełny audyt jakości aplikacji, dydaktyki, danych słownikowych, wydajności/PWA oraz wszystkich 10 gier i trybów rozgrywki. Wynik przygotowano w osobnym dokumencie referencyjnym `AUDYT_JAKOSCI.md` ze stałymi identyfikatorami zgłoszeń (`P1-01`..`P1-07`, `P2-01`..`P2-12`, `P3-01`..`P3-04`, karty gier `G-01`..`G-10` oraz plan wdrożenia w 4 paczkach `PACZKA-Q1`..`PACZKA-Q4`).
+
+Najważniejsze ustalenia z audytu:
+- **Błędy krytyczne (`P1`):** cicha utrata zapisanej wyprawy 2–4 graczy po odświeżeniu PWA (`P1-01`), zdradzanie odpowiedzi identycznym emoji w pytaniach wyboru (`P1-02`), brak możliwości rozwiązania zadań ze słuchu przy wyciszeniu `🔇` (`P1-03`), zamiana Lotniska 3D i Śnieżek w polsko-polskie dopasowanie po kliknięciu `Podpowiedź` (`P1-04`), zasłanianie żółtych okienek podpowiedzi literowej w `QuestionSolver` (`P1-05`), błędne `wordId` w 7 z 32 zdań (`P1-06`) oraz luki w niezawodności `speakEnglish()` (`P1-07`).
+- **Błędy ważne i wydajność (`P2` / `P3`):** 4 pary zduplikowanych i mylących emoji (`P2-01`), blokada nowych słówek przy `count = 3` i zbyt późne pojawianie się słów z Poziomu 2–3 w `60/20/20` (`P2-02`), zawyżony licznik trafień w Słowniczku (`P2-03`), brak `dispose()` geometrii/materiałów Three.js i kolizje na wykreślonej bramce (`P2-04`), nieczyszczone timery `setTimeout` (`P2-05`), darmowe skrzynie z szybkich testów (`P2-06`), nadmiarowy budżet startowy Mostu i za małe punkty chwytu na telefonie (`P2-07`, `P2-08`), niespójności ocen `1–3 ⭐` i `physicsLevel` (`P2-09`, `P2-10`, `P2-11`), pakiet startowy `1,83 MB` przez statyczny import Phasera (`P2-12`), braki ikon PNG i auto-odświeżania PWA (`P3-01`), duplikacja kodu mini-gier (`P3-02`), brak testów automatycznych (`P3-03`) oraz brak kopii zapasowej profili (`P3-04`).
+- **Karty gier (`G-01`..`G-10`) i 5 propozycji produktowych:** m.in. Sklepik Leśnego Kupca za `⭐` z lektorem, „Złota nitka” / mikro-powtórka błędnego słowa na koniec tej samej sesji, odznaki w Słowniczku, wyzwania kooperacyjne na planszy oraz Kącik Rodzica.
+
+Zmienione / utworzone pliki (bez ingerencji w `src/` i bez commita):
+- `AUDYT_JAKOSCI.md`
+- `POSTEP.md`
+- `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt`
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-14 01:15]
+--------------------------------------------------------------------------------
+zacznij od paczki Q1
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-14 02:04]
+--------------------------------------------------------------------------------
+Wdrożono wszystkie poprawki z paczki `PACZKA-Q1` (`P1-01`, `P1-02`, `P1-03`, `P1-04`, `P1-05`, `P1-07`, decyzja `D-018`):
+
+1. **`P1-01` (Ochrona zapisu wyprawy i ustawień):**
+   - Dodano trwały zapis drużyny (`selectedIds`), trudności fizyki (`physicsLevel`) i stanu wyciszenia (`muted`) pod kluczem `druzyna_slow_settings_v1` w `src/utils/storage.ts` i `src/App.tsx`.
+   - Na `src/components/ProfileSelectScreen.tsx` dodano baner `Zapisana wyprawa czeka!`, dynamiczną etykietę `Kontynuuj Wyprawę!` / `Ruszamy na Misję!` oraz modal ostrzegawczy przed nadpisaniem zapisanej planszy inną drużyną (`confirmOverwriteOpen`).
+   - `src/components/AdventureBoardScreen.tsx` rozpoznaje zapisaną drużynę niezależnie od kolejności wyboru graczy (`isSameTeamSet`) i zachowuje aktywną turę.
+
+2. **`P1-07` i `P1-03` (Niezawodny lektor TTS i tryb wyciszony):**
+   - W `src/utils/audio.ts` dodano cache głosów z `voiceschanged` (preferencja `en-GB`/`en-US`), opóźnienie 45 ms między `cancel()` a `speak()`, wywołanie `resume()`, wykrywanie braku głosów EN oraz subskrypcję `subscribeAudioState` wykorzystywaną przez nowy hook `src/utils/useVoiceAvailability.ts`.
+   - W `SpiderWebModal.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx`, `BridgeBuilderGame.tsx`, `OwlFlashlightGame.tsx`, `AirportFlightGame.tsx`, `SnowballBattleGame.tsx`, `RiverFishingGame.tsx` i `PineBasketGame.tsx` dodano automatyczne odkrywanie napisu przy wyciszeniu / braku lektora EN oraz ręczny przycisk `👁️ Pokaż napis`.
+
+3. **`P1-02` i `P1-05` (Brak spoilerów emoji i naprawa pisowni):**
+   - W `src/data/vocabulary.ts` (`makeChoiceWebQuestion`) i `src/types/game.ts` (`promptEn`) usunięto zdradzające emoji z nagłówka pytań wyboru (zastąpiono ikoną `🔊`) oraz zadbano o deduplikację emoji dystraktorów.
+   - W `src/components/SpiderWebModal.tsx` (`QuestionSolver`) i `src/index.css` (`@keyframes spellingShake`) po błędzie pisowni błędne litery są czyszczone, odkryty prefiks pozostaje wpisany, bank liter pozostaje zsynchronizowany (`computeUsedBankIndices`), a okienka literowe otrzymują animację wstrząsu.
+
+4. **`P1-04` (Dwuetapowa podpowiedź w mini-grach):**
+   - W `AirportFlightGame.tsx`, `SnowballBattleGame.tsx`, `RiverFishingGame.tsx` i `PineBasketGame.tsx` usunięto automatyczne tłumaczenie PL na Poziomie 1 oraz polsko-polskie podpowiedzi na bramkach/bałwankach; wprowadzono 2 etapy (`Podpowiedź` → wolny lektor + kategoria słówka; `Znaczenie PL` → polskie tłumaczenie z oznaczeniem `correct_after_mistake` i karą do `masteryStars`).
+
+Weryfikacja:
+- `npx tsc --noEmit && npm run build` (`tsc -b && vite build`): kod wyjścia `0` (`dist/assets/index-*.js` `1 843,60 kB`, precache PWA `14` wpisów).
+- Przeglądarka `http://127.0.0.1:4173` (`1280×800` i `375×812`, `0` błędów konsoli/strony): pozytywnie przetestowano `P1-01` (zapis, baner, modal nadpisania, odwrócona kolejność wyboru), `P1-02` i `P1-05` (brak spoilerów emoji, błąd `andhs` → prefiks `H` i aktywny bank), `P1-03` (`Pokaż napis` + tryb wyciszony), `P1-04` (dwuetapowa podpowiedź w `PineBasketGame` dla Lili poz. 1) oraz responsywność mobilną.
+
+Zmienione / utworzone pliki:
+- Kod: `src/utils/audio.ts`, `src/utils/useVoiceAvailability.ts` (nowy), `src/utils/storage.ts`, `src/App.tsx`, `src/index.css`, `src/types/game.ts`, `src/data/vocabulary.ts`, `src/components/ProfileSelectScreen.tsx`, `src/components/AdventureBoardScreen.tsx`, `src/components/SpiderWebModal.tsx`, `src/components/Mission1Stage1.tsx`, `src/components/Mission1Stage2Web.tsx`, `src/components/minigames/BridgeBuilderGame.tsx`, `src/components/minigames/OwlFlashlightGame.tsx`, `src/components/minigames/AirportFlightGame.tsx`, `src/components/minigames/SnowballBattleGame.tsx`, `src/components/minigames/RiverFishingGame.tsx`, `src/components/minigames/PineBasketGame.tsx`.
+- Dokumentacja: `AUDYT_JAKOSCI.md`, `DECYZJE.md`, `main.md`, `POSTEP.md`, `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt`.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-14 05:24]
+--------------------------------------------------------------------------------
+Teraz możesz zrobić Q2 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-14 05:40]
+--------------------------------------------------------------------------------
+Wdrożono wszystkie poprawki z paczki `PACZKA-Q2` (`P1-06`, `P2-01`, `P2-02`, `P2-03`, `P3-03`, decyzja `D-019`):
+
+1. **`P1-06` i `P2-01` (Czystość słownika, przyimki `prepositions` i brak kolizji emoji):**
+   - Rozbudowano bazę w `src/data/vocabulary.ts` ze `139` do **`174` słówek** (`167` w `VOCABULARY_POOL` + `7` w `CAR_PARTS_POOL`, `14` kategorii z nową kategorią `prepositions`: `in`, `on`, `under`, `behind`, `next to`).
+   - Rozdzielono wszystkie kolizje emoji (100% unikalnych emoji w bazie: m.in. `hat` `🎩`, `cap` `🧢` spójne z `avatarItems.ts`, `coat` `🥼`, `table` `🍽️`, `chair` `🪑`, `river` `🌊`, `lake` `🏞️`, `draw` `🎨`, `sunny` `🌤️`, `desk` `🖥️`, `rubber` `🧼`, `roof` `🏠`), dodano flagę `showPolishInSpelling` (`types/game.ts`, `SpiderWebModal.tsx`), wspólny helper `pickUniqueEmojiDistractors`, wykluczono wyrazy ze spacją/łącznikiem z pisowni oraz wykluczono `clo_boots` (`🥾`) z *Łowienia Rybek* (`RiverFishingGame.tsx`).
+   - Naprawiono błędne `wordId` w 7 zdaniach `SENTENCE_QUESTIONS_POOL` (`col_green`, `col_yellow`, `act_fly`, `num_eight`, `prep_on`, `prep_under`, `prep_in`), zaktualizowano emoji i dodano 4 nowe zdania Poziomu 3 (`36` zdań łącznie).
+
+2. **`P2-02` (Algorytm `60/20/20`, rozbudowa Poziomu 3 i losowość Bram Zamku):**
+   - W `src/utils/wordMastery.ts` zastąpiono losowe komparatory `.sort()` deterministyczną transformatą Schwartza, dodano obsługę `preferredLevel` (~70% z docelowego poziomu / ~30% z niższych dla poziomów 2–3), naprawiono przydział koszyków dla małych zapytań `count === 2` i `count === 3` (odblokowując nowe słowa w ~60% losowań Zamku), a w `vocabulary.ts` rozbudowano Poziom 3 z `17` do **`49` słówek**.
+   - W `generateLocationChallengeQuestions` dodano `countOverride` i losowanie kolejności formatów 3 Bram Zamku (`CastleMazeGame.tsx`).
+
+3. **`P2-03` (Uczciwe statystyki `Bez błędu: X/Y` w Słowniczku):**
+   - Dodano pole `firstTryCorrect` (`types/game.ts`, `storage.ts`, `wordMastery.ts`), wyeliminowano zawyżanie `seen` przy błędzie i `correct` przy `correct_after_mistake`, a w `WordDictionaryModal.tsx` zastąpiono `✓ X/Y` czytelną etykietą `Bez błędu: X/Y`.
+
+4. **`P3-03` (Testy automatyczne `Vitest` i bramka CI):**
+   - Zainstalowano `vitest`, utworzono `vitest.config.ts`, dodano skrypty `test`/`test:watch` w `package.json` oraz krok `npm test` w `.github/workflows/deploy.yml`.
+   - Dodano 4 pliki testów jednostkowych (`18` testów): `src/data/__tests__/vocabulary.test.ts`, `src/utils/__tests__/wordMastery.test.ts`, `src/components/minigames/__tests__/castleMazeGenerator.test.ts`, `src/utils/__tests__/storage.test.ts`.
+
+Weryfikacja:
+- `npm test`: `4` pliki, `18/18` testów PASS (`1.71 s`).
+- `npx tsc --noEmit && npm run build`: kod `0` (`dist/assets/index-*.js` `1 850,00 kB`, precache PWA `14` wpisów).
+- Przeglądarka `http://127.0.0.1:4174` (`1280×800` i `375×812`, `0` błędów konsoli): potwierdzono `Wszystkie kategorie (174)`, `📍 Przyimki`, naprawione emoji, wpis `Bez błędu: 0/1` + `Błędy: 1` po błędzie na `on`, losowanie słówek `Poz. 3` dla Laury na Poziomie 3 (`twenty`, `elephant`, `gloves`, `skate`) oraz brak przepełnienia na `375×812`.
+
+Zmienione / utworzone pliki:
+- Kod i testy: `package.json`, `vitest.config.ts` (nowy), `.github/workflows/deploy.yml`, `src/types/game.ts`, `src/utils/wordMastery.ts`, `src/utils/storage.ts`, `src/components/WordDictionaryModal.tsx`, `src/data/vocabulary.ts`, `src/components/SpiderWebModal.tsx`, `src/components/minigames/RiverFishingGame.tsx`, `src/components/minigames/CastleMazeGame.tsx`, `src/data/__tests__/vocabulary.test.ts` (nowy), `src/utils/__tests__/wordMastery.test.ts` (nowy), `src/utils/__tests__/storage.test.ts` (nowy), `src/components/minigames/__tests__/castleMazeGenerator.test.ts` (nowy).
+- Dokumentacja: `AUDYT_JAKOSCI.md`, `DECYZJE.md`, `main.md`, `POSTEP.md`, `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt`.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-14 05:45]
+--------------------------------------------------------------------------------
+Możesz przejść do wdrożenia paczki Q3
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-14 06:15]
+--------------------------------------------------------------------------------
+Wdrożono wszystkie 8 pozycji z paczki `PACZKA-Q3` („Dopieszczanie Gier i Mobile UX”: `P2-04`..`P2-11`, decyzja `D-020`):
+
+1. **`P2-05` (Bezpieczne timery i atomowa nagroda w Pajęczynie):**
+   - Utworzono `src/utils/useSafeTimeouts.ts` (`createTimeoutRegistry` + hook `useSafeTimeouts`) automatycznie czyszczący aktywne timery przy odmontowaniu.
+   - Zastąpiono nieczyszczone `window.setTimeout` przez `scheduleTimeout` w 8 komponentach (`RiverFishingGame.tsx`, `OwlFlashlightGame.tsx`, `MeadowButterfliesGame.tsx`, `BridgeBuilderGame.tsx`, `SpiderWebModal.tsx`, `LocationChallengeModal.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx`).
+   - W `SpiderWebModal.tsx` przeniesiono przyznanie `+5 ⭐` do atomowego kliknięcia `Idziemy dalej!` z guardem `rewardGrantedRef` oraz poprawiono zawijanie paska postępu nitek (`whitespace-nowrap`) na `375 px`.
+
+2. **`P2-04` (Chmurne Lotnisko 3D — GPU cleanup, kolizje bramek i D-pad):**
+   - W `src/components/minigames/FlightCanvas3D.tsx` dodano pomocniki `disposeMaterial` i `disposeObject3D`, zwalnianie geometrii/materiałów fali z ochroną współdzielonych `starGeo`/`starMat`/`stormMat`, nasłuch `webglcontextlost` oraz pełny cleanup całej sceny przy odmontowaniu.
+   - Wyłączono kolizje dla wyeliminowanych bramek (`if (g.option.eliminated) continue`) i przebudowano przyciski pod sceną na ergonomiczny krzyżak D-pad 3×2.
+
+3. **`P2-06` (Zwijana `⚙️ Strefa Treningowa` bez farmienia skrzyń):**
+   - W `src/components/ProfileSelectScreen.tsx` przeniesiono szybkie testy do domyślnie zwiniętego panelu `⚙️ Strefa Treningowa (bez Kluczy i skrzyń)` z przyciskami `🕸️ Trening: Pajęczyna` i `🏰 Trening: Labirynt`.
+   - W `CastleMazeGame.tsx` (`isQuickTest`) oraz `Mission1Flow.tsx` / `App.tsx` (`isTraining`) wyłączono drop unikalnych przedmiotów awatara i zwiększanie `missionsCompleted`, zachowując naukę do Słowniczka i skromną nagrodę `+2–3 ⭐`.
+
+4. **`P2-07` i `P2-08` (Balans Mostu i Mobile Touch UX):**
+   - Rozszerzono `generateFuelQuestions` w `src/data/vocabulary.ts` o opcjonalne `preferredCategories`; `BridgeBuilderGame.tsx` używa puli `['numbers', 'house', 'car_parts', 'school', 'nature']`, startowego budżetu `4🪵 + 7🔩` oraz bonusu inżynierskiego `+1 ⭐` za oszczędną konstrukcję.
+   - W `BridgePhysicsCanvas.tsx` zwiększono promień łapania węzłów (`28 → 44`), tolerancję gumki (`20 → 28`) oraz wielkość rysowanych węzłów (`11–12 px`, pierścienie `17–18 px`).
+   - W `SnowballPhysicsCanvas.tsx` przesunięto procę (`SLING_X = 185`), zmniejszono próg `nearSling` (`60`) i wprowadzono dwuprzebiegową detekcję trafień (`hitsThisFrame`) dającą pierwszeństwo celowi nad sąsiednim bałwankiem w tej samej klatce.
+
+5. **`P2-09`, `P2-10` i `P2-11` (Spójność gwiazdek, Motyle, Sowa, Labirynt i Rajd):**
+   - W `MeadowButterfliesGame.tsx` + `src/index.css` zagwarantowano `6` (L1–L2) lub `8` (L3) unikalnych emoji z animacją `.butterfly-drift-gentle` / `.butterfly-drift-fast` oraz obustronną rejestracją błędów (`leftWord.id` i `rightWord.id`).
+   - W `OwlFlashlightGame.tsx` wprowadzono tasowanie Fishera-Yatesa, ukrycie emoji w ciemności (`opacity-0`) i ochronę przed przypadkowym kliknięciem w ciemności (wymagane min. `180 ms` wcześniejszego podświetlenia lub drugie kliknięcie / przycisk `Złap w świetle latarki`).
+   - W `CastleMazeCanvas.tsx` zastąpiono ostre kwadraty mgły gładką maską radialną `fogCanvas` (`destination-out`) i dodano ostrzegawczą aurę/oczy patroli L3 ponad mgłą.
+   - W `Mission1Stage1.tsx` i `CarDriveGame.tsx` ustawiono skalę paliwa `40% + 4×15% = 100%`, uwzględniono `quizMistakes` w `masteryStars`, skrócono rajd z planszy (`compactMode` ~48–80 s, kanistry `+5s + Turbo`) oraz dodano przycisk `⏸️ Pauza / ▶️ Wznów` z auto-pauzą przy `document.hidden`.
+
+Weryfikacja:
+- `npm test`: `5` plików, `21/21` testów PASS (`1.79 s`, dodano `useSafeTimeouts.test.ts` i test `generateFuelQuestions` w `vocabulary.test.ts`).
+- `npx tsc --noEmit && npm run build`: kod `0` (`dist/assets/index-*.js` `1 856,59 kB`, precache PWA `14` wpisów).
+- Browser QA (`http://127.0.0.1:4175` i `http://127.0.0.1:4176`, `1280×800` i `375×812`, `0` `console.error`, `0` `pageerror`): zweryfikowano zwijaną `⚙️ Strefę Treningową`, `Wyboista!` `Trening: Labirynt` z gładką poświatą pochodni, `Trening: Pajęczyna`, brak poziomego scrolla na `375×812`, `SpiderWebModal` bez zawijania etykiet i z atomowym `+5 ⭐`, dwuklikowe/podświetleniowe zabezpieczenie w `Sowie z Latarką`, budżet `4🪵 + 7🔩` w `Moście nad Rzeką`, `Bak: 40%` i `⏸️ Pauza` w `Leśnym Rajdzie` oraz krzyżak D-pad 3×2 w `Chmurnym Lotnisku`.
+
+Zmienione / utworzone pliki:
+- Kod i testy: `src/utils/useSafeTimeouts.ts` (nowy), `src/utils/__tests__/useSafeTimeouts.test.ts` (nowy), `src/data/vocabulary.ts`, `src/data/__tests__/vocabulary.test.ts`, `src/index.css`, `src/App.tsx`, `src/components/ProfileSelectScreen.tsx`, `src/components/SpiderWebModal.tsx`, `src/components/LocationChallengeModal.tsx`, `src/components/Mission1Flow.tsx`, `src/components/Mission1Stage1.tsx`, `src/components/Mission1Stage2Web.tsx`, `src/components/CarDriveGame.tsx`, `src/components/minigames/FlightCanvas3D.tsx`, `src/components/minigames/BridgeBuilderGame.tsx`, `src/components/minigames/BridgePhysicsCanvas.tsx`, `src/components/minigames/SnowballPhysicsCanvas.tsx`, `src/components/minigames/MeadowButterfliesGame.tsx`, `src/components/minigames/OwlFlashlightGame.tsx`, `src/components/minigames/RiverFishingGame.tsx`, `src/components/minigames/CastleMazeGame.tsx`, `src/components/minigames/CastleMazeCanvas.tsx`.
+- Dokumentacja: `AUDYT_JAKOSCI.md`, `DECYZJE.md`, `main.md`, `POSTEP.md`, `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt`.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-14 08:30]
+--------------------------------------------------------------------------------
+Możesz teraz wykonać kolejna paczkę Q4 jeżeli jeszcze tam zostały jakieś zadania?
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-14 10:05]
+--------------------------------------------------------------------------------
+Wdrożono wszystkie pozostałe zadania z paczki `PACZKA-Q4` oraz Sklepik Leśnego Kupca za gwiazdki `⭐` z [`AUDYT_JAKOSCI.md`](AUDYT_JAKOSCI.md) (`D-021`):
+
+1. **`P2-12` (Code Splitting i ~13× szybsze ładowanie ekranu startowego):**
+   - Wydzielono `AdventureBoardScreen` i `Mission1Flow` w `src/App.tsx`, `Mission1Stage1` w `AdventureBoardScreen.tsx` i `Mission1Flow.tsx` oraz `CarDriveGame` w `Mission1Stage1.tsx` do `React.lazy` + `<Suspense>`.
+   - Skonfigurowano `build.rolldownOptions.output.codeSplitting.groups` w `vite.config.ts` (`vendor-phaser`, `vendor-three`, `vendor-react`), dzięki czemu początkowy pakiet `dist/assets/index-*.js` spadł z **`1 856,59 kB` do `143,52 kB`** (`41,77 kB` gzip).
+
+2. **`P3-01` (Ikony PNG, dostępność viewport i aktualizacje PWA):**
+   - Wygenerowano rastrowe ikony `public/pwa-192.png`, `public/pwa-512.png`, `public/pwa-512-maskable.png` i `public/apple-touch-icon.png`, usunięto `maximum-scale=1.0, user-scalable=no` z `index.html`, dodano meta tagi Apple PWA, włączono `cleanupOutdatedCaches`, `clientsClaim`, `skipWaiting` w `vite.config.ts` oraz utworzono baner aktualizacji `src/components/PwaUpdateBanner.tsx` (podpięty w `src/App.tsx`, referencja typów w `src/vite-env.d.ts`).
+
+3. **`P3-02` (Wspólne moduły minigierek i refaktoryzacja):**
+   - Wydzielono `src/utils/shuffle.ts` (`shuffleArray` Fishera-Yatesa), `src/components/minigames/shared/useMiniGameProfile.ts`, `AudioPromptBar.tsx` oraz `MiniGameRewardScreen.tsx`.
+   - Wdrożono je zamiast powielonego kodu w `vocabulary.ts`, `wordMastery.ts`, `castleMazeGenerator.ts`, `FlightCanvas3D.tsx`, `RiverFishingGame.tsx`, `PineBasketGame.tsx`, `OwlFlashlightGame.tsx`, `MeadowButterfliesGame.tsx`, `AirportFlightGame.tsx`, `BridgeBuilderGame.tsx`, `SnowballBattleGame.tsx` i `CastleMazeGame.tsx`.
+
+4. **`P3-04` (Kopia zapasowa profili `.json`):**
+   - Dodano `ProfilesBackupPayload`, `normalizeProfile`, `exportProfilesBackup`, `parseProfilesBackup` i `mergeImportedProfiles` (`'merge'` zachowujące najwyższe gwiazdki/statystyki/przedmioty vs `'replace'`) w `src/utils/storage.ts`.
+   - Utworzono `src/components/ProfileBackupModal.tsx` i podpięto go przez `handleImportProfiles` w `App.tsx` i przycisk `💾 Kopia` w `ProfileSelectScreen.tsx`.
+
+5. **Sklepik Leśnego Kupca za gwiazdki `⭐` z lektorem EN:**
+   - W `src/data/avatarItems.ts` dodano 16 przedmiotów sklepowych (`shopPrice`, 4 na każdy slot), odizolowanych od 11 nagród ze skrzyń w `getRewardableItems`, wraz z funkcjami `getShopItems` i `purchaseShopItem`.
+   - W `src/components/AvatarView.tsx` dodano wektorowe grafiki SVG dla wszystkich 16 nowości (m.in. `acc_wings` za tułowiem, `acc_sunglasses`, `acc_star_glasses`, `acc_bowtie`, 4 stroje i 4 czapki) na wszystkich 3 wariantach postaci.
+   - W `src/components/AvatarCreatorModal.tsx` i `ProfileSelectScreen.tsx` dodano zakładkę `🛒 Sklepik Leśnego Kupca`, filtry kategorii, żywą przymiarkę z `speakEnglish` (bez zapisywania niekupionych przedmiotów po przełączeniu lub zapisie profilu) i reaktywny przycisk koszyka na kafelkach bohaterów.
+
+Weryfikacja:
+- `npm test`: `7` plików, `30/30` testów PASS (dodano `shuffle.test.ts`, `avatarShop.test.ts` i testy kopii/scalania w `storage.test.ts`).
+- `npx tsc --noEmit && npm run build`: kod `0`, `index-*.js` `143,52 kB`, `vendor-react` `218,21 kB`, `vendor-three` `549,24 kB`, `vendor-phaser` `1 366,85 kB`, precache PWA `33` wpisy.
+- Browser QA (`http://127.0.0.1:4177`, `1280×800` i `375×812`, `0` `console.error`, `0` `pageerror`): potwierdzono `viewport` bez blokady zoomu, HTTP 200 dla ikon PNG, przymiarkę w Sklepiku bez utraty gwiazdek, zakup za `6 ⭐` (`30 → 24`) z trwałością po `reload()`, modal `💾 Kopia` bez overflow na `375 px` oraz leniwe ładowanie `AdventureBoardScreen` i *Łowienia Rybek*. Bez `git commit`/`git push`.
+
+Zmienione / utworzone pliki:
+- Kod i zasoby: `public/pwa-192.png`, `public/pwa-512.png`, `public/pwa-512-maskable.png`, `public/apple-touch-icon.png`, `index.html`, `vite.config.ts`, `src/vite-env.d.ts`, `src/utils/shuffle.ts`, `src/components/PwaUpdateBanner.tsx`, `src/components/ProfileBackupModal.tsx`, `src/components/minigames/shared/{useMiniGameProfile.ts,AudioPromptBar.tsx,MiniGameRewardScreen.tsx}`, `src/App.tsx`, `src/data/avatarItems.ts`, `src/data/vocabulary.ts`, `src/utils/{storage.ts,wordMastery.ts}`, `src/components/{AdventureBoardScreen.tsx,Mission1Flow.tsx,Mission1Stage1.tsx,AvatarView.tsx,AvatarCreatorModal.tsx,ProfileSelectScreen.tsx}`, `src/components/minigames/{RiverFishingGame.tsx,PineBasketGame.tsx,OwlFlashlightGame.tsx,MeadowButterfliesGame.tsx,AirportFlightGame.tsx,FlightCanvas3D.tsx,BridgeBuilderGame.tsx,SnowballBattleGame.tsx,CastleMazeGame.tsx,castleMazeGenerator.ts}`.
+- Testy: `src/utils/__tests__/shuffle.test.ts`, `src/data/__tests__/avatarShop.test.ts`, `src/utils/__tests__/storage.test.ts`.
+- Dokumentacja: `AUDYT_JAKOSCI.md`, `DECYZJE.md`, `main.md`, `POSTEP.md`, `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt`.
+

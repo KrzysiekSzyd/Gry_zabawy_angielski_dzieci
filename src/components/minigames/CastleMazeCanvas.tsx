@@ -45,6 +45,7 @@ export const CastleMazeCanvas: React.FC<CastleMazeCanvasProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fogCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [activeDpad, setActiveDpad] = useState<'up' | 'down' | 'left' | 'right' | null>(null);
 
   const playerPosRef = useRef<{ x: number; y: number }>({
@@ -765,24 +766,55 @@ export const CastleMazeCanvas: React.FC<CastleMazeCanvasProps> = ({
         ctx.restore();
       }
 
-      // Mgła wojny / światło pochodni dla physicsLevel >= 2
+      // Płynna mgła wojny / światło pochodni dla physicsLevel >= 2
       if (physicsLevel >= 2) {
-        for (let r = 0; r < layout.rows; r++) {
-          for (let c = 0; c < layout.cols; c++) {
-            const dist = Math.hypot(c + 0.5 - p.x, r + 0.5 - p.y);
-            const visited = visitedRef.current.has(`${c},${r}`);
-            if (!visited) {
-              ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-              ctx.fillRect(toPxX(c), toPxY(r), cellSize + 0.5, cellSize + 0.5);
-            } else if (dist > 1.75) {
-              ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
-              ctx.fillRect(toPxX(c), toPxY(r), cellSize + 0.5, cellSize + 0.5);
-            }
+        if (!fogCanvasRef.current) {
+          fogCanvasRef.current = document.createElement('canvas');
+        }
+        const fogCanvas = fogCanvasRef.current;
+        if (fogCanvas.width !== canvas.width || fogCanvas.height !== canvas.height) {
+          fogCanvas.width = canvas.width;
+          fogCanvas.height = canvas.height;
+        }
+        const fogCtx = fogCanvas.getContext('2d');
+        if (fogCtx) {
+          fogCtx.globalCompositeOperation = 'source-over';
+          fogCtx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
+          fogCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
+
+          fogCtx.globalCompositeOperation = 'destination-out';
+          for (const key of visitedRef.current) {
+            const [vcStr, vrStr] = key.split(',');
+            const vx = toPxX(Number(vcStr) + 0.5);
+            const vy = toPxY(Number(vrStr) + 0.5);
+            const vr = cellSize * 0.98;
+            const vGrad = fogCtx.createRadialGradient(vx, vy, cellSize * 0.12, vx, vy, vr);
+            vGrad.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
+            vGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            fogCtx.fillStyle = vGrad;
+            fogCtx.beginPath();
+            fogCtx.arc(vx, vy, vr, 0, Math.PI * 2);
+            fogCtx.fill();
           }
+
+          const innerR = cellSize * 0.72;
+          const outerR = cellSize * 2.55;
+          const cutGrad = fogCtx.createRadialGradient(pPxX, pPxY, innerR, pPxX, pPxY, outerR);
+          cutGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+          cutGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.75)');
+          cutGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          fogCtx.fillStyle = cutGrad;
+          fogCtx.beginPath();
+          fogCtx.arc(pPxX, pPxY, outerR, 0, Math.PI * 2);
+          fogCtx.fill();
+
+          fogCtx.globalCompositeOperation = 'source-over';
+          ctx.drawImage(fogCanvas, 0, 0);
         }
 
         // Ciepła poświata pochodni wokół gracza
-        const torchR = cellSize * 2.1;
+        const torchR = cellSize * 2.2;
         const torchGrad = ctx.createRadialGradient(pPxX, pPxY, cellSize * 0.25, pPxX, pPxY, torchR);
         torchGrad.addColorStop(0, 'rgba(253, 224, 71, 0.2)');
         torchGrad.addColorStop(0.6, 'rgba(251, 146, 60, 0.08)');
@@ -791,6 +823,36 @@ export const CastleMazeCanvas: React.FC<CastleMazeCanvasProps> = ({
         ctx.beginPath();
         ctx.arc(pPxX, pPxY, torchR, 0, Math.PI * 2);
         ctx.fill();
+
+        // Ostrzegawcza poświata pobliskich patroli (poziom 3) nad mgłą
+        if (physicsLevel === 3) {
+          for (const patrol of layout.patrols) {
+            const pPos = getPatrolPosition(patrol.path, patrol.speed, now / 1000);
+            const dist = Math.hypot(pPos.x - p.x, pPos.y - p.y);
+            if (dist > 1.15 && dist <= 2.75) {
+              const px = toPxX(pPos.x);
+              const py = toPxY(pPos.y) + Math.sin(now * 0.008) * cellSize * 0.05;
+              const pulse = 0.65 + Math.sin(now * 0.012) * 0.25;
+              const warnR = cellSize * 0.52;
+              const warnGrad = ctx.createRadialGradient(px, py, cellSize * 0.08, px, py, warnR);
+              warnGrad.addColorStop(0, `rgba(251, 146, 60, ${0.48 * pulse})`);
+              warnGrad.addColorStop(0.55, `rgba(168, 85, 247, ${0.34 * pulse})`);
+              warnGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+              ctx.fillStyle = warnGrad;
+              ctx.beginPath();
+              ctx.arc(px, py, warnR, 0, Math.PI * 2);
+              ctx.fill();
+
+              const eyeOffset = cellSize * 0.08;
+              const eyeR = Math.max(1.8, cellSize * 0.055);
+              ctx.fillStyle = '#fde047';
+              ctx.beginPath();
+              ctx.arc(px - eyeOffset, py - eyeOffset * 0.4, eyeR, 0, Math.PI * 2);
+              ctx.arc(px + eyeOffset, py - eyeOffset * 0.4, eyeR, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
       }
 
       // Awatar gracza

@@ -246,29 +246,38 @@ export const WordDictionaryModal: React.FC<WordDictionaryModalProps> = ({
                         </span>
                       </div>
 
-                      {stat && stat.seen > 0 ? (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                          <div className="w-24 sm:w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full ${barColor} transition-all`}
-                              style={{ width: `${Math.max(8, mastery)}%` }}
-                            />
-                          </div>
-                          <span className="text-[11px] font-extrabold text-slate-600 tabular-nums">
-                            {mastery}% • ✓ {stat.correct}/{stat.seen}
-                          </span>
-                          {stat.mistakes > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-extrabold">
-                              Błędy: {stat.mistakes}
-                            </span>
-                          )}
-                          {stat.spellingMistakes > 0 && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">
-                              <Keyboard className="w-2.5 h-2.5" />
-                              Pisownia: {stat.spellingMistakes}
-                            </span>
-                          )}
-                        </div>
+                      {stat && (stat.seen > 0 || stat.mistakes > 0) ? (
+                        (() => {
+                          const totalAttempts = Math.max(stat.seen, stat.mistakes > 0 ? 1 : 0);
+                          const cleanWins = Math.min(
+                            stat.firstTryCorrect ?? stat.correct,
+                            totalAttempts
+                          );
+                          return (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                              <div className="w-24 sm:w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full ${barColor} transition-all`}
+                                  style={{ width: `${Math.max(8, mastery)}%` }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-extrabold text-slate-600 tabular-nums">
+                                {mastery}% • Bez błędu: {cleanWins}/{totalAttempts}
+                              </span>
+                              {stat.mistakes > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-extrabold">
+                                  Błędy: {stat.mistakes}
+                                </span>
+                              )}
+                              {stat.spellingMistakes > 0 && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">
+                                  <Keyboard className="w-2.5 h-2.5" />
+                                  Pisownia: {stat.spellingMistakes}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()
                       ) : (
                         <p className="text-[11px] font-semibold text-sky-600 mt-0.5">
                           🔵 Nowe słówko gotowe do odkrycia w grze

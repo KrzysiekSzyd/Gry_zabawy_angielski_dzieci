@@ -84,8 +84,287 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
           <path d="M30 76 L70 76" stroke="#fde68a" strokeWidth="2" opacity="0.7" />
         </g>
       )}
+      {avatar.outfit === 'outfit_rainbow' && (
+        <g>
+          <path d="M25 83 Q50 69 75 83" fill="none" stroke="#ef4444" strokeWidth="3.5" />
+          <path d="M27 87 Q50 74 73 87" fill="none" stroke="#f59e0b" strokeWidth="3.2" />
+          <path d="M29 91 Q50 79 71 91" fill="none" stroke="#22c55e" strokeWidth="3" />
+          <path d="M32 95 Q50 84 68 95" fill="none" stroke="#3b82f6" strokeWidth="2.8" />
+          <line x1="45" y1="68" x2="45" y2="75" stroke="#fdf2f8" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="55" y1="68" x2="55" y2="75" stroke="#fdf2f8" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      )}
+      {avatar.outfit === 'outfit_astronaut' && (
+        <g>
+          <ellipse cx="50" cy="69" rx="14" ry="4" fill="#94a3b8" stroke="#334155" strokeWidth="1.5" />
+          <rect x="42" y="76" width="16" height="12" rx="3" fill="#ffffff" stroke="#334155" strokeWidth="1.4" />
+          <circle cx="46" cy="81" r="2" fill="#ef4444" />
+          <circle cx="51" cy="81" r="2" fill="#38bdf8" />
+          <rect x="44" y="84" width="12" height="2" rx="1" fill="#0ea5e9" />
+          <path d="M24 85 L36 85 M64 85 L76 85" stroke="#f97316" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      )}
+      {avatar.outfit === 'outfit_forest_cloak' && (
+        <g>
+          <path d="M26 68 L50 88 L74 68 L79 96 L21 96 Z" fill="#166534" opacity="0.92" />
+          <path d="M31 69 L50 84 L69 69" fill="none" stroke="#86efac" strokeWidth="2" />
+          <circle cx="50" cy="76" r="3.5" fill="#fde047" stroke="#a16207" strokeWidth="1.2" />
+        </g>
+      )}
+      {avatar.outfit === 'outfit_star_dress' && (
+        <g>
+          <path d="M18 96 Q26 69 50 69 Q74 69 82 96 Z" fill="#4f46e5" />
+          <path d="M20 93 Q50 99 80 93" fill="none" stroke="#c7d2fe" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="38" cy="81" r="1.8" fill="#fde047" />
+          <circle cx="50" cy="77" r="2.3" fill="#fef08a" />
+          <circle cx="62" cy="83" r="1.8" fill="#fde047" />
+          <circle cx="44" cy="90" r="1.4" fill="#e0e7ff" />
+          <circle cx="58" cy="90" r="1.5" fill="#fde047" />
+        </g>
+      )}
     </g>
   );
+
+  const renderBackWings = () => {
+    if (avatar.accessory !== 'acc_wings') return null;
+    return (
+      <g opacity="0.92">
+        <path
+          d="M44 74 Q14 48 16 70 Q18 85 44 82 Z"
+          fill="#bae6fd"
+          stroke="#38bdf8"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M56 74 Q86 48 84 70 Q82 85 56 82 Z"
+          fill="#bae6fd"
+          stroke="#38bdf8"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M44 81 Q20 84 24 95 Q34 98 44 88 Z"
+          fill="#e9d5ff"
+          stroke="#a855f7"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M56 81 Q80 84 76 95 Q66 98 56 88 Z"
+          fill="#e9d5ff"
+          stroke="#a855f7"
+          strokeWidth="1.4"
+        />
+      </g>
+    );
+  };
+
+  const renderNeckAccessory = (variant: 'lili' | 'laura' | 'custom') => {
+    const neckY = variant === 'custom' ? 68 : 66;
+    if (avatar.accessory === 'acc_scarf') {
+      return (
+        <path
+          d={`M35 ${neckY} Q50 ${neckY + 8} 65 ${neckY} L62 ${neckY + 8} Q50 ${neckY + 14} 38 ${neckY + 8} Z`}
+          fill="#e11d48"
+          stroke="#9f1239"
+          strokeWidth="1"
+        />
+      );
+    }
+    if (avatar.accessory === 'acc_bowtie') {
+      const cy = neckY + 5;
+      return (
+        <g>
+          <path d={`M50 ${cy} L39 ${cy - 4.5} L39 ${cy + 4.5} Z`} fill="#e11d48" stroke="#9f1239" strokeWidth="1" />
+          <path d={`M50 ${cy} L61 ${cy - 4.5} L61 ${cy + 4.5} Z`} fill="#e11d48" stroke="#9f1239" strokeWidth="1" />
+          <circle cx="50" cy={cy} r="2.6" fill="#be123c" stroke="#fda4af" strokeWidth="0.9" />
+        </g>
+      );
+    }
+    return null;
+  };
+
+  const renderEyeAccessory = (variant: 'lili' | 'laura' | 'custom') => {
+    const lx = variant === 'lili' ? 42.5 : variant === 'laura' ? 41 : 42;
+    const ly = variant === 'lili' ? 47 : variant === 'laura' ? 46.8 : 49;
+    const rx = variant === 'lili' ? 57.5 : variant === 'laura' ? 58.5 : 58;
+    const ry = variant === 'lili' ? 47 : variant === 'laura' ? 46.3 : 49;
+    const r = variant === 'custom' ? 6 : 7.5;
+
+    if (avatar.accessory === 'acc_glasses') {
+      return (
+        <g stroke="#1e293b" strokeWidth="2.1" fill="none">
+          <circle cx={lx} cy={ly} r={r} />
+          <circle cx={rx} cy={ry} r={r} />
+          <line x1={lx + r} y1={(ly + ry) / 2} x2={rx - r} y2={(ly + ry) / 2} />
+        </g>
+      );
+    }
+    if (avatar.accessory === 'acc_goggles') {
+      return (
+        <g>
+          <rect
+            x={lx - r - 1}
+            y={ly - r + 0.5}
+            width={r * 2 + 1}
+            height={r * 1.75}
+            rx="5"
+            fill="#38bdf8"
+            fillOpacity="0.42"
+            stroke="#f97316"
+            strokeWidth="2.5"
+          />
+          <rect
+            x={rx - r}
+            y={ry - r + 0.5}
+            width={r * 2 + 1}
+            height={r * 1.75}
+            rx="5"
+            fill="#38bdf8"
+            fillOpacity="0.42"
+            stroke="#f97316"
+            strokeWidth="2.5"
+          />
+          <line
+            x1={lx + r}
+            y1={(ly + ry) / 2}
+            x2={rx - r}
+            y2={(ly + ry) / 2}
+            stroke="#f97316"
+            strokeWidth="2.5"
+          />
+        </g>
+      );
+    }
+    if (avatar.accessory === 'acc_sunglasses') {
+      const w = r * 2 + 1;
+      const h = r * 1.55;
+      return (
+        <g>
+          <rect
+            x={lx - r - 0.5}
+            y={ly - h / 2}
+            width={w}
+            height={h}
+            rx="3.5"
+            fill="#0f172a"
+            fillOpacity="0.9"
+            stroke="#334155"
+            strokeWidth="1.6"
+          />
+          <rect
+            x={rx - r - 0.5}
+            y={ry - h / 2}
+            width={w}
+            height={h}
+            rx="3.5"
+            fill="#0f172a"
+            fillOpacity="0.9"
+            stroke="#334155"
+            strokeWidth="1.6"
+          />
+          <line
+            x1={lx + r + 0.5}
+            y1={(ly + ry) / 2 - 1}
+            x2={rx - r - 0.5}
+            y2={(ly + ry) / 2 - 1}
+            stroke="#334155"
+            strokeWidth="2"
+          />
+          <line x1={lx - 3} y1={ly - 2.5} x2={lx + 2} y2={ly - 4} stroke="#94a3b8" strokeWidth="1.3" strokeLinecap="round" />
+          <line x1={rx - 3} y1={ry - 2.5} x2={rx + 2} y2={ry - 4} stroke="#94a3b8" strokeWidth="1.3" strokeLinecap="round" />
+        </g>
+      );
+    }
+    if (avatar.accessory === 'acc_star_glasses') {
+      const starPath = (cx: number, cy: number) =>
+        `M ${cx} ${cy - 8} L ${cx + 2.4} ${cy - 2.6} L ${cx + 8} ${cy - 2} L ${cx + 3.8} ${cy + 1.8} L ${cx + 5} ${cy + 7.5} L ${cx} ${cy + 4.4} L ${cx - 5} ${cy + 7.5} L ${cx - 3.8} ${cy + 1.8} L ${cx - 8} ${cy - 2} L ${cx - 2.4} ${cy - 2.6} Z`;
+      return (
+        <g>
+          <path d={starPath(lx, ly)} fill="#fbbf24" fillOpacity="0.88" stroke="#b45309" strokeWidth="1.4" />
+          <path d={starPath(rx, ry)} fill="#fbbf24" fillOpacity="0.88" stroke="#b45309" strokeWidth="1.4" />
+          <line x1={lx + 4} y1={(ly + ry) / 2} x2={rx - 4} y2={(ly + ry) / 2} stroke="#b45309" strokeWidth="2" />
+        </g>
+      );
+    }
+    return null;
+  };
+
+  const renderHat = (variant: 'lili' | 'laura' | 'custom') => {
+    const dy = variant === 'custom' ? 5 : variant === 'laura' ? -1 : 0;
+    const dxScale = variant === 'custom' ? 0.92 : 1;
+    const transform =
+      dxScale !== 1 || dy !== 0
+        ? `translate(${50 * (1 - dxScale)}, ${dy}) scale(${dxScale}, 1)`
+        : undefined;
+
+    return (
+      <g transform={transform}>
+        {avatar.hat === 'hat_cap' && (
+          <g>
+            <path d="M26 31 Q50 11 74 31 Z" fill="#2563eb" />
+            <path d="M24 31 L81 31 Q81 35 72 35 L26 33 Z" fill="#1d4ed8" />
+          </g>
+        )}
+        {avatar.hat === 'hat_helmet' && (
+          <g>
+            <path d="M24 35 Q24 10 50 10 Q76 10 76 35 Z" fill="#ef4444" />
+            <path d="M46 10 L54 10 L54 32 L46 32 Z" fill="#ffffff" />
+          </g>
+        )}
+        {avatar.hat === 'hat_crown' && (
+          <path
+            d="M33 26 L37 12 L44 20 L50 10 L56 20 L63 12 L67 26 Z"
+            fill="#f59e0b"
+            stroke="#b45309"
+            strokeWidth="1.5"
+          />
+        )}
+        {avatar.hat === 'hat_winter' && (
+          <g>
+            <path d="M26 32 Q50 11 74 32 Z" fill="#06b6d4" />
+            <rect x="25" y="29" width="50" height="6" rx="3" fill="#cffafe" />
+            <circle cx="50" cy="12" r="5" fill="#ffffff" />
+          </g>
+        )}
+        {avatar.hat === 'hat_wizard' && (
+          <g>
+            <path d="M27 31 L48 5 L68 31 Z" fill="#6d28d9" stroke="#4c1d95" strokeWidth="1.4" />
+            <ellipse cx="48" cy="31" rx="26" ry="4.5" fill="#5b21b6" stroke="#4c1d95" strokeWidth="1.2" />
+            <path d="M28 28 Q48 25 67 28" fill="none" stroke="#fbbf24" strokeWidth="2.5" />
+            <circle cx="48" cy="18" r="2.2" fill="#fde047" />
+          </g>
+        )}
+        {avatar.hat === 'hat_pirate' && (
+          <g>
+            <path d="M22 30 Q50 9 78 30 L73 20 Q50 12 27 20 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="1.4" />
+            <path d="M22 30 Q50 24 78 30" fill="none" stroke="#fbbf24" strokeWidth="2.2" />
+            <circle cx="50" cy="21" r="3.2" fill="#f8fafc" />
+            <circle cx="49" cy="20.6" r="0.7" fill="#0f172a" />
+            <circle cx="51" cy="20.6" r="0.7" fill="#0f172a" />
+          </g>
+        )}
+        {avatar.hat === 'hat_flower_crown' && (
+          <g>
+            <path d="M26 31 Q50 23 74 31" fill="none" stroke="#16a34a" strokeWidth="3.2" strokeLinecap="round" />
+            <circle cx="33" cy="28" r="4" fill="#f472b6" />
+            <circle cx="33" cy="28" r="1.5" fill="#fef08a" />
+            <circle cx="44" cy="25" r="4.2" fill="#fbbf24" />
+            <circle cx="44" cy="25" r="1.6" fill="#ffffff" />
+            <circle cx="56" cy="25" r="4.2" fill="#38bdf8" />
+            <circle cx="56" cy="25" r="1.6" fill="#fef08a" />
+            <circle cx="67" cy="28" r="4" fill="#c084fc" />
+            <circle cx="67" cy="28" r="1.5" fill="#fef08a" />
+          </g>
+        )}
+        {avatar.hat === 'hat_explorer' && (
+          <g>
+            <path d="M31 28 Q35 12 50 13 Q65 12 69 28 Z" fill="#b45309" stroke="#78350f" strokeWidth="1.2" />
+            <ellipse cx="50" cy="29" rx="28" ry="4.8" fill="#92400e" stroke="#78350f" strokeWidth="1.2" />
+            <path d="M31 26 Q50 29 69 26" fill="none" stroke="#fde68a" strokeWidth="2.4" />
+          </g>
+        )}
+      </g>
+    );
+  };
 
   return (
     <div className={`relative inline-flex items-center justify-center select-none ${sizeClass} ${className}`}>
@@ -134,6 +413,9 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
             </>
           )}
 
+          {/* Skrzydła wróżki (zawsze za tułowiem) */}
+          {renderBackWings()}
+
           {/* Strój (wspólny dla wszystkich postaci — dzieci mogą w pełni przebierać także Lili i Laurę!) */}
           {renderOutfit()}
 
@@ -149,55 +431,9 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
                 preserveAspectRatio="xMidYMid meet"
               />
 
-              {/* Szalik (na szyi nad strojem) */}
-              {avatar.accessory === 'acc_scarf' && (
-                <path d="M36 66 Q50 74 64 66 L61 74 Q50 80 39 74 Z" fill="#e11d48" stroke="#9f1239" strokeWidth="1" />
-              )}
-
-              {/* Okulary / Gogle dopasowane do dużych oczu Lili */}
-              {avatar.accessory === 'acc_glasses' && (
-                <g stroke="#1e293b" strokeWidth="2.1" fill="none">
-                  <circle cx="42.5" cy="47" r="7.5" />
-                  <circle cx="57.5" cy="47" r="7.5" />
-                  <line x1="50" y1="47" x2="50" y2="47" />
-                </g>
-              )}
-              {avatar.accessory === 'acc_goggles' && (
-                <g>
-                  <rect x="33.5" y="40" width="16" height="13" rx="5" fill="#38bdf8" fillOpacity="0.4" stroke="#f97316" strokeWidth="2.5" />
-                  <rect x="50.5" y="40" width="16" height="13" rx="5" fill="#38bdf8" fillOpacity="0.4" stroke="#f97316" strokeWidth="2.5" />
-                  <line x1="49.5" y1="46.5" x2="50.5" y2="46.5" stroke="#f97316" strokeWidth="2.5" />
-                </g>
-              )}
-
-              {/* Czapki dopasowane do czubka głowy Lili */}
-              {avatar.hat === 'hat_cap' && (
-                <g>
-                  <path d="M26 31 Q50 11 74 31 Z" fill="#2563eb" />
-                  <path d="M24 31 L81 31 Q81 35 72 35 L26 33 Z" fill="#1d4ed8" />
-                </g>
-              )}
-              {avatar.hat === 'hat_helmet' && (
-                <g>
-                  <path d="M24 35 Q24 10 50 10 Q76 10 76 35 Z" fill="#ef4444" />
-                  <path d="M46 10 L54 10 L54 32 L46 32 Z" fill="#ffffff" />
-                </g>
-              )}
-              {avatar.hat === 'hat_crown' && (
-                <path
-                  d="M33 26 L37 12 L44 20 L50 10 L56 20 L63 12 L67 26 Z"
-                  fill="#f59e0b"
-                  stroke="#b45309"
-                  strokeWidth="1.5"
-                />
-              )}
-              {avatar.hat === 'hat_winter' && (
-                <g>
-                  <path d="M26 32 Q50 11 74 32 Z" fill="#06b6d4" />
-                  <rect x="25" y="29" width="50" height="6" rx="3" fill="#cffafe" />
-                  <circle cx="50" cy="12" r="5" fill="#ffffff" />
-                </g>
-              )}
+              {renderNeckAccessory('lili')}
+              {renderEyeAccessory('lili')}
+              {renderHat('lili')}
             </>
           ) : isLaura ? (
             <>
@@ -211,62 +447,13 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
                 preserveAspectRatio="xMidYMid meet"
               />
 
-              {/* Szalik (na szyi nad strojem) */}
-              {avatar.accessory === 'acc_scarf' && (
-                <path d="M36 66 Q50 74 64 66 L61 74 Q50 80 39 74 Z" fill="#e11d48" stroke="#9f1239" strokeWidth="1" />
-              )}
-
-              {/* Okulary / Gogle dopasowane do dużych oczu Laury */}
-              {avatar.accessory === 'acc_glasses' && (
-                <g stroke="#1e293b" strokeWidth="2.1" fill="none">
-                  <circle cx="41" cy="46.8" r="7.5" />
-                  <circle cx="58.5" cy="46.3" r="7.5" />
-                  <line x1="48.5" y1="46.5" x2="51" y2="46.5" />
-                </g>
-              )}
-              {avatar.accessory === 'acc_goggles' && (
-                <g>
-                  <rect x="32.5" y="39.5" width="16" height="13" rx="5" fill="#38bdf8" fillOpacity="0.4" stroke="#f97316" strokeWidth="2.5" />
-                  <rect x="50.5" y="39" width="16" height="13" rx="5" fill="#38bdf8" fillOpacity="0.4" stroke="#f97316" strokeWidth="2.5" />
-                  <line x1="48.5" y1="46" x2="50.5" y2="46" stroke="#f97316" strokeWidth="2.5" />
-                </g>
-              )}
-
-              {/* Czapki dopasowane do głowy / koczka Laury */}
-              {avatar.hat === 'hat_cap' && (
-                <g>
-                  <path d="M24 31 Q50 7 76 31 Z" fill="#2563eb" />
-                  <path d="M22 31 L82 31 Q82 35 72 35 L24 33 Z" fill="#1d4ed8" />
-                </g>
-              )}
-              {avatar.hat === 'hat_helmet' && (
-                <g>
-                  <path d="M23 36 Q23 8 50 8 Q77 8 77 36 Z" fill="#ef4444" />
-                  <path d="M46 8 L54 8 L54 33 L46 33 Z" fill="#ffffff" />
-                </g>
-              )}
-              {avatar.hat === 'hat_crown' && (
-                <path
-                  d="M36 22 L39 10 L45 17 L50 8 L55 17 L61 10 L64 22 Z"
-                  fill="#f59e0b"
-                  stroke="#b45309"
-                  strokeWidth="1.5"
-                />
-              )}
-              {avatar.hat === 'hat_winter' && (
-                <g>
-                  <path d="M24 32 Q50 8 76 32 Z" fill="#06b6d4" />
-                  <rect x="23" y="29" width="54" height="6" rx="3" fill="#cffafe" />
-                  <circle cx="50" cy="10" r="5" fill="#ffffff" />
-                </g>
-              )}
+              {renderNeckAccessory('laura')}
+              {renderEyeAccessory('laura')}
+              {renderHat('laura')}
             </>
           ) : (
             <>
-              {/* Szalik */}
-              {avatar.accessory === 'acc_scarf' && (
-                <path d="M35 68 Q50 76 65 68 L62 76 Q50 82 38 76 Z" fill="#e11d48" />
-              )}
+              {renderNeckAccessory('custom')}
 
               {/* Głowa */}
               <circle cx="50" cy="48" r="22" fill={avatar.skinColor} />
@@ -292,45 +479,8 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
               <circle cx="59" cy="48" r="1" fill="#ffffff" />
               <path d="M43 58 Q50 64 57 58" fill="none" stroke="#1e293b" strokeWidth="2.5" strokeLinecap="round" />
 
-              {/* Okulary / Gogle */}
-              {avatar.accessory === 'acc_glasses' && (
-                <g stroke="#1e293b" strokeWidth="2" fill="none">
-                  <circle cx="42" cy="49" r="6" />
-                  <circle cx="58" cy="49" r="6" />
-                  <line x1="48" y1="49" x2="52" y2="49" />
-                </g>
-              )}
-              {avatar.accessory === 'acc_goggles' && (
-                <g>
-                  <rect x="34" y="42" width="14" height="12" rx="4" fill="#38bdf8" fillOpacity="0.45" stroke="#f97316" strokeWidth="2.5" />
-                  <rect x="52" y="42" width="14" height="12" rx="4" fill="#38bdf8" fillOpacity="0.45" stroke="#f97316" strokeWidth="2.5" />
-                  <line x1="48" y1="48" x2="52" y2="48" stroke="#f97316" strokeWidth="2.5" />
-                </g>
-              )}
-
-              {/* Czapki */}
-              {avatar.hat === 'hat_cap' && (
-                <g>
-                  <path d="M28 36 Q50 18 72 36 Z" fill="#2563eb" />
-                  <path d="M26 36 L78 36 Q78 40 70 40 L28 38 Z" fill="#1d4ed8" />
-                </g>
-              )}
-              {avatar.hat === 'hat_helmet' && (
-                <g>
-                  <path d="M26 42 Q26 16 50 16 Q74 16 74 42 Z" fill="#ef4444" />
-                  <path d="M46 16 L54 16 L54 38 L46 38 Z" fill="#ffffff" />
-                </g>
-              )}
-              {avatar.hat === 'hat_crown' && (
-                <path d="M32 32 L36 16 L44 25 L50 14 L56 25 L64 16 L68 32 Z" fill="#f59e0b" stroke="#b45309" strokeWidth="1.5" />
-              )}
-              {avatar.hat === 'hat_winter' && (
-                <g>
-                  <path d="M28 37 Q50 16 72 37 Z" fill="#06b6d4" />
-                  <rect x="27" y="34" width="46" height="6" rx="3" fill="#cffafe" />
-                  <circle cx="50" cy="17" r="5" fill="#ffffff" />
-                </g>
-              )}
+              {renderEyeAccessory('custom')}
+              {renderHat('custom')}
             </>
           )}
         </g>

@@ -1,19 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  Gift,
-  KeyRound,
-  Sparkles,
-  Turtle,
-  Volume2,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Eye } from 'lucide-react';
 import { QuizQuestion } from '../../types/game';
-import { AvatarItemDef, getRewardableItems } from '../../data/avatarItems';
 import { generateFuelQuestions } from '../../data/vocabulary';
 import { playSfx, speakEnglish } from '../../utils/audio';
-import { recordWordAttempt } from '../../utils/wordMastery';
+import { useVoiceAvailability } from '../../utils/useVoiceAvailability';
+import { useSafeTimeouts } from '../../utils/useSafeTimeouts';
 import { AvatarView } from '../AvatarView';
 import { BridgePhysicsCanvas } from './BridgePhysicsCanvas';
+import { AudioPromptBar } from './shared/AudioPromptBar';
+import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
+import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
 
 type BridgePhase = 'materials_quiz' | 'build_and_test' | 'summary';
@@ -29,23 +25,37 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
 }) => {
   const [phase, setPhase] = useState<BridgePhase>('materials_quiz');
   const [questions] = useState<QuizQuestion[]>(() =>
-    generateFuelQuestions(player.englishLevel, player.reviewWords, 4, player.wordStats)
+    generateFuelQuestions(player.englishLevel, player.reviewWords, 4, player.wordStats, [
+      'numbers',
+      'house',
+      'car_parts',
+      'school',
+      'nature',
+    ])
   );
   const [qIndex, setQIndex] = useState(0);
   const [hadMistakeOnCurrent, setHadMistakeOnCurrent] = useState(false);
   const [eliminatedIndices, setEliminatedIndices] = useState<number[]>([]);
   const [quizMistakes, setQuizMistakes] = useState(0);
   const [isAdvancing, setIsAdvancing] = useState(false);
+  const [revealedListeningText, setRevealedListeningText] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
 
-  const [roadBudget, setRoadBudget] = useState(8);
-  const [strutBudget, setStrutBudget] = useState(12);
-  const [summaryResult, setSummaryResult] = useState<MiniGameResult | null>(null);
+  const { muted, voiceUnavailable } = useVoiceAvailability();
+  const { scheduleTimeout } = useSafeTimeouts();
 
-  const latestProfileRef = useRef(player);
-  useEffect(() => {
-    latestProfileRef.current = player;
-  }, [player]);
+  const [roadBudget, setRoadBudget] = useState(4);
+  const [strutBudget, setStrutBudget] = useState(7);
+  const [summaryResult, setSummaryResult] = useState<MiniGameResult | null>(null);
+  const [summaryMeta, setSummaryMeta] = useState<{
+    beamsUsed: number;
+    engineeringBonus: number;
+  } | null>(null);
+
+  const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
+    player,
+    onUpdateProfile
+  );
 
   const currentQ = questions[qIndex];
 
@@ -63,11 +73,9 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
       setIsAdvancing(true);
       playSfx('correct');
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentQ.wordId, {
+      recordAttempt(currentQ.wordId, {
         outcome: hadMistakeOnCurrent ? 'correct_after_mistake' : 'correct_first_try',
       });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
 
       if (!hadMistakeOnCurrent) {
         setRoadBudget((r) => r + 1);
@@ -82,11 +90,12 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
           : `Świetnie! „${currentQ.promptEn}” — idziemy dalej!`,
       });
 
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         setFeedback(null);
         setHadMistakeOnCurrent(false);
         setEliminatedIndices([]);
         setIsAdvancing(false);
+        setRevealedListeningText(false);
 
         if (qIndex + 1 < questions.length) {
           setQIndex((prev) => prev + 1);
@@ -100,11 +109,7 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
       setQuizMistakes((m) => m + 1);
       setEliminatedIndices((prev) => [...prev, optIdx]);
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentQ.wordId, {
-        outcome: 'mistake',
-      });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
+      recordAttempt(currentQ.wordId, { outcome: 'mistake' });
 
       setFeedback({
         type: 'hint',
@@ -114,36 +119,30 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
     }
   };
 
-  const handleCrossSuccess = ({ attempts }: { attempts: number; beamsUsed: number }) => {
+  const handleCrossSuccess = ({ attempts, beamsUsed }: { attempts: number; beamsUsed: number }) => {
     if (summaryResult) return;
 
     const totalPenalty = quizMistakes + Math.max(0, attempts - 1);
     const masteryStars: 1 | 2 | 3 =
       totalPenalty <= 1 ? 3 : totalPenalty <= 3 ? 2 : 1;
-    const starsEarned = 6 + (masteryStars === 3 ? 3 : masteryStars === 2 ? 1 : 0);
+    const ecoThreshold = physicsLevel === 1 ? 10 : 14;
+    const engineeringBonus = beamsUsed <= ecoThreshold ? 1 : 0;
+    const starsEarned =
+      6 + (masteryStars === 3 ? 3 : masteryStars === 2 ? 1 : 0) + engineeringBonus;
 
-    let unlockedItem: AvatarItemDef | undefined;
-    if (node.givesKey && previousVisits === 0) {
-      const rewardable = getRewardableItems(latestProfileRef.current.unlockedItems);
-      if (rewardable.length > 0) {
-        unlockedItem = rewardable[Math.floor(Math.random() * rewardable.length)];
-      }
-    }
+    const result = grantCompletionReward({
+      starsEarned,
+      masteryStars,
+      grantChestItem: node.givesKey && previousVisits === 0,
+    });
 
-    const updated = {
-      ...latestProfileRef.current,
-      stars: latestProfileRef.current.stars + starsEarned,
-      missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
-      unlockedItems: unlockedItem
-        ? [...latestProfileRef.current.unlockedItems, unlockedItem.id]
-        : latestProfileRef.current.unlockedItems,
-    };
-    latestProfileRef.current = updated;
-    onUpdateProfile(updated);
-
-    setSummaryResult({ starsEarned, masteryStars, unlockedItem });
+    setSummaryMeta({ beamsUsed, engineeringBonus });
+    setSummaryResult(result);
     setPhase('summary');
   };
+
+  const shouldHidePrompt =
+    Boolean(currentQ?.hideText) && !voiceUnavailable && !revealedListeningText;
 
   return (
     <div className="fixed inset-0 z-50 bg-sky-950/75 backdrop-blur-xs flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
@@ -193,32 +192,44 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
               />
             </div>
 
-            <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-3">
+            <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2">
               <p className="text-sm font-bold text-slate-700">{currentQ.promptPl}</p>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <AudioPromptBar
+                audioText={currentQ.audioText}
+                muted={muted}
+                theme="sky"
+                compactIcons={false}
+                listenLabel="Posłuchaj"
+                mutedLabel="Posłuchaj (🔇)"
+                listenTitle={muted ? 'Dźwięk jest wyciszony' : 'Odtwórz po angielsku'}
+                slowButtonVariant="amber"
+                extraButtons={
+                  shouldHidePrompt ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('click');
+                        setRevealedListeningText(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-900 font-bold text-xs"
+                    >
+                      <Eye className="w-4 h-4" />
+                      Pokaż napis
+                    </button>
+                  ) : undefined
+                }
+              >
                 <p className="text-2xl font-black text-sky-900">
-                  {currentQ.hideText ? '🎧 Posłuchaj lektora!' : currentQ.promptEn}
+                  {shouldHidePrompt ? '🎧 Posłuchaj lektora!' : currentQ.promptEn}
                 </p>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(currentQ.audioText, 0.92)}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                    Posłuchaj
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(currentQ.audioText, 0.65)}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs"
-                  >
-                    <Turtle className="w-4 h-4" />
-                    Wolniej
-                  </button>
-                </div>
-              </div>
+                {!shouldHidePrompt && currentQ.hideText && voiceUnavailable && (
+                  <span className="inline-flex items-center mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                    {muted
+                      ? '🔇 Dźwięk wyciszony — pokazano napis'
+                      : '🔇 Brak lektora — pokazano napis'}
+                  </span>
+                )}
+              </AudioPromptBar>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -287,47 +298,26 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
 
         {/* Faza 3: Podsumowanie */}
         {phase === 'summary' && summaryResult && (
-          <div className="text-center py-4 space-y-4">
-            <div className="text-5xl">🌉🏆</div>
-            <div>
-              <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
-                <Sparkles className="w-6 h-6 text-amber-500" />
-                Mistrz Konstrukcji: {player.name}!
-              </h3>
-              <p className="text-slate-700 font-bold mt-1">
-                Ocena mostu: {'⭐'.repeat(summaryResult.masteryStars)}
-                {'☆'.repeat(3 - summaryResult.masteryStars)} • Zdobyte gwiazdki:{' '}
-                <span className="text-amber-600">+{summaryResult.starsEarned} ⭐</span>
-              </p>
-              {node.givesKey && previousVisits === 0 && (
-                <p className="inline-flex items-center gap-1.5 text-sm font-black text-amber-700 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-full mt-2">
-                  <KeyRound className="w-4 h-4" />
-                  Zdobywasz Klucz Mostu nad Rzeką!
+          <MiniGameRewardScreen
+            icon="🌉🏆"
+            title={`Mistrz Konstrukcji: ${player.name}!`}
+            result={summaryResult}
+            ratingLabel="Ocena mostu"
+            extraContent={
+              summaryMeta && summaryMeta.engineeringBonus > 0 ? (
+                <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full mt-2">
+                  🏗️ Bonus inżynierski: +{summaryMeta.engineeringBonus} ⭐ (oszczędna konstrukcja:{' '}
+                  {summaryMeta.beamsUsed} elementów!)
                 </p>
-              )}
-            </div>
-
-            {summaryResult.unlockedItem && (
-              <div className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 font-bold text-emerald-800 text-sm">
-                <Gift className="w-5 h-5 text-amber-600" />
-                Nowy przedmiot dla awatara: {summaryResult.unlockedItem.emoji}{' '}
-                {summaryResult.unlockedItem.labelPl}!
-              </div>
-            )}
-
-            <div>
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  onComplete(summaryResult);
-                }}
-                className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
-              >
-                Wróć na Planszę Przygody!
-              </button>
-            </div>
-          </div>
+              ) : undefined
+            }
+            keyBadgeText={
+              node.givesKey && previousVisits === 0
+                ? 'Zdobywasz Klucz Mostu nad Rzeką!'
+                : undefined
+            }
+            onContinue={() => onComplete(summaryResult)}
+          />
         )}
       </div>
     </div>

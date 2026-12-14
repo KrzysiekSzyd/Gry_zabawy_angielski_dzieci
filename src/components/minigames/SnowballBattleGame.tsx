@@ -2,34 +2,27 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Eye,
-  Gift,
-  KeyRound,
   Snowflake,
-  Sparkles,
-  Turtle,
-  Volume2,
   Wind,
 } from 'lucide-react';
 import { WordItem } from '../../types/game';
-import { AvatarItemDef, getRewardableItems } from '../../data/avatarItems';
-import { getMiniGameDistractors, selectMiniGameWords } from '../../data/vocabulary';
+import {
+  CATEGORY_LABELS_PL,
+  getMiniGameDistractors,
+  selectMiniGameWords,
+} from '../../data/vocabulary';
 import { playSfx, speakEnglish } from '../../utils/audio';
-import { recordWordAttempt } from '../../utils/wordMastery';
+import { shuffleArray } from '../../utils/shuffle';
+import { useVoiceAvailability } from '../../utils/useVoiceAvailability';
 import { AvatarView } from '../AvatarView';
 import {
   SnowballPhysicsCanvas,
   SnowballTargetOption,
 } from './SnowballPhysicsCanvas';
+import { AudioPromptBar } from './shared/AudioPromptBar';
+import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
+import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
-
-function shuffleLocal<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 const WIND_PRESETS_L2 = [0.06, -0.06, 0.08, -0.07, 0.05];
 const WIND_PRESETS_L3 = [-0.12, 0.13, -0.14, 0.11, -0.15];
@@ -54,20 +47,23 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
     ])
   );
 
+  const { muted, voiceUnavailable } = useVoiceAvailability();
   const [roundIdx, setRoundIdx] = useState(0);
   const [ammoLeft, setAmmoLeft] = useState(4);
   const [ballInAir, setBallInAir] = useState(false);
   const [roundSolved, setRoundSolved] = useState(false);
   const [hadMistake, setHadMistake] = useState(false);
   const [totalMistakes, setTotalMistakes] = useState(0);
-  const [hintRevealed, setHintRevealed] = useState(false);
+  const [hintStage, setHintStage] = useState<0 | 1 | 2>(0);
+  const [usedFullHintOnRound, setUsedFullHintOnRound] = useState(false);
+  const [fullHintsUsed, setFullHintsUsed] = useState(0);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
   const [finished, setFinished] = useState<MiniGameResult | null>(null);
 
-  const latestProfileRef = useRef(player);
-  useEffect(() => {
-    latestProfileRef.current = player;
-  }, [player]);
+  const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
+    player,
+    onUpdateProfile
+  );
 
   const roundSolvedRef = useRef(false);
   const nextRoundTimerRef = useRef<number | null>(null);
@@ -85,7 +81,7 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
   const roundTargets = useMemo<SnowballTargetOption[]>(() => {
     if (!currentTarget) return [];
     const distractors = getMiniGameDistractors(currentTarget, player.englishLevel, 2);
-    return shuffleLocal([currentTarget, ...distractors]).map((w) => ({
+    return shuffleArray([currentTarget, ...distractors]).map((w) => ({
       word: w,
       isTarget: w.id === currentTarget.id,
     }));
@@ -113,11 +109,12 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
       setRoundSolved(true);
       playSfx('correct');
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-        outcome: hadMistake ? 'correct_after_mistake' : 'correct_first_try',
+      recordAttempt(currentTarget.id, {
+        outcome:
+          hadMistake || usedFullHintOnRound
+            ? 'correct_after_mistake'
+            : 'correct_first_try',
       });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
 
       setFeedback({
         type: 'ok',
@@ -131,7 +128,8 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
         nextRoundTimerRef.current = null;
         setFeedback(null);
         setHadMistake(false);
-        setHintRevealed(false);
+        setHintStage(0);
+        setUsedFullHintOnRound(false);
         setBallInAir(false);
 
         if (roundIdx + 1 < words.length) {
@@ -141,43 +139,26 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
           setRoundSolved(false);
         } else {
           playSfx('win');
+          const effectiveMistakes = totalMistakes + fullHintsUsed;
           const masteryStars: 1 | 2 | 3 =
-            totalMistakes === 0 ? 3 : totalMistakes <= 2 ? 2 : 1;
+            effectiveMistakes === 0 ? 3 : effectiveMistakes <= 2 ? 2 : 1;
           const starsEarned = 6 + (masteryStars === 3 ? 2 : 0);
 
-          let unlockedItem: AvatarItemDef | undefined;
-          if (node.givesKey && previousVisits === 0) {
-            const rewardable = getRewardableItems(latestProfileRef.current.unlockedItems);
-            if (rewardable.length > 0) {
-              unlockedItem = rewardable[Math.floor(Math.random() * rewardable.length)];
-            }
-          }
-
-          const withReward = {
-            ...latestProfileRef.current,
-            stars: latestProfileRef.current.stars + starsEarned,
-            missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
-            unlockedItems: unlockedItem
-              ? [...latestProfileRef.current.unlockedItems, unlockedItem.id]
-              : latestProfileRef.current.unlockedItems,
-          };
-          latestProfileRef.current = withReward;
-          onUpdateProfile(withReward);
-
-          setFinished({ starsEarned, masteryStars, unlockedItem });
+          const result = grantCompletionReward({
+            starsEarned,
+            masteryStars,
+            grantChestItem: node.givesKey && previousVisits === 0,
+          });
+          setFinished(result);
         }
       }, 800);
     } else {
       playSfx('wrong');
       setHadMistake(true);
       setTotalMistakes((prev) => prev + 1);
-      setHintRevealed(true);
+      setHintStage(2);
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-        outcome: 'mistake',
-      });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
+      recordAttempt(currentTarget.id, { outcome: 'mistake' });
 
       setFeedback({
         type: 'hint',
@@ -246,55 +227,82 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
               />
             </div>
 
-            <div className="rounded-2xl bg-cyan-50 border border-cyan-200 p-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-extrabold uppercase text-cyan-700">
-                  Zburz fort i traf bałwanka ze słowem:
-                </p>
-                <p className="text-xl sm:text-2xl font-black text-slate-900">
-                  {player.englishLevel >= 3 && !hintRevealed
-                    ? '🎧 Posłuchaj uważnie!'
-                    : currentTarget.en}
-                  {hintRevealed && (
-                    <span className="ml-2 text-sm font-bold text-amber-700">
-                      ({currentTarget.pl})
-                    </span>
-                  )}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentTarget.en, 0.92)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs"
-                >
-                  <Volume2 className="w-4 h-4" />
-                  Posłuchaj
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentTarget.en, 0.65)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs"
-                >
-                  <Turtle className="w-4 h-4" />
-                  Wolniej
-                </button>
-                {!hintRevealed && (
+            <AudioPromptBar
+              audioText={currentTarget.en}
+              muted={muted}
+              theme="cyan"
+              compactIcons={false}
+              slowButtonVariant="amber"
+              extraButtons={
+                hintStage < 2 ? (
                   <button
                     type="button"
                     onClick={() => {
                       playSfx('click');
-                      setHintRevealed(true);
+                      if (hintStage === 0) {
+                        setHintStage(1);
+                        speakEnglish(currentTarget.en, 0.72);
+                      } else {
+                        setHintStage(2);
+                        speakEnglish(currentTarget.en, 0.72);
+                        if (!hadMistake && !usedFullHintOnRound) {
+                          setUsedFullHintOnRound(true);
+                          setFullHintsUsed((prev) => prev + 1);
+                        }
+                      }
                     }}
                     className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-cyan-200 hover:bg-cyan-100 text-cyan-900 font-bold text-xs"
                   >
                     <Eye className="w-4 h-4" />
-                    Podpowiedź
+                    {hintStage === 0
+                      ? player.englishLevel >= 3 && !muted && !voiceUnavailable
+                        ? 'Pokaż napis'
+                        : 'Podpowiedź'
+                      : 'Znaczenie PL'}
                   </button>
+                ) : undefined
+              }
+            >
+              <p className="text-[11px] font-extrabold uppercase text-cyan-700">
+                Zburz fort i traf bałwanka ze słowem:
+              </p>
+              <p className="text-xl sm:text-2xl font-black text-slate-900">
+                {player.englishLevel >= 3 &&
+                hintStage === 0 &&
+                !muted &&
+                !voiceUnavailable
+                  ? '🎧 Posłuchaj uważnie!'
+                  : currentTarget.en}
+                {hintStage >= 2 && (
+                  <span className="ml-2 text-sm font-bold text-amber-700">
+                    ({currentTarget.pl})
+                  </span>
                 )}
-              </div>
-            </div>
+              </p>
+              {((player.englishLevel >= 3 &&
+                hintStage === 0 &&
+                (muted || voiceUnavailable)) ||
+                hintStage >= 1) && (
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  {player.englishLevel >= 3 &&
+                    hintStage === 0 &&
+                    (muted || voiceUnavailable) && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                        🔇{' '}
+                        {muted
+                          ? 'Dźwięk wyciszony — napis odkryty'
+                          : 'Brak głosu EN — napis odkryty'}
+                      </span>
+                    )}
+                  {hintStage >= 1 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-900 text-[11px] font-bold">
+                      {CATEGORY_LABELS_PL[currentTarget.category].emoji} Kategoria:{' '}
+                      {CATEGORY_LABELS_PL[currentTarget.category].label}
+                    </span>
+                  )}
+                </div>
+              )}
+            </AudioPromptBar>
 
             <SnowballPhysicsCanvas
               playerAvatar={player.avatar}
@@ -304,7 +312,9 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
               windForce={windForce}
               ammoLeft={ammoLeft}
               roundSolved={roundSolved}
-              showPolishLabels={player.englishLevel === 1 || hintRevealed}
+              showPolishLabels={
+                player.englishLevel === 1 && hintStage < 2 && !hadMistake
+              }
               onSnowballLaunched={() => {
                 setBallInAir(true);
                 setAmmoLeft((a) => Math.max(0, a - 1));
@@ -325,7 +335,7 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
                   onClick={() => {
                     playSfx('star');
                     setAmmoLeft(3);
-                    setHintRevealed(true);
+                    setHintStage((prev) => (prev < 1 ? 1 : prev));
                     speakEnglish(currentTarget.en, 0.72);
                   }}
                   className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-black text-xs sm:text-sm shadow"
@@ -353,47 +363,18 @@ export const SnowballBattleGame: React.FC<StopoverMiniGameProps> = ({
           </div>
         ) : (
           finished && (
-            <div className="text-center py-4 space-y-4">
-              <div className="text-5xl">❄️🏆</div>
-              <div>
-                <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
-                  <Sparkles className="w-6 h-6 text-amber-500" />
-                  Król / Królowa Śniegu: {player.name}!
-                </h3>
-                <p className="text-slate-700 font-bold mt-1">
-                  Ocena bitwy: {'⭐'.repeat(finished.masteryStars)}
-                  {'☆'.repeat(3 - finished.masteryStars)} • Zdobyte gwiazdki:{' '}
-                  <span className="text-amber-600">+{finished.starsEarned} ⭐</span>
-                </p>
-                {node.givesKey && previousVisits === 0 && (
-                  <p className="inline-flex items-center gap-1.5 text-sm font-black text-amber-700 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-full mt-2">
-                    <KeyRound className="w-4 h-4" />
-                    Zdobywasz Klucz Śnieżnego Wzgórza!
-                  </p>
-                )}
-              </div>
-
-              {finished.unlockedItem && (
-                <div className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 font-bold text-emerald-800 text-sm">
-                  <Gift className="w-5 h-5 text-amber-600" />
-                  Nowy przedmiot dla awatara: {finished.unlockedItem.emoji}{' '}
-                  {finished.unlockedItem.labelPl}!
-                </div>
-              )}
-
-              <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSfx('click');
-                    onComplete(finished);
-                  }}
-                  className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
-                >
-                  Wróć na Planszę Przygody!
-                </button>
-              </div>
-            </div>
+            <MiniGameRewardScreen
+              icon="❄️🏆"
+              title={`Król / Królowa Śniegu: ${player.name}!`}
+              result={finished}
+              ratingLabel="Ocena bitwy"
+              keyBadgeText={
+                node.givesKey && previousVisits === 0
+                  ? 'Zdobywasz Klucz Śnieżnego Wzgórza!'
+                  : undefined
+              }
+              onContinue={() => onComplete(finished)}
+            />
           )
         )}
       </div>

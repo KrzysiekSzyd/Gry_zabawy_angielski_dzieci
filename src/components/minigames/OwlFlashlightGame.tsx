@@ -1,10 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Eye, Flashlight, Sparkles, Turtle, Volume2 } from 'lucide-react';
+import { ArrowLeft, Eye, Flashlight } from 'lucide-react';
 import { WordItem } from '../../types/game';
 import { getMiniGameDistractors, selectMiniGameWords } from '../../data/vocabulary';
 import { playSfx, speakEnglish } from '../../utils/audio';
-import { recordWordAttempt } from '../../utils/wordMastery';
+import { shuffleArray } from '../../utils/shuffle';
+import { useVoiceAvailability } from '../../utils/useVoiceAvailability';
+import { useSafeTimeouts } from '../../utils/useSafeTimeouts';
 import { AvatarView } from '../AvatarView';
+import { AudioPromptBar } from './shared/AudioPromptBar';
+import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
+import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
 
 interface HiddenSpot {
@@ -52,15 +57,18 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
   const [finished, setFinished] = useState<MiniGameResult | null>(null);
 
+  const { scheduleTimeout } = useSafeTimeouts();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const beamOverlayRef = useRef<HTMLDivElement | null>(null);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const draggedTooFarRef = useRef(false);
+  const spotLitSinceRef = useRef<{ id: string | null; at: number }>({ id: null, at: 0 });
+  const spotLitBeforeDownRef = useRef<{ id: string | null; at: number }>({ id: null, at: 0 });
 
-  const latestProfileRef = useRef(player);
-  useEffect(() => {
-    latestProfileRef.current = player;
-  }, [player]);
+  const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
+    player,
+    onUpdateProfile
+  );
 
   const currentTarget = targets[roundIdx];
   const beamRadiusPx = physicsLevel === 1 ? 112 : physicsLevel === 2 ? 96 : 82;
@@ -70,8 +78,8 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
     const distractors = getMiniGameDistractors(currentTarget, player.englishLevel, 5);
     const allWords = [currentTarget, ...distractors];
 
-    // Przetasuj sloty pozycji na każdą rundę
-    const shuffledSlots = [...SPOT_SLOTS].sort(() => Math.random() - 0.5);
+    // Przetasuj sloty pozycji na każdą rundę (Fisher-Yates)
+    const shuffledSlots = shuffleArray(SPOT_SLOTS);
     return allWords.map((w, idx) => {
       const slot = shuffledSlots[idx % shuffledSlots.length];
       return {
@@ -85,6 +93,8 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
   }, [currentTarget, player.englishLevel, roundIdx]);
 
   useEffect(() => {
+    spotLitSinceRef.current = { id: null, at: 0 };
+    spotLitBeforeDownRef.current = { id: null, at: 0 };
     if (!finished && currentTarget) {
       const t = window.setTimeout(() => speakEnglish(currentTarget.en, 0.9), 260);
       return () => window.clearTimeout(t);
@@ -115,6 +125,9 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
       }
     }
 
+    if (closestId !== spotLitSinceRef.current.id) {
+      spotLitSinceRef.current = { id: closestId, at: performance.now() };
+    }
     setFocusedSpotId((prev) => (prev === closestId ? prev : closestId));
   };
 
@@ -125,23 +138,22 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
       setTransitionLock(true);
       playSfx('correct');
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
+      recordAttempt(currentTarget.id, {
         outcome: hadMistake ? 'correct_after_mistake' : 'correct_first_try',
       });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
 
       setFeedback({
         type: 'ok',
         text: `🦉 Huhu! Świetnie! Znalazłeś „${currentTarget.en}” (${currentTarget.pl})!`,
       });
 
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         setFeedback(null);
         setHadMistake(false);
         setShowWordText(false);
         setRevealedWrongIds([]);
         setFocusedSpotId(null);
+        spotLitSinceRef.current = { id: null, at: 0 };
         setTransitionLock(false);
 
         if (roundIdx + 1 < targets.length) {
@@ -152,14 +164,12 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
             totalMistakes === 0 ? 3 : totalMistakes <= 2 ? 2 : 1;
           const starsEarned = 4 + (masteryStars === 3 ? 2 : 0);
 
-          const withReward = {
-            ...latestProfileRef.current,
-            stars: latestProfileRef.current.stars + starsEarned,
-            missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
-          };
-          latestProfileRef.current = withReward;
-          onUpdateProfile(withReward);
-          setFinished({ starsEarned, masteryStars });
+          const result = grantCompletionReward({
+            starsEarned,
+            masteryStars,
+            grantChestItem: false,
+          });
+          setFinished(result);
         }
       }, 720);
     } else {
@@ -168,11 +178,7 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
       setTotalMistakes((prev) => prev + 1);
       setRevealedWrongIds((prev) => (prev.includes(spot.id) ? prev : [...prev, spot.id]));
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-        outcome: 'mistake',
-      });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
+      recordAttempt(currentTarget.id, { outcome: 'mistake' });
 
       setFeedback({
         type: 'hint',
@@ -182,8 +188,12 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
     }
   };
 
+  const { muted, voiceUnavailable } = useVoiceAvailability();
   const focusedSpot = spots.find((s) => s.id === focusedSpotId) || null;
-  const shouldDisplayWord = player.englishLevel === 1 || hadMistake || showWordText;
+  const shouldDisplayWord =
+    player.englishLevel === 1 || hadMistake || showWordText || voiceUnavailable;
+  const revealedByVoiceFallback =
+    player.englishLevel > 1 && !hadMistake && !showWordText && voiceUnavailable;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
@@ -221,45 +231,16 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
 
         {!finished && currentTarget ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-violet-50 border border-violet-200 rounded-2xl p-3">
-              <div className="space-y-0.5 min-w-0">
-                <p className="text-xs font-bold text-violet-700">
-                  🦉 Przesuwaj palcem po lesie i wskaż, o czym mówi Mądra Sowa!
-                </p>
-                <p className="text-base sm:text-lg font-black text-slate-900">
-                  {shouldDisplayWord ? (
-                    <>
-                      Sowa woła: <span className="text-violet-700">„{currentTarget.en}”</span>
-                      {hadMistake && (
-                        <span className="ml-1.5 text-sm font-bold text-slate-500">
-                          ({currentTarget.pl})
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span>🔊 Posłuchaj Sowy i poświeć latarką!</span>
-                  )}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentTarget.en, 0.9)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-xs"
-                >
-                  <Volume2 className="w-3.5 h-3.5" />
-                  Posłuchaj
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentTarget.en, 0.65)}
-                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-violet-200 hover:bg-violet-100 text-violet-800 font-bold text-xs"
-                >
-                  <Turtle className="w-3.5 h-3.5" />
-                  Wolniej
-                </button>
-                {!shouldDisplayWord && (
+            <AudioPromptBar
+              audioText={currentTarget.en}
+              muted={muted}
+              normalRate={0.9}
+              theme="violet"
+              listenLabel="Posłuchaj"
+              mutedLabel="Posłuchaj (🔇)"
+              listenTitle={muted ? 'Dźwięk jest wyciszony' : 'Odtwórz po angielsku'}
+              extraButtons={
+                !shouldDisplayWord ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -271,14 +252,38 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
                     <Eye className="w-3.5 h-3.5" />
                     Napis
                   </button>
+                ) : undefined
+              }
+            >
+              <p className="text-xs font-bold text-violet-700">
+                🦉 Przesuwaj palcem po lesie i wskaż, o czym mówi Mądra Sowa!
+              </p>
+              <p className="text-base sm:text-lg font-black text-slate-900">
+                {shouldDisplayWord ? (
+                  <>
+                    Sowa woła: <span className="text-violet-700">„{currentTarget.en}”</span>
+                    {hadMistake && (
+                      <span className="ml-1.5 text-sm font-bold text-slate-500">
+                        ({currentTarget.pl})
+                      </span>
+                    )}
+                    {revealedByVoiceFallback && (
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                        {muted ? '🔇 Dźwięk wyciszony' : '🔇 Brak lektora'}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span>🔊 Posłuchaj Sowy i poświeć latarką!</span>
                 )}
-              </div>
-            </div>
+              </p>
+            </AudioPromptBar>
 
             {/* Ciemna leśna polana z latarką */}
             <div
               ref={stageRef}
               onPointerDown={(e) => {
+                spotLitBeforeDownRef.current = { ...spotLitSinceRef.current };
                 pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
                 draggedTooFarRef.current = false;
                 updateBeamAtClientPos(e.clientX, e.clientY);
@@ -314,9 +319,21 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
                   <button
                     key={spot.id}
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
                       if (draggedTooFarRef.current) {
                         draggedTooFarRef.current = false;
+                        return;
+                      }
+                      const pointerAlreadyLitLongEnough =
+                        e.detail === 0
+                          ? isLit
+                          : isLit &&
+                            spotLitBeforeDownRef.current.id === spot.id &&
+                            performance.now() - spotLitBeforeDownRef.current.at >= 180;
+                      if (!pointerAlreadyLitLongEnough) {
+                        spotLitSinceRef.current = { id: spot.id, at: performance.now() };
+                        setFocusedSpotId(spot.id);
+                        playSfx('click');
                         return;
                       }
                       handlePickSpot(spot);
@@ -332,11 +349,11 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
                           ? 'z-10 scale-95 bg-rose-950/60 border border-rose-400/50 opacity-60'
                           : 'z-10 bg-slate-800/40 border border-emerald-500/20'
                     }`}
-                    aria-label={spot.word.pl}
+                    aria-label={isLit || alreadyWrong ? spot.word.pl : 'Ukryty obiekt w ciemności'}
                   >
                     <span
                       className={`text-4xl leading-none transition ${
-                        isLit ? 'opacity-100' : 'opacity-25'
+                        isLit ? 'opacity-100' : alreadyWrong ? 'opacity-55' : 'opacity-0'
                       }`}
                     >
                       {spot.word.emoji}
@@ -391,31 +408,12 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
           </>
         ) : (
           finished && (
-            <div className="text-center py-4 space-y-4">
-              <div className="text-5xl">🦉</div>
-              <div>
-                <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
-                  <Sparkles className="w-6 h-6 text-amber-500" />
-                  Mądra Sowa jest pod wrażeniem, {player.name}!
-                </h3>
-                <p className="text-slate-700 font-bold mt-1">
-                  Ocena miejsca: {'⭐'.repeat(finished.masteryStars)}
-                  {'☆'.repeat(3 - finished.masteryStars)} • Zdobyte gwiazdki:{' '}
-                  <span className="text-amber-600">+{finished.starsEarned} ⭐</span>
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  onComplete(finished);
-                }}
-                className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
-              >
-                Wróć na Planszę Przygody!
-              </button>
-            </div>
+            <MiniGameRewardScreen
+              icon="🦉"
+              title={`Mądra Sowa jest pod wrażeniem, ${player.name}!`}
+              result={finished}
+              onContinue={() => onComplete(finished)}
+            />
           )
         )}
       </div>

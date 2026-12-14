@@ -1,10 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Sparkles, Turtle, Volume2 } from 'lucide-react';
+import { ArrowLeft, Eye } from 'lucide-react';
 import { WordItem } from '../../types/game';
-import { getMiniGameDistractors, selectMiniGameWords } from '../../data/vocabulary';
+import {
+  CATEGORY_LABELS_PL,
+  getMiniGameDistractors,
+  selectMiniGameWords,
+} from '../../data/vocabulary';
 import { playSfx, speakEnglish } from '../../utils/audio';
-import { recordWordAttempt } from '../../utils/wordMastery';
+import { useVoiceAvailability } from '../../utils/useVoiceAvailability';
+import { useSafeTimeouts } from '../../utils/useSafeTimeouts';
 import { AvatarView } from '../AvatarView';
+import { AudioPromptBar } from './shared/AudioPromptBar';
+import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
+import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
 
 interface Swimmer {
@@ -31,17 +39,23 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
   onCancel,
 }) => {
   const [targets] = useState<WordItem[]>(() =>
-    selectMiniGameWords(player.englishLevel, player.wordStats, 5, [
-      'animals',
-      'food',
-      'nature',
-      'colors',
-    ])
+    selectMiniGameWords(
+      player.englishLevel,
+      player.wordStats,
+      5,
+      ['animals', 'food', 'nature', 'colors'],
+      new Set(['clo_boots'])
+    )
   );
 
+  const { muted } = useVoiceAvailability();
+  const { scheduleTimeout } = useSafeTimeouts();
   const [roundIdx, setRoundIdx] = useState(0);
   const [hadMistake, setHadMistake] = useState(false);
   const [totalMistakes, setTotalMistakes] = useState(0);
+  const [hintStage, setHintStage] = useState<0 | 1 | 2>(0);
+  const [usedFullHintOnRound, setUsedFullHintOnRound] = useState(false);
+  const [fullHintsUsed, setFullHintsUsed] = useState(0);
   const [transitionLock, setTransitionLock] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
   const [castLine, setCastLine] = useState<{ xPct: number; yPct: number; emoji: string } | null>(
@@ -49,10 +63,10 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
   );
   const [finished, setFinished] = useState<MiniGameResult | null>(null);
 
-  const latestProfileRef = useRef(player);
-  useEffect(() => {
-    latestProfileRef.current = player;
-  }, [player]);
+  const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
+    player,
+    onUpdateProfile
+  );
 
   const currentTarget = targets[roundIdx];
 
@@ -60,7 +74,12 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
 
   const initialSwimmers = useMemo<Swimmer[]>(() => {
     if (!currentTarget) return [];
-    const distractors = getMiniGameDistractors(currentTarget, player.englishLevel, 3);
+    const distractors = getMiniGameDistractors(
+      currentTarget,
+      player.englishLevel,
+      3,
+      new Set(['clo_boots'])
+    );
     const items: { word: WordItem | null; emoji: string; isTarget: boolean; isBoot: boolean }[] = [
       { word: currentTarget, emoji: currentTarget.emoji, isTarget: true, isBoot: false },
       ...distractors.map((w) => ({
@@ -145,7 +164,7 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
       emoji: swimmer.emoji,
     });
 
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       setCastLine(null);
     }, 520);
 
@@ -162,50 +181,49 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
       setTransitionLock(true);
       playSfx('correct');
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-        outcome: hadMistake ? 'correct_after_mistake' : 'correct_first_try',
+      recordAttempt(currentTarget.id, {
+        outcome:
+          hadMistake || usedFullHintOnRound
+            ? 'correct_after_mistake'
+            : 'correct_first_try',
       });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
 
       setFeedback({
         type: 'ok',
         text: `🎣 Brawo! Złowiono „${currentTarget.en}” (${currentTarget.pl})!`,
       });
 
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         setFeedback(null);
         setHadMistake(false);
+        setHintStage(0);
+        setUsedFullHintOnRound(false);
         setTransitionLock(false);
 
         if (roundIdx + 1 < targets.length) {
           setRoundIdx((prev) => prev + 1);
         } else {
           playSfx('win');
+          const effectiveMistakes = totalMistakes + fullHintsUsed;
           const masteryStars: 1 | 2 | 3 =
-            totalMistakes === 0 ? 3 : totalMistakes <= 2 ? 2 : 1;
+            effectiveMistakes === 0 ? 3 : effectiveMistakes <= 2 ? 2 : 1;
           const starsEarned = 4 + (masteryStars === 3 ? 2 : 0);
 
-          const withReward = {
-            ...latestProfileRef.current,
-            stars: latestProfileRef.current.stars + starsEarned,
-            missionsCompleted: latestProfileRef.current.missionsCompleted + 1,
-          };
-          latestProfileRef.current = withReward;
-          onUpdateProfile(withReward);
-          setFinished({ starsEarned, masteryStars });
+          const result = grantCompletionReward({
+            starsEarned,
+            masteryStars,
+            grantChestItem: false,
+          });
+          setFinished(result);
         }
       }, 700);
     } else if (swimmer.word) {
       playSfx('wrong');
       setHadMistake(true);
       setTotalMistakes((prev) => prev + 1);
+      setHintStage(2);
 
-      const updated = recordWordAttempt(latestProfileRef.current, currentTarget.id, {
-        outcome: 'mistake',
-      });
-      latestProfileRef.current = updated;
-      onUpdateProfile(updated);
+      recordAttempt(currentTarget.id, { outcome: 'mistake' });
 
       setFeedback({
         type: 'hint',
@@ -252,40 +270,54 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
         {!finished && currentTarget ? (
           <>
             {/* Pasek celu i audio */}
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-sky-50 border border-sky-200 rounded-2xl p-3">
-              <div className="space-y-0.5">
-                <p className="text-xs font-bold text-sky-700">
-                  🎣 Kliknij w wodzie pasujący obrazek! Omijaj stare buty 🥾
-                </p>
-                <p className="text-lg sm:text-xl font-black text-slate-900">
-                  Złów: <span className="text-sky-700">„{currentTarget.en}”</span>
-                  {(player.englishLevel === 1 || hadMistake) && (
-                    <span className="ml-2 text-sm font-bold text-slate-500">
-                      ({currentTarget.pl})
-                    </span>
-                  )}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentTarget.en, 0.92)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-xs"
-                >
-                  <Volume2 className="w-3.5 h-3.5" />
-                  Posłuchaj
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakEnglish(currentTarget.en, 0.65)}
-                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-800 font-bold text-xs"
-                >
-                  <Turtle className="w-3.5 h-3.5" />
-                  Wolniej
-                </button>
-              </div>
-            </div>
+            <AudioPromptBar
+              audioText={currentTarget.en}
+              muted={muted}
+              theme="sky"
+              extraButtons={
+                hintStage < 2 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      if (hintStage === 0) {
+                        setHintStage(1);
+                        speakEnglish(currentTarget.en, 0.72);
+                      } else {
+                        setHintStage(2);
+                        speakEnglish(currentTarget.en, 0.72);
+                        if (!hadMistake && !usedFullHintOnRound) {
+                          setUsedFullHintOnRound(true);
+                          setFullHintsUsed((prev) => prev + 1);
+                        }
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-100 text-sky-900 font-bold text-xs"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    {hintStage === 0 ? 'Podpowiedź' : 'Znaczenie PL'}
+                  </button>
+                ) : undefined
+              }
+            >
+              <p className="text-xs font-bold text-sky-700">
+                🎣 Kliknij w wodzie pasujący obrazek! Omijaj stare buty 🥾
+              </p>
+              <p className="text-lg sm:text-xl font-black text-slate-900">
+                Złów: <span className="text-sky-700">„{currentTarget.en}”</span>
+                {hintStage >= 2 && (
+                  <span className="ml-2 text-sm font-bold text-amber-700">
+                    ({currentTarget.pl})
+                  </span>
+                )}
+              </p>
+              {hintStage >= 1 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold">
+                  {CATEGORY_LABELS_PL[currentTarget.category].emoji} Kategoria:{' '}
+                  {CATEGORY_LABELS_PL[currentTarget.category].label}
+                </span>
+              )}
+            </AudioPromptBar>
 
             {/* Scena rzeki */}
             <div
@@ -401,31 +433,12 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
           </>
         ) : (
           finished && (
-            <div className="text-center py-4 space-y-4">
-              <div className="text-5xl">🎣</div>
-              <div>
-                <h3 className="text-2xl font-black text-emerald-700 flex items-center justify-center gap-2">
-                  <Sparkles className="w-6 h-6 text-amber-500" />
-                  Brawo, {player.name}! Świetny połów!
-                </h3>
-                <p className="text-slate-700 font-bold mt-1">
-                  Ocena miejsca: {'⭐'.repeat(finished.masteryStars)}
-                  {'☆'.repeat(3 - finished.masteryStars)} • Zdobyte gwiazdki:{' '}
-                  <span className="text-amber-600">+{finished.starsEarned} ⭐</span>
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  onComplete(finished);
-                }}
-                className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
-              >
-                Wróć na Planszę Przygody!
-              </button>
-            </div>
+            <MiniGameRewardScreen
+              icon="🎣"
+              title={`Brawo, ${player.name}! Świetny połów!`}
+              result={finished}
+              onContinue={() => onComplete(finished)}
+            />
           )
         )}
       </div>
