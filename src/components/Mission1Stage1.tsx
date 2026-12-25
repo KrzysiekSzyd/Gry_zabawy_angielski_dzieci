@@ -9,9 +9,9 @@ import { useVoiceAvailability } from '../utils/useVoiceAvailability';
 import { useSafeTimeouts } from '../utils/useSafeTimeouts';
 import { recordWordAttempt } from '../utils/wordMastery';
 
-const CarDriveGame = lazy(() =>
-  import('./CarDriveGame').then((m) => ({
-    default: m.CarDriveGame,
+const KitchenRaceGame = lazy(() =>
+  import('./KitchenRaceGame').then((m) => ({
+    default: m.KitchenRaceGame,
   }))
 );
 
@@ -401,7 +401,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
             <p className="text-xs font-bold text-slate-400 uppercase">
               {onCompleteSinglePlayer ? 'Lokacja na Planszy' : 'Misja 1 • Etap 1'}
             </p>
-            <p className="text-sm font-extrabold text-emerald-700">Leśny Rajd</p>
+            <p className="text-sm font-extrabold text-emerald-700">Kuchenny Rajd</p>
           </div>
         </header>
 
@@ -460,19 +460,19 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
         {phase === 'fuel_quiz' &&
           renderQuizCard('Zbieramy paliwo!', <Fuel className="w-4 h-4" />)}
 
-        {/* Faza 4: Jazda autem (Phaser + Matter.js) */}
+        {/* Faza 4: Wyścig po stole kuchennym (Canvas 2D) */}
         {phase === 'drive' && (
           <Suspense
             fallback={
               <div className="bg-white rounded-3xl p-8 shadow-xl border-2 border-amber-200 text-center space-y-2">
                 <p className="text-4xl animate-bounce">🏎️</p>
                 <p className="font-black text-slate-800">
-                  ⏳ Uruchamianie silnika gry rajdowej...
+                  ⏳ Uruchamianie wyścigu na stole kuchennym...
                 </p>
               </div>
             }
           >
-            <CarDriveGame
+            <KitchenRaceGame
               playerName={currentPlayer.name}
               playerAvatar={currentPlayer.avatar}
               car={selectedCar}
@@ -568,8 +568,8 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
               </h2>
               <p className="text-slate-600 font-medium mt-1">
                 {onCompleteSinglePlayer
-                  ? 'Leśny Rajd ukończony! Nagrody zapisane w profilu bohatera:'
-                  : 'Cała drużyna przejechała Leśny Rajd! Oto Wasze nagrody (zapisane na stałe):'}
+                  ? 'Kuchenny Rajd ukończony! Nagrody zapisane w profilu bohatera:'
+                  : 'Cała drużyna przejechała Kuchenny Rajd! Oto Wasze nagrody (zapisane na stałe):'}
               </p>
             </div>
 

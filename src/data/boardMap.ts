@@ -30,9 +30,9 @@ export const BOARD_NODES: BoardNodeDef[] = [
   },
   {
     id: 'car_rally',
-    namePl: 'Leśny Rajd',
+    namePl: 'Kuchenny Rajd',
     shortLabel: 'Rajd',
-    subtitlePl: 'Zbuduj auto, zatankuj paliwo i przejedź leśną trasę fizyczną (Phaser + Matter.js).',
+    subtitlePl: 'Zbuduj auto, zatankuj paliwo i ścigaj się 3 okrążenia po stole kuchennym!',
     emoji: '🚗',
     kind: 'car_rally',
     x: 185,

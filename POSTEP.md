@@ -6,18 +6,15 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-14 — Wdrożenie `PACZKA-Q4` („Wydajność, PWA, Refaktoryzacja, Kopia profili i Sklepik za `⭐`”)**
-- **Zrealizowano wszystkie 4 pozostałe pozycje z [`AUDYT_JAKOSCI.md`](AUDYT_JAKOSCI.md) oraz propozycję Sklepiku za gwiazdki (`D-021`):**
-  - **`P2-12` (Code Splitting i ~13× lżejszy start):** zamieniono statyczne importy `AdventureBoardScreen`, `Mission1Flow`, `Mission1Stage1` oraz `CarDriveGame` na `React.lazy` + `<Suspense>`; skonfigurowano `build.rolldownOptions.output.codeSplitting.groups` (`vendor-phaser`, `vendor-three`, `vendor-react`) w `vite.config.ts` — główny plik startowy `dist/assets/index-*.js` spadł z **`1 856,59 kB` do `143,52 kB`** (`41,77 kB` gzip).
-  - **`P3-01` (PWA i dostępność mobilna):** wygenerowano rastrowe ikony `public/pwa-192.png`, `public/pwa-512.png`, `public/pwa-512-maskable.png` i `public/apple-touch-icon.png` (180×180), usunięto `maximum-scale=1.0, user-scalable=no` z `index.html`, skonfigurowano Workbox (`cleanupOutdatedCaches`, `clientsClaim`, `skipWaiting`) oraz dodano baner aktualizacji `PwaUpdateBanner.tsx` (`useRegisterSW` + sprawdzanie na `visibilitychange`).
-  - **`P3-02` (Wspólne moduły i refaktoryzacja minigierek):** wydzielono `src/utils/shuffle.ts` (`shuffleArray` Fishera-Yatesa), `src/components/minigames/shared/useMiniGameProfile.ts`, `AudioPromptBar.tsx` oraz `MiniGameRewardScreen.tsx` i wdrożono je w słowniku (`vocabulary.ts`), `wordMastery.ts`, `castleMazeGenerator.ts`, `FlightCanvas3D.tsx` i wszystkich 8 minigrach z `minigames/`.
-  - **`P3-04` (Kopia zapasowa profili `.json`):** dodano `normalizeProfile`, `exportProfilesBackup`, `parseProfilesBackup` i `mergeImportedProfiles` (`'merge'` zachowujące najwyższe gwiazdki/misje/statystyki słówek i unię przedmiotów vs `'replace'`) w `src/utils/storage.ts`, modal `ProfileBackupModal.tsx` oraz przycisk `💾 Kopia` w `ProfileSelectScreen.tsx`.
-  - **Sklepik Leśnego Kupca za `⭐` z lektorem EN:** dodano 16 nowych przedmiotów sklepowych (`4` stroje, `4` czapki, `4` dodatki, `4` zwierzaki) z `shopPrice` w `src/data/avatarItems.ts` (odizolowanych od 11 nagród ze skrzyń w `getRewardableItems`), wektorowe grafiki SVG w `AvatarView.tsx` (w tym `acc_wings` za tułowiem, gwiezdne/przeciwsłoneczne okulary, muszka, nowe czapki i stroje dla Lili/Laury/własnego awatara), zakładkę `🛒 Sklepik Leśnego Kupca` z filtrami kategorii, żywą przymiarką z `speakEnglish` (bez zapisywania niekupionych rzeczy!) i reaktywną aktualizacją salda w `AvatarCreatorModal.tsx` + przycisk koszyka na kafelkach w `ProfileSelectScreen.tsx`.
-- **Weryfikacja:** `npm test` (`7` plików, `30/30` testów PASS w `2.56 s`, w tym nowe `avatarShop.test.ts`, `shuffle.test.ts` i rozszerzony `storage.test.ts`), `npx tsc --noEmit && npm run build` (`tsc -b && vite build` kod `0`, `index-*.js` `143,52 kB`, `vendor-react` `218,21 kB`, `vendor-three` `549,24 kB`, `vendor-phaser` `1 366,85 kB`, `33` wpisów PWA), testy przeglądarkowe QA na porcie `4177` (`1280×800` i `375×812`, `0` błędów konsoli/strony).
-- **Publikacja:** Zacommitowano (`beb04fc`) i wypchnięto komplet pakietów `PACZKA-Q1`–`PACZKA-Q4` na `origin/main`; workflow GitHub Actions `Deploy to GitHub Pages` (`49386162367`) zakończony sukcesem (`build` 21 s + `deploy` 11 s).
+**2026-12-22 — Podmiana gry samochodowej na *Kuchenny Rajd* w stylu *Micro Machines* (`D-022`)**
+- Usunięto starą boczną grę `src/components/CarDriveGame.tsx` i zastąpiono ją lekkim wyścigiem z góry na **Canvas 2D**: [`src/components/KitchenRaceGame.tsx`](src/components/KitchenRaceGame.tsx) + [`src/utils/kitchenTrack.ts`](src/utils/kitchenTrack.ts).
+- **Co działa:** 3 okrążenia po drewnianym stole kuchennym z ceratą w kratkę, 3 kolorowe autka AI z własnymi liniami jazdy i skalowaniem wg `physicsLevel`, rekwizyty śniadaniowe z podpisami EN (`bowl`, `cookie`, `cup`, `jam`, `milk`, `honey`, `egg`, `toaster`, `apple`, `lemon`, `salt`, `pepper`, `butter`, `spoon`), plamy mleka (drift) i miodu (spowolnienie), pasy Turbo, gwiazdki odnawiane co okrążenie, minimapa, odliczanie `3-2-1-START!`, pauza (też na `visibilitychange`) i bonus za miejsce na mecie (`+5/+3/+2/+1 ⭐`).
+- **Sterowanie:** kierunkowe **kółko sterowania** (wirtualny joystick na lewym dolnym rogu: w górę = w górę, w górę-prawo = po skosie) + przycisk **`TURBO`** (oraz klawiatura: strzałki / `WASD` + `Spacja`).
+- **Integracja i kompatybilność:** zachowano quiz z `Mission1Stage1.tsx` (części auta → wybór auta → quiz paliwa) oraz wewnętrzne ID węzła `car_rally` w `boardMap.ts` (pełna kompatybilność zapisów `localStorage`); zaktualizowano widoczne etykiety na **Kuchenny Rajd**.
+- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS, w tym nowe `src/utils/__tests__/kitchenTrack.test.ts`), `npx tsc --noEmit && npm run build` (kod `0`, lekki leniwy chunk `KitchenRaceGame-*.js` = `29,81 kB` / `10,07 kB` gzip).
 
 ## ➡️ Następne kroki (w kolejności)
-1. 🟡 Test na fizycznym telefonie (iOS/Android) nowej wersji z GitHub Pages (`https://krzysiekszyd.github.io/Gry_zabawy_angielski_dzieci/`), instalacja PWA na ekranie głównym i sprawdzenie odświeżania `PwaUpdateBanner`.
+1. 🟡 Test na fizycznym telefonie (iOS/Android) nowego **Kuchennego Rajdu** (wygoda kółka sterowania, `TURBO` i tempa autek AI) oraz aktualizacji `PwaUpdateBanner`.
 2. 💡 **Multiplayer wielourządzeniowy (Etap 2 / LIVE) + przenoszenie profilu kodem/QR** (wg `D-003`, `D-004`).
 
 ---
@@ -25,7 +22,7 @@
 ## ❓ Pytania otwarte (czekają na decyzję użytkownika)
 | ID | Pytanie | Skąd | Blokuje? |
 | :--- | :--- | :--- | :--- |
-| — | Brak otwartych pytań projektowych | — | Nie |
+| — | Brak otwartych pytań projektowych (`Q-01` rozstrzygnięte w `D-022`) | — | Nie |
 
 ---
 
@@ -70,6 +67,7 @@
 ## 📜 Historia sesji (starsze wpisy)
 | Data | Temat | Chat | Efekt |
 | :--- | :--- | :--- | :--- |
+| 2026-12-14 | Wdrożenie `PACZKA-Q4` (wydajność, `React.lazy`, PWA, refaktoryzacja, kopia profili `.json` i Sklepik za `⭐`) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P2-12`, `P3-01`, `P3-02`, `P3-04` + Sklepik (`D-021`): commit `beb04fc`, build `0`, `30/30` testów `Vitest`, deploy na GitHub Pages |
 | 2026-12-14 | Wdrożenie `PACZKA-Q3` (dopieszczanie gier, `useSafeTimeouts`, WebGL cleanup, balans Mostu/Śnieżek/Motylków/Sowy/Labiryntu/Rajdu i Strefa Treningowa) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P2-04`..`P2-11` (`D-020`): build `0`, `21/21` testów `Vitest`, QA na portach `4175`–`4176` |
 | 2026-12-14 | Wdrożenie `PACZKA-Q2` (czystość słownika, zdania, algorytm `60/20/20`, statystyki i testy `Vitest`) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P1-06`, `P2-01`..`P2-03`, `P3-03` (`D-019`): 174 unikalnych emoji, `prepositions`, 49 słów poz. 3, `firstTryCorrect`, 18 testów `Vitest` + CI; build `0`, przetestowano w przeglądarce |
 | 2026-12-14 | Wdrożenie `PACZKA-Q1` (stabilność zapisu, lektor TTS, tryb wyciszony i podpowiedzi bez spoilerów) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P1-01`..`P1-05`, `P1-07` (`D-018`): `druzyna_slow_settings_v1`, `useVoiceAvailability.ts`, poprawki pisowni w `QuestionSolver`, 2-etapowe podpowiedzi w 4 mini-grach; build `0`, przetestowano w przeglądarce |

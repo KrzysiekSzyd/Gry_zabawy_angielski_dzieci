@@ -57,7 +57,9 @@ src/
 │   ├── useVoiceAvailability.ts     # Hook React (`useSyncExternalStore`) zwracający `{ muted, voiceUnavailable }` dla trybów ze słuchu
 │   ├── storage.ts                  # Zapis/odczyt profili, `normalizeProfile`, eksport/import kopii `.json` (`exportProfilesBackup`, `parseProfilesBackup`, `mergeImportedProfiles`), ustawień i planszy
 │   ├── wordMastery.ts              # Śledzenie `firstTryCorrect` (`recordWordAttempt`) i adaptacyjny dobór `60/20/20` (transformata Schwartza, `preferredLevel`, obsługa `count <= 3`)
+│   ├── kitchenTrack.ts             # Geometria zamkniętego toru na stole kuchennym (spline, rekwizyty z podpisami EN, plamy mleka/miodu, pasy Turbo, gwiazdki)
 │   └── __tests__/
+│       ├── kitchenTrack.test.ts    # Testy geometrii toru, kolizji rekwizytów i położenia gwiazdek/elementów na jezdni
 │       ├── shuffle.test.ts         # Testy niemutowalności, wielozbioru i deterministycznego RNG dla `shuffleArray`
 │       ├── storage.test.ts         # Testy seedowania, migracji `wordStats`, eksportu/parsowania/scalania kopii `.json`, ustawień i sesji planszy
 │       ├── useSafeTimeouts.test.ts # Testy rejestru `createTimeoutRegistry` i anulowania timerów na unmount
@@ -75,9 +77,9 @@ src/
     ├── MushroomModal.tsx           # Sadzenie i otwieranie znikających Grzybków-Wiadomości
     ├── LocationChallengeModal.tsx  # Uniwersalny fallback quizowy dla węzłów bez dedykowanej mini-gry (`useSafeTimeouts`)
     ├── Mission1Flow.tsx            # Orkiestrator Misji 1 (lazy z `App.tsx`; leniwe ładowanie `Mission1Stage1` oraz tryb treningowy `isTraining`)
-    ├── Mission1Stage1.tsx          # Przebieg turowy Leśnego Rajdu (lazy; bak `40% + 4×15%`, `quizMistakes`, `compactMode`, leniwe `CarDriveGame`)
+    ├── Mission1Stage1.tsx          # Przebieg turowy Kuchennego Rajdu (lazy; bak `40% + 4×15%`, `quizMistakes`, `compactMode`, leniwe `KitchenRaceGame`)
     ├── Mission1Stage2Web.tsx       # Samodzielny Etap 2: Pajęczyna pająka Gitgita (ratowanie przyjaciela / zwierzaka, przycisk `Pokaż napis`, `useSafeTimeouts`)
-    ├── CarDriveGame.tsx            # Mini-gra jazdy autem w Phaser 4 + Matter.js (`lazy`, `compactMode` ~48–80s, kanistry `+5s + Turbo`, `⏸️ Pauza`)
+    ├── KitchenRaceGame.tsx         # Wyścig z góry po stole kuchennym (Canvas 2D, `lazy`, 3 okrążenia z 3 AI, rekwizyty EN, kółko sterowania + `TURBO`, `⏸️ Pauza`)
     └── minigames/                  # 4 mini-gry przystankowe + 3 duże mini-gry kluczowe + finał Zamku Skarbów
         ├── shared/
         │   ├── AudioPromptBar.tsx      # Wspólny pasek polecenia z przyciskami `Posłuchaj`, `Wolniej` (z obsługą `muted`) i slotem podpowiedzi
@@ -212,17 +214,16 @@ src/
 | `Wróć na Planszę Przygody!` / `Idź do Etapu 2` | Wylicza ocenę `1–3 ⭐` łączącą `quizMistakes` i zebrane gwiazdki oraz przekazuje ją z `🔑` na planszę lub przechodzi do Etapu 2 | `onCompleteSinglePlayer` / `onStageComplete` (`Mission1Stage1.tsx`) | ✅ |
 **Dane:** czyta `CAR_PARTS_POOL`, `VOCABULARY_POOL`, `wordStats` / zapisuje `stars`, `wordStats`, `reviewWords`, `unlockedItems`.
 
-### 3.8. Mini-gra jazdy autem (`CarDriveGame.tsx`)
-**Cel:** 2D fizyczna jazda samochodem po leśnym terenie (zbieranie gwiazdek, kanistrów paliwa z krótkim Turbo, skoki z ramp, rozbijanie skrzyń i okrążenia; w trybie planszy `compactMode` dynamiczny przejazd ~48–80 s z pauzą).
+### 3.8. Mini-gra wyścigowa po stole kuchennym (`KitchenRaceGame.tsx` + `kitchenTrack.ts`)
+**Cel:** Wyścig z widoku z góry w stylu *Micro Machines* (Canvas 2D, bez narzutu Phasera): 3 okrążenia po drewnianym stole kuchennym z 3 autkami AI, rekwizytami śniadaniowymi z podpisami EN, plamami mleka (drift) i miodu (spowolnienie), pasami Turbo, gwiazdkami i bonusem za miejsce na mecie.
 **Dostępny od:** Faza `drive` w `Mission1Stage1.tsx`.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
-| Silnik auta i zawieszenia | 3-punktowe zawieszenie trójkątowe, skok całego auta jednocześnie, 3 sylwetki aut z awatarem (lub portretem Lili/Laury + czapką) w kabinie, auto-prostowanie | `DriveScene.preload` / `createCar` / `handleAfterUpdate` (`CarDriveGame.tsx`) | ✅ |
-| Teren i przeszkody | Gładki teren z wektorem normalnym i paralaksą, zsynchronizowane przeszkody fizyczne (`Matter.Image`): skrzynie, kłody/głazy, rampy z gwiazdkami, pasy Turbo, błoto, kanistry (`+5s + 1.8s TURBO!` w `compactMode`), flaga METY z okrążeniami (`+5 ⭐`) | `DriveScene.buildLap` (`CarDriveGame.tsx`) | ✅ |
-| `⏸️ Pauza` / `▶️ Wznów` + auto-pauza | Zatrzymuje zegar paliwa, aktualizację `DriveScene.update` i fizykę `Matter.World` (zachowując czasy Turbo/błota) oraz automatycznie pauzuje przy przełączeniu karty (`visibilitychange`) | `applyPause` / `pauseSyncRef` (`CarDriveGame.tsx`) | ✅ |
-| `GAZ!` / `Cofnij` / `SKOK!` | Steruje autem w Phaser 4 + Matter.js (dotyk multi-touch `touch-none` i klawiatura `← → ↑ Spacja`) | `DriveScene.update` (`CarDriveGame.tsx`) | ✅ |
-| `Zakończ turę` | Kończy przejazd przed czasem i przekazuje zebrane gwiazdki | `onFinishRef` (`CarDriveGame.tsx`) | ✅ |
-**Dane:** czyta `car`, `playerAvatar`, `fuelPercent`, `physicsLevel`, `compactMode` / zwraca `starsCollected`.
+| Tor i rekwizyty kuchenne (`kitchenTrack.ts`) | Zamknięty tor Catmull-Rom (`1600×1080`, szerokość `172 px`), cerata w kratkę, linia Start/Meta, minimapa, miski/talerze/kubek/toster/sztućce/dżem/owoce z podpisami EN oraz sprawdzanie punktów kontrolnych | `TRACK_POINTS` / `KITCHEN_PROPS` / `findNearestTrackPoint` (`kitchenTrack.ts`) | ✅ |
+| Autka AI i kolizje | 3 rywali w innych kolorach z własnymi liniami jazdy i skalowaniem tempa wg `physicsLevel` (1–3), miękkie odbijanie między autami i rekwizytami | `KitchenRaceGame.tsx` | ✅ |
+| Kółko sterowania (wirtualny joystick) + `TURBO` | Kierunkowe kółko dotykowe (`touch-none`: przesunięcie w górę = w górę, w górę-prawo = po skosie) z płynnym skrętem nosa auta oraz przycisk `TURBO` (i klawiatura: strzałki / `WASD` + `Spacja`) | `handleJoystickDown` / `handleJoystickMove` (`KitchenRaceGame.tsx`) | ✅ |
+| `⏸️ Pauza` / `▶️ Wznów` + auto-pauza + `Zakończ` | Pauzuje fizykę, zegar paliwa i odliczanie (`visibilitychange`); na mecie przyznaje gwiazdki z toru + bonus za miejsce (`1.: +5 ⭐`, `2.: +3 ⭐`, `3.: +2 ⭐`, `4.: +1 ⭐`) | `togglePause` / `triggerFinishRace` (`KitchenRaceGame.tsx`) | ✅ |
+**Dane:** czyta `playerName`, `car`, `fuelPercent`, `physicsLevel`, `compactMode` / zwraca `starsCollected`.
 
 ### 3.9. Etap 2 i Orkiestrator treningu (`Mission1Stage2Web.tsx` + `Mission1Flow.tsx`)
 **Cel:** Tryb treningowy Pajęczyny pająka Gitgita (ratowanie przyjaciela lub zwierzaka na 5 nici bez farmienia przedmiotów awatara w trybie `isTraining`) albo pełna sekwencja Misji 1.

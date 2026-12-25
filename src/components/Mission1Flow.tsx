@@ -141,7 +141,7 @@ export const Mission1Flow: React.FC<Mission1FlowProps> = ({
             {isTraining
               ? 'Świetny trening ratunkowy! Zdobyte słówka zapisały się w Słowniczku.'
               : initialStage === 'stage1'
-                ? 'Misja 1 ukończona — przejechaliście Leśny Rajd i pokonaliście Angielską Pajęczynę!'
+                ? 'Misja 1 ukończona — przejechaliście Kuchenny Rajd i pokonaliście Angielską Pajęczynę!'
                 : 'Świetny ratunek w Angielskiej Pajęczynie! Oto Wasze nagrody (zapisane na stałe):'}
           </p>
         </div>

@@ -682,11 +682,11 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
     }
   };
 
-  // Jeśli aktywny gracz właśnie gra w pełny Leśny Rajd (Phaser + Matter.js)
+  // Jeśli aktywny gracz właśnie gra w Kuchenny Rajd (wyścig z góry po stole kuchennym)
   if (activeRallyMode) {
     return (
       <MiniGameErrorBoundary
-        locationName="Leśny Rajd"
+        locationName="Kuchenny Rajd"
         onExit={() => setActiveRallyMode(false)}
       >
         <React.Suspense
@@ -695,7 +695,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
               <div className="bg-white rounded-3xl px-8 py-6 shadow-xl border-2 border-sky-200 text-center space-y-2">
                 <p className="text-4xl animate-bounce">🚗</p>
                 <p className="font-black text-slate-800">
-                  ⏳ Ładowanie Leśnego Rajdu...
+                  ⏳ Ładowanie Kuchennego Rajdu...
                 </p>
               </div>
             </div>
@@ -709,7 +709,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
             onCompleteSinglePlayer={({ masteryStars }) => {
               recordLocationCompletion(currentNode, masteryStars);
               setActiveRallyMode(false);
-              showToast(`Ukończono Leśny Rajd! Możesz wracać tu wielokrotnie!`);
+              showToast(`Ukończono Kuchenny Rajd! Możesz wracać tu wielokrotnie!`);
             }}
           />
         </React.Suspense>
@@ -1414,7 +1414,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                     {currentProgress.visits > 0
                       ? 'Zagraj ponownie (1⚡)'
                       : currentNode.id === 'car_rally'
-                        ? '🚗 Jedź na Leśny Rajd (1⚡)'
+                        ? '🚗 Jedź na Kuchenny Rajd (1⚡)'
                         : currentNode.id === 'airport'
                           ? '✈️ Startuj samolotem (1⚡)'
                           : currentNode.id === 'bridge'

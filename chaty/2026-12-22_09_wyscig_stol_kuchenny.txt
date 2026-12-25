@@ -1,0 +1,65 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-22 15:56
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/2eff310e-330a-4e60-b3ab-ee2c723ab1a3
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-22 15:56]
+--------------------------------------------------------------------------------
+Ok, czy możemy podmienić grę samochodów na bardziej ekscytujące? Może jakaś gra w której jedziemy okrążenia po jakimś torze, torem może być stół kuchenny gdzie są rozłożone różne elementy i ścigamy się. Pamiętam podobna grę na pegazusie 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-22 15:56]
+--------------------------------------------------------------------------------
+Potwierdzono pomysł — to klasyk w stylu Micro Machines (wyścig z góry po stole kuchennym). Zaproponowano plan przebudowy samej mini-gry jazdy (podpiętej do istniejącego quizu w Mission1Stage1.tsx: części auta + wybór auta + quiz paliwa 60/20/20):
+- Tor z widoku z góry (Canvas 2D z lekką fizyką driftu, płynny na telefonie): drewniany stół / cerata w kratkę, przeszkody i dekoracje kuchenne (miski, talerze, kubek, toster, sztućce, dżem, ciasteczka, okruszki, solniczka).
+- Elementy toru: plamy rozlanego mleka/miodu (poślizg/spowolnienie), strzałki Turbo, gwiazdki do zbierania, linia Start/Meta z licznikiem okrążeń i 2–3 autka AI do wyprzedzania.
+- Opcjonalne dyskretne podpisy EN przy rekwizytach (milk, cup, plate, spoon, cookie, jam).
+- Sterowanie: strzałki/WASD na komputerze oraz przyciski dotykowe na telefonie.
+
+Zadano 3 pytania przed startem kodowania:
+1. Przeciwnicy i cel: wyścig 3 okrążeń z 2–3 autkami AI (+ gwiazdki) czy jazda solo na czas?
+2. Sterowanie na telefonie: auto-gaz + przyciski skrętu (◀ ▶) + TURBO, czy klasycznie osobny przycisk GAZ?
+3. Stara gra CarDriveGame.tsx: podmienić ją całkowicie w polu „Leśny Rajd” czy zostawić oba tory do wyboru (Leśny Rajd / Kuchenny Stół)?
+
+Zaktualizowano: POSTEP.md, chaty/2026-12-22_09_wyscig_stol_kuchenny.txt.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-22 15:58]
+--------------------------------------------------------------------------------
+Jakie decyzję mam do podjęcia? 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-22 15:58]
+--------------------------------------------------------------------------------
+Wypisano 3 decyzje: (1) wyścig z 2–3 autkami AI na 3 okrążenia vs solo na czas, (2) sterowanie na telefonie (auto-gaz + ◀/▶ vs osobny GAZ), (3) podmiana i usunięcie CarDriveGame.tsx vs zostawienie 2 torów.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-22 16:00]
+--------------------------------------------------------------------------------
+1. Wyścig z innymi autami. 
+2. Myślę że moze byc takie kółko na którym jest sterowanie jak do przodu to do góry jak do przodu i w prawo to się tylko przesuwa kolko
+3. Stary możemy usunąć 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-22 16:04]
+--------------------------------------------------------------------------------
+Zapisano decyzję D-022 i wdrożono nową grę wyścigową z góry po stole kuchennym (styl Micro Machines):
+- Dodano src/utils/kitchenTrack.ts (zamknięty tor Catmull-Rom 1600x1080, rekwizyty kuchenne z podpisami EN, plamy mleka/miodu, pasy Turbo, gwiazdki).
+- Dodano src/components/KitchenRaceGame.tsx (Canvas 2D, 3 okrążenia z 3 autkami AI, minimapa, odliczanie 3-2-1-START!, pauza, kierunkowe kółko sterowania + przycisk TURBO oraz klawiatura strzałki/WASD + Spacja, bonus za miejsce +5/+3/+2/+1 ⭐).
+- Dodano src/utils/__tests__/kitchenTrack.test.ts.
+- Podpięto KitchenRaceGame w Mission1Stage1.tsx, zaktualizowano etykiety na „Kuchenny Rajd” w boardMap.ts, AdventureBoardScreen.tsx, Mission1Flow.tsx i Mission1Stage1.tsx (zachowując ID car_rally), usunięto src/components/CarDriveGame.tsx.
+- Naprawiono typ SFX: playSfx('car') -> playSfx('boost') oraz użyto playSfx('lap') na nowym okrążeniu.
+- Weryfikacja: npm test (8 plików, 33/33 PASS), npx tsc --noEmit && npm run build (kod 0, KitchenRaceGame-*.js 29,81 kB / 10,07 kB gzip).
+- Zaktualizowano: DECYZJE.md, main.md, POSTEP.md, chaty/2026-12-22_09_wyscig_stol_kuchenny.txt.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-25 20:34]
+--------------------------------------------------------------------------------
+Comituj i wgraj na pages 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-25 20:34]
+--------------------------------------------------------------------------------
+Zacommitowano zmiany dotyczące Kuchennego Rajdu (D-022) i wypchnięto na origin/main, aby uruchomić wdrożenie na GitHub Pages.
