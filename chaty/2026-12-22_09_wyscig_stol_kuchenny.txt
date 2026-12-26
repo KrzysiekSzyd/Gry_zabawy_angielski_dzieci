@@ -63,3 +63,37 @@ Comituj i wgraj na pages
 [ASYSTENT — 2026-12-25 20:34]
 --------------------------------------------------------------------------------
 Zacommitowano zmiany dotyczące Kuchennego Rajdu (D-022) i wypchnięto na origin/main, aby uruchomić wdrożenie na GitHub Pages.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-25 20:40]
+--------------------------------------------------------------------------------
+W którym miejscu znajdę nowa grę? I czy możemy dodać gry na dole do testowania trony? Nawet te które są z kluczykiem? Dwa, chciałbym żeby było dodatkowe przejście do rajdu na głównej planszy bo akurat do tego pola są tylko drogi a nie 3
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-25 20:41]
+--------------------------------------------------------------------------------
+Wyjaśniono, gdzie znaleźć Kuchenny Rajd (węzeł car_rally na Planszy Przygody), dodano dodatkowe bezpośrednie przejście ['car_rally', 'owl_crossroad'] w boardMap.ts (symetryczne do mostu, z Polany Sowy prosto do Rajdu) oraz rozszerzono Strefę Treningową na dole ekranu startowego (ProfileSelectScreen.tsx + App.tsx) o szybkie przyciski testowe dla wszystkich gier z kluczykiem: Kuchenny Rajd (uruchamia od razu wyścig bez quizu), Lotnisko 3D, Most nad Rzeką i Śnieżne Wzgórze (obok Pajęczyny i Labiryntu).
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-26 07:31]
+--------------------------------------------------------------------------------
+Musisz poprawić wielkość okna gry, bo obecnie przyciski zasłaniają połowę planszy na screenie widzisz co i jak. Ekran planszy gry może być dużo większy, no i jak zagrałem to okazuje się że okrążenie jest bardzo krótkie, możesz to poprawić żeby było dłuższe
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-26 07:33]
+--------------------------------------------------------------------------------
+Poprawiono KitchenRaceGame.tsx i kitchenTrack.ts na podstawie screena z telefonu:
+1. Przeniesiono kółko sterowania i przycisk TURBO do dedykowanego panelu POD planszą (0% zasłaniania toru).
+2. Powiększono okno gry (h-[50svh] sm:h-[52svh], min-h-[320px], max-h-[560px]) z responsywnym rozmiarem Canvas i oddalonym zoomem na telefonie (0.62), żeby było widać dużo więcej toru.
+3. Wydłużono i rozbudowano tor (WORLD_W 2600 x WORLD_H 1800, 19 punktów kontrolnych, szerokość jezdni 188 px, 6 pasów Turbo, 5 plam mleka, 5 plam miodu, 18 gwiazdek co okrążenie, 15 rekwizytów z podpisami EN) oraz wydłużono czas paliwa (110–170 s).
+4. Naprawiono też etykietę 4. miejsca w HUD (🏁 4/4 zamiast 4. 4/4).
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-26 07:35]
+--------------------------------------------------------------------------------
+Tak zrób comit i wyślij na pages
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-26 07:35]
+--------------------------------------------------------------------------------
+Zacommitowano poprawki Kuchennego Rajdu (większe okno, sterowanie pod planszą, dłuższy tor 2600x1800, 🏁 4/4), przyciski testowe gier kluczowych w Strefie Treningowej oraz dodatkową drogę Polana Sowy ↔ Kuchenny Rajd i wypchnięto na origin/main.

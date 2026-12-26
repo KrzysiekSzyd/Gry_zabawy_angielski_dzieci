@@ -130,6 +130,7 @@ export const BOARD_EDGES: [string, string][] = [
   ['pine_trail', 'owl_crossroad'],
   ['car_rally', 'airport'],
   ['car_rally', 'sunny_meadow'],
+  ['car_rally', 'owl_crossroad'],
   ['owl_crossroad', 'sunny_meadow'],
   ['owl_crossroad', 'river_bend'],
   ['owl_crossroad', 'bridge'],

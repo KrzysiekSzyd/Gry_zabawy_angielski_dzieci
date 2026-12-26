@@ -139,7 +139,7 @@ src/
 | Przycisk `💾 Kopia` | Otwiera `ProfileBackupModal` do pobrania lub wczytania kopii zapasowej profili `.json` | `setBackupModalOpen` / `onImportProfiles` (`ProfileSelectScreen.tsx`, `App.tsx`) | ✅ |
 | Przycisk trudności fizyki | Ustawia `physicsLevel` (1–3) zapisywane w `druzyna_slow_settings_v1` | `onChangePhysicsLevel` (`App.tsx` / `ProfileSelectScreen.tsx`) | ✅ |
 | Przycisk dźwięku (🔊/🔇) | Wycisza lub włącza TTS i SFX oraz utrwala wybór w `druzyna_slow_settings_v1` | `handleToggleMute` (`App.tsx` / `audio.ts`) | ✅ |
-| Zwijana sekcja `⚙️ Strefa Treningowa (bez Kluczy i skrzyń)` → `🕸️ Trening: Pajęczyna` / `🏰 Trening: Labirynt` | Domyślnie zwinięta (`trainingOpen`); uruchamia trening Pajęczyny (`Mission1Flow` `isTraining`) lub Labiryntu (`quick_castle`), ucząc słówek i dając `+2–3 ⭐` bez otwierania skrzyń strojów awatara | `setTrainingOpen` / `onQuickTestWeb` / `onQuickTestCastle` (`ProfileSelectScreen.tsx`, `App.tsx`) | ✅ |
+| Zwijana sekcja `⚙️ Strefa Treningowa` → `🚗 Test: Kuchenny Rajd 🔑`, `✈️ Test: Lotnisko 3D 🔑`, `🌉 Test: Most 🔑`, `❄️ Test: Śnieżki 🔑`, `🕸️ Trening: Pajęczyna`, `🏰 Trening: Labirynt` | Domyślnie zwinięta (`trainingOpen`); pozwala 1 kliknięciem przetestować wszystkie gry kluczowe (w tym bezpośrednio `KitchenRaceGame` bez quizu), Pajęczynę i Labirynt | `setTrainingOpen` / `onQuickTest*` (`ProfileSelectScreen.tsx`, `App.tsx`) | ✅ |
 | `Kontynuuj Wyprawę!` / `Ruszamy na Misję!` + modal ostrzeżenia (`confirmOverwriteOpen`) | Wznawia zapisaną planszę albo ostrzega przed rozpoczęciem nowej wyprawy, jeśli zapisano aktywną sesję dla innej drużyny | `onStartAdventure` / `onStartNewExpedition` (`App.tsx` / `ProfileSelectScreen.tsx`) | ✅ |
 **Dane:** czyta `profiles`, `AppSettings` (`druzyna_slow_settings_v1`) i podgląd `savedBoardSession` z `localStorage` / zapisuje zmiany przez `storage.ts`.
 
@@ -219,9 +219,9 @@ src/
 **Dostępny od:** Faza `drive` w `Mission1Stage1.tsx`.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
-| Tor i rekwizyty kuchenne (`kitchenTrack.ts`) | Zamknięty tor Catmull-Rom (`1600×1080`, szerokość `172 px`), cerata w kratkę, linia Start/Meta, minimapa, miski/talerze/kubek/toster/sztućce/dżem/owoce z podpisami EN oraz sprawdzanie punktów kontrolnych | `TRACK_POINTS` / `KITCHEN_PROPS` / `findNearestTrackPoint` (`kitchenTrack.ts`) | ✅ |
+| Tor i rekwizyty kuchenne (`kitchenTrack.ts`) | Zamknięty, długi tor Catmull-Rom (`2600×1800`, szerokość `188 px`, 19 punktów kontrolnych), cerata w kratkę, linia Start/Meta, minimapa, 15 rekwizytów z podpisami EN, 6 pasów Turbo, 5 plam mleka, 5 plam miodu i 18 gwiazdek co okrążenie | `TRACK_POINTS` / `KITCHEN_PROPS` / `findNearestTrackPoint` (`kitchenTrack.ts`) | ✅ |
 | Autka AI i kolizje | 3 rywali w innych kolorach z własnymi liniami jazdy i skalowaniem tempa wg `physicsLevel` (1–3), miękkie odbijanie między autami i rekwizytami | `KitchenRaceGame.tsx` | ✅ |
-| Kółko sterowania (wirtualny joystick) + `TURBO` | Kierunkowe kółko dotykowe (`touch-none`: przesunięcie w górę = w górę, w górę-prawo = po skosie) z płynnym skrętem nosa auta oraz przycisk `TURBO` (i klawiatura: strzałki / `WASD` + `Spacja`) | `handleJoystickDown` / `handleJoystickMove` (`KitchenRaceGame.tsx`) | ✅ |
+| Duża plansza + panel sterowania POD torem | Responsywne płótno (`h-[50svh] sm:h-[52svh]`, oddalony zoom na telefonie) oraz kółko sterowania (`132×132`) i przycisk `TURBO` w osobnym panelu pod planszą (0% zasłaniania toru) + klawiatura strzałki / `WASD` + `Spacja` | `handleJoystickDown` / `handleJoystickMove` (`KitchenRaceGame.tsx`) | ✅ |
 | `⏸️ Pauza` / `▶️ Wznów` + auto-pauza + `Zakończ` | Pauzuje fizykę, zegar paliwa i odliczanie (`visibilitychange`); na mecie przyznaje gwiazdki z toru + bonus za miejsce (`1.: +5 ⭐`, `2.: +3 ⭐`, `3.: +2 ⭐`, `4.: +1 ⭐`) | `togglePause` / `triggerFinishRace` (`KitchenRaceGame.tsx`) | ✅ |
 **Dane:** czyta `playerName`, `car`, `fuelPercent`, `physicsLevel`, `compactMode` / zwraca `starsCollected`.
 

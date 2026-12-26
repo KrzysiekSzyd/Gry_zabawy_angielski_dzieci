@@ -53,6 +53,10 @@ interface ProfileSelectScreenProps {
   onStartNewExpedition: () => void;
   onQuickTestWeb: () => void;
   onQuickTestCastle: () => void;
+  onQuickTestRally: () => void;
+  onQuickTestAirport: () => void;
+  onQuickTestBridge: () => void;
+  onQuickTestSnowballs: () => void;
 }
 
 export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
@@ -73,6 +77,10 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
   onStartNewExpedition,
   onQuickTestWeb,
   onQuickTestCastle,
+  onQuickTestRally,
+  onQuickTestAirport,
+  onQuickTestBridge,
+  onQuickTestSnowballs,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
@@ -423,7 +431,75 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                   Słówka zapisują się w Słowniczku i dają małe gwiazdki treningowe (+2–3 ⭐).
                   Unikalne stroje ze skrzyń zdobywasz tylko na Planszy Przygody!
                 </p>
-                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={selectedIds.length === 0}
+                    onClick={() => {
+                      playSfx('click');
+                      onQuickTestRally();
+                    }}
+                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
+                      selectedIds.length > 0
+                        ? 'border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-900 active:scale-95'
+                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                    title="Przetestuj od razu: Kuchenny Rajd (3 okrążenia po stole kuchennym)"
+                  >
+                    🚗 Test: Kuchenny Rajd 🔑
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={selectedIds.length === 0}
+                    onClick={() => {
+                      playSfx('click');
+                      onQuickTestAirport();
+                    }}
+                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
+                      selectedIds.length > 0
+                        ? 'border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-900 active:scale-95'
+                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                    title="Przetestuj: Chmurne Lotnisko 3D"
+                  >
+                    ✈️ Test: Lotnisko 3D 🔑
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={selectedIds.length === 0}
+                    onClick={() => {
+                      playSfx('click');
+                      onQuickTestBridge();
+                    }}
+                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
+                      selectedIds.length > 0
+                        ? 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 active:scale-95'
+                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                    title="Przetestuj: Most nad Rzeką"
+                  >
+                    🌉 Test: Most 🔑
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={selectedIds.length === 0}
+                    onClick={() => {
+                      playSfx('click');
+                      onQuickTestSnowballs();
+                    }}
+                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
+                      selectedIds.length > 0
+                        ? 'border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-cyan-900 active:scale-95'
+                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                    title="Przetestuj: Śnieżne Wzgórze"
+                  >
+                    ❄️ Test: Śnieżki 🔑
+                  </button>
+
                   <button
                     type="button"
                     disabled={selectedIds.length === 0}

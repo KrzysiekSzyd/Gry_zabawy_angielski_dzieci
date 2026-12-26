@@ -14,6 +14,7 @@ import {
   updateProfile,
 } from './utils/storage';
 import { setMuted } from './utils/audio';
+import { CAR_OPTIONS } from './data/vocabulary';
 import { getBoardNode } from './data/boardMap';
 import { ProfileSelectScreen } from './components/ProfileSelectScreen';
 import { MiniGameErrorBoundary } from './components/MiniGameErrorBoundary';
@@ -30,6 +31,36 @@ const Mission1Flow = lazy(() =>
   }))
 );
 const CastleMazeGame = lazy(() => import('./components/minigames/CastleMazeGame'));
+const KitchenRaceGame = lazy(() =>
+  import('./components/KitchenRaceGame').then((m) => ({
+    default: m.KitchenRaceGame,
+  }))
+);
+const AirportFlightGame = lazy(() =>
+  import('./components/minigames/AirportFlightGame').then((m) => ({
+    default: m.AirportFlightGame,
+  }))
+);
+const BridgeBuilderGame = lazy(() =>
+  import('./components/minigames/BridgeBuilderGame').then((m) => ({
+    default: m.BridgeBuilderGame,
+  }))
+);
+const SnowballBattleGame = lazy(() =>
+  import('./components/minigames/SnowballBattleGame').then((m) => ({
+    default: m.SnowballBattleGame,
+  }))
+);
+
+type AppScreen =
+  | 'profiles'
+  | 'board'
+  | 'mission1'
+  | 'quick_rally'
+  | 'quick_airport'
+  | 'quick_bridge'
+  | 'quick_snowballs'
+  | 'quick_castle';
 
 export function App() {
   const [initialData] = useState(() => {
@@ -45,7 +76,7 @@ export function App() {
     initialData.settings.physicsLevel
   );
   const [muted, setMutedState] = useState<boolean>(initialData.settings.muted);
-  const [screen, setScreen] = useState<'profiles' | 'board' | 'mission1' | 'quick_castle'>('profiles');
+  const [screen, setScreen] = useState<AppScreen>('profiles');
   const [missionStartStage, setMissionStartStage] = useState<'stage1' | 'stage2'>('stage1');
 
   useEffect(() => {
@@ -178,6 +209,161 @@ export function App() {
       );
     }
 
+    if (screen === 'quick_rally' && activeTeam.length > 0) {
+      const player = activeTeam[0];
+      return (
+        <div className="min-h-screen bg-gradient-to-b from-amber-100 via-orange-50 to-amber-50 p-3 sm:p-5 space-y-3">
+          <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setScreen('profiles')}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-extrabold text-sm shadow-xs"
+            >
+              ← Wróć do menu
+            </button>
+            <span className="text-xs sm:text-sm font-black text-amber-900 bg-amber-200/70 px-3 py-1.5 rounded-full">
+              🚗 Tryb testowy: Kuchenny Rajd
+            </span>
+          </div>
+          <MiniGameErrorBoundary
+            locationName="Kuchenny Rajd"
+            onExit={() => setScreen('profiles')}
+          >
+            <Suspense
+              fallback={
+                <div className="max-w-md mx-auto bg-white rounded-3xl px-8 py-6 shadow-xl border-2 border-amber-200 text-center space-y-2">
+                  <p className="text-4xl animate-bounce">🏎️</p>
+                  <p className="font-black text-slate-800">
+                    ⏳ Ładowanie Kuchennego Rajdu...
+                  </p>
+                </div>
+              }
+            >
+              <KitchenRaceGame
+                playerName={player.name}
+                playerAvatar={player.avatar}
+                car={CAR_OPTIONS[0]}
+                fuelPercent={100}
+                physicsLevel={physicsLevel}
+                onFinish={() => setScreen('profiles')}
+              />
+            </Suspense>
+          </MiniGameErrorBoundary>
+        </div>
+      );
+    }
+
+    if (screen === 'quick_airport' && activeTeam.length > 0) {
+      const airportNode = getBoardNode('airport');
+      if (airportNode) {
+        return (
+          <div className="min-h-screen bg-gradient-to-b from-sky-100 via-blue-50 to-slate-100">
+            <MiniGameErrorBoundary
+              locationName="Chmurne Lotnisko"
+              onExit={() => setScreen('profiles')}
+            >
+              <Suspense
+                fallback={
+                  <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl px-8 py-6 shadow-xl border-2 border-sky-200 text-center space-y-2">
+                      <p className="text-4xl animate-bounce">✈️</p>
+                      <p className="font-black text-slate-800">
+                        ⏳ Ładowanie Chmurnego Lotniska...
+                      </p>
+                    </div>
+                  </div>
+                }
+              >
+                <AirportFlightGame
+                  node={airportNode}
+                  player={activeTeam[0]}
+                  physicsLevel={physicsLevel}
+                  previousVisits={0}
+                  onUpdateProfile={handleUpdateProfile}
+                  onCancel={() => setScreen('profiles')}
+                  onComplete={() => setScreen('profiles')}
+                />
+              </Suspense>
+            </MiniGameErrorBoundary>
+          </div>
+        );
+      }
+    }
+
+    if (screen === 'quick_bridge' && activeTeam.length > 0) {
+      const bridgeNode = getBoardNode('bridge');
+      if (bridgeNode) {
+        return (
+          <div className="min-h-screen bg-gradient-to-b from-sky-50 via-amber-50 to-slate-100">
+            <MiniGameErrorBoundary
+              locationName="Most nad Rzeką"
+              onExit={() => setScreen('profiles')}
+            >
+              <Suspense
+                fallback={
+                  <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl px-8 py-6 shadow-xl border-2 border-sky-200 text-center space-y-2">
+                      <p className="text-4xl animate-bounce">🌉</p>
+                      <p className="font-black text-slate-800">
+                        ⏳ Ładowanie Mostu nad Rzeką...
+                      </p>
+                    </div>
+                  </div>
+                }
+              >
+                <BridgeBuilderGame
+                  node={bridgeNode}
+                  player={activeTeam[0]}
+                  physicsLevel={physicsLevel}
+                  previousVisits={0}
+                  onUpdateProfile={handleUpdateProfile}
+                  onCancel={() => setScreen('profiles')}
+                  onComplete={() => setScreen('profiles')}
+                />
+              </Suspense>
+            </MiniGameErrorBoundary>
+          </div>
+        );
+      }
+    }
+
+    if (screen === 'quick_snowballs' && activeTeam.length > 0) {
+      const snowNode = getBoardNode('snowballs');
+      if (snowNode) {
+        return (
+          <div className="min-h-screen bg-gradient-to-b from-cyan-50 via-sky-50 to-slate-100">
+            <MiniGameErrorBoundary
+              locationName="Śnieżne Wzgórze"
+              onExit={() => setScreen('profiles')}
+            >
+              <Suspense
+                fallback={
+                  <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl px-8 py-6 shadow-xl border-2 border-cyan-200 text-center space-y-2">
+                      <p className="text-4xl animate-bounce">❄️</p>
+                      <p className="font-black text-slate-800">
+                        ⏳ Ładowanie Śnieżnego Wzgórza...
+                      </p>
+                    </div>
+                  </div>
+                }
+              >
+                <SnowballBattleGame
+                  node={snowNode}
+                  player={activeTeam[0]}
+                  physicsLevel={physicsLevel}
+                  previousVisits={0}
+                  onUpdateProfile={handleUpdateProfile}
+                  onCancel={() => setScreen('profiles')}
+                  onComplete={() => setScreen('profiles')}
+                />
+              </Suspense>
+            </MiniGameErrorBoundary>
+          </div>
+        );
+      }
+    }
+
     if (screen === 'quick_castle' && activeTeam.length > 0) {
       const castleNode = getBoardNode('castle');
       if (castleNode) {
@@ -246,6 +432,10 @@ export function App() {
           setScreen('mission1');
         }}
         onQuickTestCastle={() => setScreen('quick_castle')}
+        onQuickTestRally={() => setScreen('quick_rally')}
+        onQuickTestAirport={() => setScreen('quick_airport')}
+        onQuickTestBridge={() => setScreen('quick_bridge')}
+        onQuickTestSnowballs={() => setScreen('quick_snowballs')}
       />
     );
   };

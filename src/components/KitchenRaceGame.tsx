@@ -83,10 +83,10 @@ interface StarItem {
   phase: number;
 }
 
-const VIEW_W = 860;
-const VIEW_H = 500;
-const JOYSTICK_SIZE = 128;
-const JOYSTICK_MAX_R = 40;
+const DEFAULT_VIEW_W = 860;
+const DEFAULT_VIEW_H = 520;
+const JOYSTICK_SIZE = 132;
+const JOYSTICK_MAX_R = 42;
 const CHECKPOINT_COUNT = 8;
 
 const RIVAL_PRESETS: Array<{ id: string; name: string; colorHex: string; accentHex: string }> = [
@@ -107,7 +107,7 @@ const PLACE_BADGE: Record<number, string> = {
   1: '🥇',
   2: '🥈',
   3: '🥉',
-  4: '4.',
+  4: '🏁',
 };
 
 function wrapAngle(a: number): number {
@@ -729,11 +729,11 @@ function drawToyCar(ctx: CanvasRenderingContext2D, car: RacerState) {
   ctx.restore();
 }
 
-function drawMinimap(ctx: CanvasRenderingContext2D, racers: RacerState[]) {
-  const mw = 136;
-  const mh = 92;
-  const mx = VIEW_W - mw - 12;
-  const my = 12;
+function drawMinimap(ctx: CanvasRenderingContext2D, racers: RacerState[], viewW: number) {
+  const mw = viewW < 520 ? 112 : 144;
+  const mh = Math.round((mw * WORLD_H) / WORLD_W);
+  const mx = viewW - mw - 10;
+  const my = 10;
   const sx = mw / WORLD_W;
   const sy = mh / WORLD_H;
 
@@ -781,15 +781,17 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
   onFinish,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasWrapRef = useRef<HTMLDivElement>(null);
   const joystickBaseRef = useRef<HTMLDivElement>(null);
+  const viewSizeRef = useRef({ w: DEFAULT_VIEW_W, h: DEFAULT_VIEW_H });
 
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
-  // Więcej paliwa z quizu angielskiego = więcej czasu + większy startowy zapas Turbo
+  // Więcej paliwa z quizu angielskiego = więcej czasu na 3 dłuższe okrążenia + większy startowy zapas Turbo
   const totalSeconds = compactMode
-    ? Math.max(70, Math.round(65 + (fuelPercent / 100) * 45))
-    : Math.max(85, Math.round(75 + (fuelPercent / 100) * 55));
+    ? Math.max(110, Math.round(95 + (fuelPercent / 100) * 55))
+    : Math.max(125, Math.round(105 + (fuelPercent / 100) * 65));
 
   const [fuelLeft, setFuelLeft] = useState(totalSeconds);
   const [turboEnergy, setTurboEnergy] = useState(Math.min(100, Math.max(35, fuelPercent)));
@@ -1324,21 +1326,38 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
         }
       }
 
+      // Responsywny rozmiar płótna z lekkim oddaleniem na telefonie, żeby widzieć dużo toru!
+      const wrap = canvasWrapRef.current;
+      if (wrap) {
+        const rect = wrap.getBoundingClientRect();
+        const nextW = Math.max(300, Math.round(rect.width));
+        const nextH = Math.max(280, Math.round(rect.height));
+        if (nextW !== viewSizeRef.current.w || nextH !== viewSizeRef.current.h) {
+          viewSizeRef.current = { w: nextW, h: nextH };
+          canvas.width = nextW;
+          canvas.height = nextH;
+        }
+      }
+      const viewW = viewSizeRef.current.w;
+      const viewH = viewSizeRef.current.h;
+      const zoom = viewW < 560 ? 0.62 : 0.88;
+      const worldHalfW = viewW / (2 * zoom);
+      const worldHalfH = viewH / (2 * zoom);
+
       // Płynna kamera za autem gracza (z lekkim wyprzedzeniem w stronę jazdy)
       const player = racers[0];
-      const lookX = player.x + player.vx * 0.28;
-      const lookY = player.y + player.vy * 0.28;
+      const lookX = player.x + player.vx * 0.3;
+      const lookY = player.y + player.vy * 0.3;
       camX += (lookX - camX) * Math.min(1, dt * 6);
       camY += (lookY - camY) * Math.min(1, dt * 6);
-      const halfW = VIEW_W / 2;
-      const halfH = VIEW_H / 2;
-      camX = Math.max(halfW, Math.min(WORLD_W - halfW, camX));
-      camY = Math.max(halfH, Math.min(WORLD_H - halfH, camY));
+      camX = Math.max(worldHalfW, Math.min(WORLD_W - worldHalfW, camX));
+      camY = Math.max(worldHalfH, Math.min(WORLD_H - worldHalfH, camY));
 
       // Rysowanie sceny
-      ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+      ctx.clearRect(0, 0, viewW, viewH);
       ctx.save();
-      ctx.translate(Math.round(halfW - camX), Math.round(halfH - camY));
+      ctx.scale(zoom, zoom);
+      ctx.translate(Math.round(worldHalfW - camX), Math.round(worldHalfH - camY));
 
       drawTableBackground(ctx);
       drawTrackSurface(ctx);
@@ -1392,7 +1411,7 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
       ctx.restore();
 
       // Minimapa w prawym górnym rogu
-      drawMinimap(ctx, racers);
+      drawMinimap(ctx, racers, viewW);
 
       rafId = window.requestAnimationFrame(step);
     };
@@ -1456,7 +1475,7 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
           </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/80 border border-amber-300/40 font-black text-sm text-amber-200">
             <Trophy className="w-4 h-4 text-amber-400" />
-            {PLACE_BADGE[place] ?? `${place}.`} {place}/4
+            {PLACE_BADGE[place] ?? '🏁'} {place}/4
           </span>
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 font-black text-sm text-amber-200">
             <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
@@ -1474,7 +1493,7 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
                 style={{ width: `${fuelRatio}%` }}
               />
             </div>
-            <span className="text-xs font-extrabold tabular-nums w-8 text-right">{fuelLeft}s</span>
+            <span className="text-xs font-extrabold tabular-nums w-9 text-right">{fuelLeft}s</span>
           </div>
 
           <button
@@ -1501,13 +1520,16 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
         </div>
       </div>
 
-      {/* Obszar gry */}
-      <div className="relative rounded-2xl overflow-hidden border-2 border-amber-300/60 bg-amber-900 select-none">
+      {/* Duży, całkowicie niezasłonięty obszar gry */}
+      <div
+        ref={canvasWrapRef}
+        className="relative w-full h-[50svh] sm:h-[52svh] min-h-[320px] max-h-[560px] rounded-2xl overflow-hidden border-2 border-amber-300/60 bg-amber-900 select-none"
+      >
         <canvas
           ref={canvasRef}
-          width={VIEW_W}
-          height={VIEW_H}
-          className="w-full h-auto block"
+          width={DEFAULT_VIEW_W}
+          height={DEFAULT_VIEW_H}
+          className="w-full h-full block"
         />
 
         {/* Odliczanie startowe */}
@@ -1552,8 +1574,11 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
             </div>
           </div>
         )}
+      </div>
 
-        {/* Kółko sterowania (wirtualny joystick) — lewy dolny róg */}
+      {/* Dedykowany panel sterowania POD planszą — nic nie zasłania toru! */}
+      <div className="flex items-center justify-between gap-4 px-3 sm:px-6 pt-1 pb-0.5 select-none">
+        {/* Kółko sterowania (wirtualny joystick) */}
         <div
           ref={joystickBaseRef}
           onPointerDown={handleJoystickDown}
@@ -1561,16 +1586,14 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
           onPointerUp={handleJoystickUp}
           onPointerCancel={handleJoystickUp}
           style={{ width: JOYSTICK_SIZE, height: JOYSTICK_SIZE }}
-          className="touch-none absolute bottom-3 left-3 rounded-full bg-slate-900/45 border-2 border-white/45 backdrop-blur-xs flex items-center justify-center shadow-xl cursor-grab active:cursor-grabbing"
+          className="relative shrink-0 touch-none rounded-full bg-slate-900/70 border-2 border-amber-300/60 flex items-center justify-center shadow-xl cursor-grab active:cursor-grabbing"
           aria-label="Kółko sterowania autem"
         >
-          {/* Strzałki pomocnicze na obwodzie kółka */}
-          <span className="absolute top-1.5 text-[11px] font-black text-white/75 pointer-events-none">▲</span>
-          <span className="absolute bottom-1.5 text-[11px] font-black text-white/75 pointer-events-none">▼</span>
-          <span className="absolute left-2 text-[11px] font-black text-white/75 pointer-events-none">◀</span>
-          <span className="absolute right-2 text-[11px] font-black text-white/75 pointer-events-none">▶</span>
+          <span className="absolute top-1.5 text-xs font-black text-amber-100/80 pointer-events-none">▲</span>
+          <span className="absolute bottom-1.5 text-xs font-black text-amber-100/80 pointer-events-none">▼</span>
+          <span className="absolute left-2 text-xs font-black text-amber-100/80 pointer-events-none">◀</span>
+          <span className="absolute right-2 text-xs font-black text-amber-100/80 pointer-events-none">▶</span>
 
-          {/* Ruchomy środek kółka */}
           <div
             style={{
               transform: `translate(${knobOffset.x}px, ${knobOffset.y}px)`,
@@ -1581,7 +1604,12 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
           </div>
         </div>
 
-        {/* Przycisk TURBO — prawy dolny róg */}
+        {/* Krótka podpowiedź na środku (desktop / szersze ekrany) */}
+        <p className="hidden sm:block text-center text-xs font-bold text-amber-100/85 max-w-xs">
+          Przesuwaj kółko w stronę, gdzie ma jechać autko, albo użyj strzałek / WASD + Spacja (Turbo).
+        </p>
+
+        {/* Przycisk TURBO */}
         <button
           type="button"
           onPointerDown={(e) => {
@@ -1597,17 +1625,17 @@ export const KitchenRaceGame: React.FC<KitchenRaceGameProps> = ({
           onPointerLeave={() => {
             turboButtonRef.current = false;
           }}
-          className="touch-none absolute bottom-5 right-4 w-24 h-24 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 active:scale-95 border-4 border-white/80 shadow-xl flex flex-col items-center justify-center text-white font-black transition-transform"
+          className="shrink-0 touch-none w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 active:scale-95 border-4 border-white/85 shadow-xl flex flex-col items-center justify-center text-white font-black transition-transform"
         >
-          <Zap className="w-7 h-7 fill-yellow-300 text-yellow-300" />
-          <span className="text-xs tracking-wide">TURBO</span>
-          <span className="text-[10px] font-extrabold text-sky-100">{turboEnergy}%</span>
+          <Zap className="w-7 h-7 sm:w-8 sm:h-8 fill-yellow-300 text-yellow-300" />
+          <span className="text-xs sm:text-sm tracking-wide">TURBO</span>
+          <span className="text-[11px] font-extrabold text-sky-100">{turboEnergy}%</span>
         </button>
       </div>
 
-      {/* Krótka podpowiedź pod grą */}
-      <p className="text-center text-xs font-bold text-amber-100/90">
-        Przesuwaj kółko, aby prowadzić autko (góra = w górę, góra-prawo = po skosie) lub użyj strzałek / WASD + Spacja (Turbo).
+      {/* Podpowiedź pod panelem na małych ekranach */}
+      <p className="sm:hidden text-center text-[11px] font-bold text-amber-100/80">
+        Przesuwaj kółko, aby prowadzić autko (góra = w górę, skos = po skosie)
       </p>
     </div>
   );
