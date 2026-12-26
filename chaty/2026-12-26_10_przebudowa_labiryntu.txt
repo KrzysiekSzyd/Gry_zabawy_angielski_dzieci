@@ -1,0 +1,50 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-26 07:50
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/ee514a40-d1ce-4b18-81f2-3a74edb328ff
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-26 07:50]
+--------------------------------------------------------------------------------
+Rajd samochodowy jest już poprawny, teraz czas na przebudowa nie labiryntu. Chcę żeby był większy i ciekawszy ale nie musi być dużo pułapkę, powinno być tak że ok 3 zagadki pułapki żeby wyjść
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-26 07:51]
+--------------------------------------------------------------------------------
+Przeanalizowano obecny labirynt (`castleMazeGenerator.ts`, `CastleMazeCanvas.tsx`, `CastleMazeGame.tsx`, `castleMazeGenerator.test.ts`).
+Zaproponowano plan przebudowy *Labiryntu Zamku Skarbów*:
+1. Większe rozmiary siatki (13×9, 15×11, 17×13) z płynną kamerą śledzącą bohatera w dużym oknie (`h-[50svh] sm:h-[52svh]`) oraz kompaktową minimapą w rogu.
+2. 4 strefy tematyczne zamku (Dziedziniec Wejściowy, Stara Biblioteka, Komnaty z Kryształami, Sala Tronowa) z dodatkowymi pętlami/skrótami wewnątrz stref, runami przyspieszenia i ukrytymi gwiazdkami.
+3. 3 różne zagadki-pułapki strzegące przejść między strefami (Zamek Słowny — wybór/ze słuchu, Płyta Zaklęć — zdanie, Tajne Hasło — pisownia).
+4. Panel sterowania POD planszą (0% zasłaniania widoku).
+
+Zapytano użytkownika o potwierdzenie planu, styl sterowania (D-pad vs kółko jak w Rajdzie) oraz poziom pułapek ruchomych (duszki na L3).
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-26 07:54]
+--------------------------------------------------------------------------------
+A1: (Recommended) Tak, rób według tego planu (kamera + minimapa + 4 strefy + 3 różne zagadki-pułapki)
+A2: Okrągłe kółko sterowania pod planszą (jak w Kuchennym Rajdzie)
+A3: (Recommended) Bez patroli na L1–L2, tylko 2 spokojne duszki na L3 + runy przyspieszenia ⚡
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-26 07:57]
+--------------------------------------------------------------------------------
+Wdrożono przebudowę Labiryntu Zamku Skarbów (D-023):
+- `src/components/minigames/castleMazeGenerator.ts`: siatki 13×9 / 15×11 / 17×13, 4 strefy tematyczne zamku, pętle wewnątrz stref (3 zagadki-pułapki matematycznie nieomijalne), runy przyspieszenia ⚡, latarnie 🕯️ (L2–L3), dekoracje i 2 spokojne duszki na L3.
+- `src/components/minigames/CastleMazeCanvas.tsx`: duże okno (h-[50svh] sm:h-[52svh]) z płynną kamerą, kompaktową minimapą w rogu, 4 strefami kolorystycznymi, 3 wizualnymi motywami pułapek i okrągłym kółkiem sterowania POD planszą (+ dotyk mapy i strzałki/WASD).
+- `src/components/minigames/CastleMazeGame.tsx`: dopasowanie pytań choice/sentence/spelling do 3 tematycznych zagadek-pułapek (🔒 Zamek Słowny, 🪞 Płyta Zaklęć, 🛡️ Tajne Hasło), baner bieżącej strefy i komunikaty dla bonusów.
+- `src/components/minigames/__tests__/castleMazeGenerator.test.ts`: testy nowych rozmiarów, 4 stref, nieomijalności 3 bram, run i latarń.
+- Weryfikacja: `npm ci && npm test && npx tsc --noEmit && npm run build` — 8 plików, 33/33 testów PASS, build kod 0 (`CastleMazeGame-be9g2Sd-.js` = 43,58 kB / 15,13 kB gzip).
+- Zaktualizowano: DECYZJE.md, main.md, POSTEP.md, chaty/2026-12-26_10_przebudowa_labiryntu.txt.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-26 08:07]
+--------------------------------------------------------------------------------
+Tak zrób comit i wypchnij na pages
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-26 08:08]
+--------------------------------------------------------------------------------
+Zacommitowano przebudowę Labiryntu Zamku Skarbów (`D-023`) i wypchnięto na `origin/main` (uruchomiono wdrożenie GitHub Pages).

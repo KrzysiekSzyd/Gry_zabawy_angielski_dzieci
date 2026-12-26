@@ -6,15 +6,14 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-22 — Podmiana gry samochodowej na *Kuchenny Rajd* w stylu *Micro Machines* (`D-022`)**
-- Usunięto starą boczną grę `src/components/CarDriveGame.tsx` i zastąpiono ją lekkim wyścigiem z góry na **Canvas 2D**: [`src/components/KitchenRaceGame.tsx`](src/components/KitchenRaceGame.tsx) + [`src/utils/kitchenTrack.ts`](src/utils/kitchenTrack.ts).
-- **Co działa:** 3 okrążenia po drewnianym stole kuchennym z ceratą w kratkę, 3 kolorowe autka AI z własnymi liniami jazdy i skalowaniem wg `physicsLevel`, rekwizyty śniadaniowe z podpisami EN (`bowl`, `cookie`, `cup`, `jam`, `milk`, `honey`, `egg`, `toaster`, `apple`, `lemon`, `salt`, `pepper`, `butter`, `spoon`), plamy mleka (drift) i miodu (spowolnienie), pasy Turbo, gwiazdki odnawiane co okrążenie, minimapa, odliczanie `3-2-1-START!`, pauza (też na `visibilitychange`) i bonus za miejsce na mecie (`+5/+3/+2/+1 ⭐`).
-- **Sterowanie:** kierunkowe **kółko sterowania** (wirtualny joystick na lewym dolnym rogu: w górę = w górę, w górę-prawo = po skosie) + przycisk **`TURBO`** (oraz klawiatura: strzałki / `WASD` + `Spacja`).
-- **Integracja i kompatybilność:** zachowano quiz z `Mission1Stage1.tsx` (części auta → wybór auta → quiz paliwa) oraz wewnętrzne ID węzła `car_rally` w `boardMap.ts` (pełna kompatybilność zapisów `localStorage`); zaktualizowano widoczne etykiety na **Kuchenny Rajd**.
-- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS, w tym nowe `src/utils/__tests__/kitchenTrack.test.ts`), `npx tsc --noEmit && npm run build` (kod `0`, lekki leniwy chunk `KitchenRaceGame-*.js` = `29,81 kB` / `10,07 kB` gzip).
+**2026-12-26 — Przebudowa *Labiryntu Zamku Skarbów* (`D-023`)**
+- Rozbudowano [`castleMazeGenerator.ts`](src/components/minigames/castleMazeGenerator.ts): większe siatki (`13×9` / `15×11` / `17×13`), **4 strefy tematyczne** (*Dziedziniec Wejściowy*, *Stara Biblioteka*, *Komnaty Kryształów*, *Sala Tronowa*), dodatkowe pętle wewnątrz stref (testowane, że nie omijają bram), runy przyspieszenia `⚡`, latarnie `🕯️` (L2–L3), dekoracje zamkowe i 2 spokojne duszki wyłącznie na L3.
+- Przebudowano [`CastleMazeCanvas.tsx`](src/components/minigames/CastleMazeCanvas.tsx): duże okno gry (`h-[50svh] sm:h-[52svh]`) z **płynną kamerą śledzącą bohatera**, kompaktową **minimapą** w prawym górnym rogu, kolorowymi strefami i **okrągłym kółkiem sterowania POD planszą** (jak w Kuchennym Rajdzie; 0% zasłaniania labiryntu) + dotyk mapy + strzałki/`WASD`.
+- Zaktualizowano [`CastleMazeGame.tsx`](src/components/minigames/CastleMazeGame.tsx): **3 różne obowiązkowe zagadki-pułapki** dopasowane do typów pytań (`🔒 Zamek Słowny` — wybór, `🪞 Płyta Zaklęć` — zdanie, `🛡️ Tajne Hasło` — pisownia), wskaźnik bieżącej strefy i komunikaty dla `⚡`/`🕯️`.
+- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS, w tym rozszerzone `castleMazeGenerator.test.ts`), `npx tsc --noEmit && npm run build` (kod `0`, chunk `CastleMazeGame-be9g2Sd-.js` = `43,58 kB` / `15,13 kB` gzip).
 
 ## ➡️ Następne kroki (w kolejności)
-1. 🟡 Test na fizycznym telefonie (iOS/Android) nowego **Kuchennego Rajdu** (wygoda kółka sterowania, `TURBO` i tempa autek AI) oraz aktualizacji `PwaUpdateBanner`.
+1. 🟡 Test na fizycznym telefonie (iOS/Android) przebudowanego **Labiryntu Zamku Skarbów** (kamera, minimapa, kółko sterowania, 3 zagadki-pułapki) oraz zatwierdzenie wysłania na GitHub Pages.
 2. 💡 **Multiplayer wielourządzeniowy (Etap 2 / LIVE) + przenoszenie profilu kodem/QR** (wg `D-003`, `D-004`).
 
 ---
