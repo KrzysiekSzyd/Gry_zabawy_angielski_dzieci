@@ -50,6 +50,7 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
   const [summaryMeta, setSummaryMeta] = useState<{
     beamsUsed: number;
     engineeringBonus: number;
+    starsCollected: number;
   } | null>(null);
 
   const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
@@ -119,7 +120,15 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
     }
   };
 
-  const handleCrossSuccess = ({ attempts, beamsUsed }: { attempts: number; beamsUsed: number }) => {
+  const handleCrossSuccess = ({
+    attempts,
+    beamsUsed,
+    starsCollected = 0,
+  }: {
+    attempts: number;
+    beamsUsed: number;
+    starsCollected?: number;
+  }) => {
     if (summaryResult) return;
 
     const totalPenalty = quizMistakes + Math.max(0, attempts - 1);
@@ -128,7 +137,10 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
     const ecoThreshold = physicsLevel === 1 ? 10 : 14;
     const engineeringBonus = beamsUsed <= ecoThreshold ? 1 : 0;
     const starsEarned =
-      6 + (masteryStars === 3 ? 3 : masteryStars === 2 ? 1 : 0) + engineeringBonus;
+      6 +
+      (masteryStars === 3 ? 3 : masteryStars === 2 ? 1 : 0) +
+      engineeringBonus +
+      starsCollected;
 
     const result = grantCompletionReward({
       starsEarned,
@@ -136,7 +148,7 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
       grantChestItem: node.givesKey && previousVisits === 0,
     });
 
-    setSummaryMeta({ beamsUsed, engineeringBonus });
+    setSummaryMeta({ beamsUsed, engineeringBonus, starsCollected });
     setSummaryResult(result);
     setPhase('summary');
   };
@@ -304,11 +316,20 @@ export const BridgeBuilderGame: React.FC<StopoverMiniGameProps> = ({
             result={summaryResult}
             ratingLabel="Ocena mostu"
             extraContent={
-              summaryMeta && summaryMeta.engineeringBonus > 0 ? (
-                <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full mt-2">
-                  🏗️ Bonus inżynierski: +{summaryMeta.engineeringBonus} ⭐ (oszczędna konstrukcja:{' '}
-                  {summaryMeta.beamsUsed} elementów!)
-                </p>
+              summaryMeta && (summaryMeta.engineeringBonus > 0 || summaryMeta.starsCollected > 0) ? (
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+                  {summaryMeta.starsCollected > 0 && (
+                    <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-amber-800 bg-amber-50 border border-amber-300 px-3.5 py-1.5 rounded-full">
+                      ⭐ Gwiazdki na moście: +{summaryMeta.starsCollected} ⭐
+                    </p>
+                  )}
+                  {summaryMeta.engineeringBonus > 0 && (
+                    <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full">
+                      🏗️ Bonus inżynierski: +{summaryMeta.engineeringBonus} ⭐ (oszczędna konstrukcja:{' '}
+                      {summaryMeta.beamsUsed} elementów!)
+                    </p>
+                  )}
+                </div>
               ) : undefined
             }
             keyBadgeText={

@@ -14,12 +14,15 @@ import { MiniGameRewardScreen } from './shared/MiniGameRewardScreen';
 import { useMiniGameProfile } from './shared/useMiniGameProfile';
 import { MiniGameResult, StopoverMiniGameProps } from './types';
 
+import { shuffleArray } from '../../utils/shuffle';
+
 interface FallingDrop {
   id: string;
-  word: WordItem | null; // null = szyszka (przeszkoda)
+  word: WordItem | null; // null = szyszka lub bonusowa gwiazdka
   emoji: string;
   isTarget: boolean;
   isPinecone: boolean;
+  isStar: boolean;
   xPct: number;
   yPct: number;
   speedPct: number;
@@ -65,6 +68,7 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
   const totalMistakesRef = useRef(0);
   const usedFullHintRef = useRef(false);
   const fullHintsUsedRef = useRef(0);
+  const bonusStarsRef = useRef(0);
   const roundIdxRef = useRef(0);
 
   const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
@@ -141,33 +145,65 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
     setDrops([]);
     spawnCounterRef.current = 0;
 
-    const distractors = getMiniGameDistractors(currentTarget, player.englishLevel, 4);
+    const distractors = getMiniGameDistractors(currentTarget, player.englishLevel, 5);
+    const lanes = [15, 32, 50, 68, 85];
+    let lastLaneIdx = -1;
+    let spawnBatch: Array<'target' | 'distractor' | 'pinecone' | 'star'> = [];
+    let batchNumber = 0;
+
+    const refillBatch = () => {
+      const items: Array<'target' | 'distractor' | 'pinecone' | 'star'> = [
+        'target',
+        'distractor',
+        'distractor',
+        'distractor',
+        Math.random() < 0.35 && bonusStarsRef.current < 3 ? 'star' : 'pinecone',
+      ];
+      let shuffled = shuffleArray(items);
+      // W pierwszej paczce danej rundy poprawna odpowiedź NIGDY nie spada jako pierwsza!
+      if (batchNumber === 0 && shuffled[0] === 'target') {
+        const swapIdx = 1 + Math.floor(Math.random() * (shuffled.length - 1));
+        const copy = [...shuffled];
+        [copy[0], copy[swapIdx]] = [copy[swapIdx], copy[0]];
+        shuffled = copy;
+      }
+      batchNumber += 1;
+      spawnBatch = shuffled;
+    };
 
     const createDrop = (): FallingDrop => {
+      if (spawnBatch.length === 0) refillBatch();
+      const kind = spawnBatch.shift()!;
       const step = spawnCounterRef.current++;
-      // Co drugi spadający element to gwarantowany cel, czasem szyszka, reszta dystraktory
-      const isTarget = step % 2 === 0;
-      const isPinecone = !isTarget && step % 5 === 3;
-      const randWrong = distractors[step % Math.max(1, distractors.length)] || currentTarget;
 
-      // Dobierz xPct tak, aby kolejne dropy nie spadały na siebie
-      const lanes = [16, 33, 50, 67, 84];
-      const laneIdx = (step * 2 + Math.floor(Math.random() * 2)) % lanes.length;
+      const isTarget = kind === 'target';
+      const isPinecone = kind === 'pinecone';
+      const isStar = kind === 'star';
+      const randWrong =
+        distractors.length > 0
+          ? distractors[Math.floor(Math.random() * distractors.length)]
+          : currentTarget;
+
+      // Dobierz tor tak, aby nie powtarzał się z poprzednim elementem
+      const laneChoices = [0, 1, 2, 3, 4].filter((idx) => idx !== lastLaneIdx);
+      const laneIdx = laneChoices[Math.floor(Math.random() * laneChoices.length)] ?? 0;
+      lastLaneIdx = laneIdx;
       const xPct = lanes[laneIdx] + (Math.random() * 6 - 3);
 
       return {
         id: `drop_${roundIdxRef.current}_${step}_${Math.random().toString(36).slice(2, 5)}`,
-        word: isPinecone ? null : isTarget ? currentTarget : randWrong,
-        emoji: isPinecone ? '🌰' : isTarget ? currentTarget.emoji : randWrong.emoji,
+        word: isPinecone || isStar ? null : isTarget ? currentTarget : randWrong,
+        emoji: isStar ? '⭐' : isPinecone ? '🌰' : isTarget ? currentTarget.emoji : randWrong.emoji,
         isTarget,
         isPinecone,
+        isStar,
         xPct: Math.max(11, Math.min(89, xPct)),
         yPct: -8,
-        speedPct: fallSpeedBase + Math.random() * 5,
+        speedPct: fallSpeedBase + Math.random() * 9,
       };
     };
 
-    // Startuj od 1 elementu od razu
+    // Startuj od 1 losowego elementu (dystraktor/szyszka/gwiazdka, nigdy cel!)
     const firstDrop = createDrop();
     dropsRef.current = [firstDrop];
     setDrops([firstDrop]);
@@ -209,7 +245,14 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
 
           if (caught) {
             listChanged = true;
-            if (d.isPinecone) {
+            if (d.isStar) {
+              playSfx('star');
+              bonusStarsRef.current = Math.min(3, bonusStarsRef.current + 1);
+              setFeedback({
+                type: 'ok',
+                text: '⭐ Bonusowa gwiazdka złapana (+1 ⭐ na koniec)!',
+              });
+            } else if (d.isPinecone) {
               playSfx('mud');
               setFeedback({
                 type: 'hint',
@@ -248,7 +291,8 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
                   const mistakes = totalMistakesRef.current + fullHintsUsedRef.current;
                   const masteryStars: 1 | 2 | 3 =
                     mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
-                  const starsEarned = 4 + (masteryStars === 3 ? 2 : 0);
+                  const starsEarned =
+                    4 + (masteryStars === 3 ? 2 : 0) + bonusStarsRef.current;
 
                   const result = grantCompletionReward({
                     starsEarned,
@@ -431,9 +475,11 @@ export const PineBasketGame: React.FC<StopoverMiniGameProps> = ({
                   }}
                   style={{ left: `${d.xPct}%`, top: `${d.yPct}%` }}
                   className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-2xl flex items-center justify-center shadow-md border-2 ${
-                    d.isPinecone
-                      ? 'bg-amber-100 border-amber-500'
-                      : 'bg-white/95 border-emerald-300'
+                    d.isStar
+                      ? 'bg-yellow-100 border-yellow-400 shadow-amber-300/70'
+                      : d.isPinecone
+                        ? 'bg-amber-100 border-amber-500'
+                        : 'bg-white/95 border-emerald-300'
                   }`}
                 >
                   <span className="text-3xl leading-none">{d.emoji}</span>

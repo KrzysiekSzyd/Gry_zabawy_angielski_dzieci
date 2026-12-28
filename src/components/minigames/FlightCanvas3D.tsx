@@ -320,9 +320,9 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x7dd3fc);
-    scene.fog = new THREE.FogExp2(0xbae6fd, 0.0085);
+    scene.fog = new THREE.FogExp2(0xbae6fd, 0.0062);
 
-    const camera = new THREE.PerspectiveCamera(58, initW / initH, 0.1, 220);
+    const camera = new THREE.PerspectiveCamera(58, initW / initH, 0.1, 260);
     camera.position.set(0, 3.4, 11.5);
     camera.lookAt(0, 0.6, -24);
 
@@ -530,7 +530,7 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
     let activeStars: ActiveStar[] = [];
     let activeTextures: THREE.Texture[] = [];
     let isFinishArch = false;
-    let waveZ = -88;
+    let waveZ = -148;
     let waveResolved = false;
 
     const flightSpeed = physicsLevel === 1 ? 22 : physicsLevel === 2 ? 28 : 34;
@@ -564,7 +564,7 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
         waveDataRef.current;
 
       isFinishArch = isFinish;
-      waveZ = -88;
+      waveZ = isFinish ? -105 : -148;
       waveResolved = false;
 
       if (isFinish) {
@@ -630,28 +630,32 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
         activeGates.push({ x: gx, y: gy, radius: ringRadius, option: opt });
       });
 
-      // Złote gwiazdki ⭐ na trasie przed bramkami
-      const starCount = 2;
+      // Złote gwiazdki ⭐ ułożone w efektowną falującą wstęgę na długiej trasie przed bramkami
+      const starCount = physicsLevel === 1 ? 5 : 6;
+      const ribbonPhase = Math.random() * Math.PI * 2;
       for (let s = 0; s < starCount; s++) {
-        const sx = (Math.random() - 0.5) * 11.5;
-        const sy = -1.2 + Math.random() * 3.4;
-        const sz = 24 + s * 22; // w układzie waveGroup (czyli przed bramkami od strony gracza)
+        const t = s / Math.max(1, starCount - 1);
+        const sx = Math.sin(ribbonPhase + t * Math.PI * 1.8) * 4.9;
+        const sy = Math.cos(ribbonPhase * 0.7 + t * Math.PI * 1.4) * 1.8 + 0.2;
+        const sz = 22 + t * 94; // rozłożone między z=22 a z=116 przed bramkami
         const starMesh = new THREE.Mesh(starGeo, starMat);
         starMesh.position.set(sx, sy, sz);
         waveGroup.add(starMesh);
         activeStars.push({ mesh: starMesh, x: sx, y: sy, z: sz, collected: false });
       }
 
-      // Przeszkody między bramkami (zawsze zostawiają bezpieczny przelot!)
-      const obstacleCount = physicsLevel === 1 ? 1 : physicsLevel === 2 ? 2 : 3;
-      const obsLanes = shuffleArray([-4.2, 0, 4.2, -2.5, 2.5]);
+      // Różnorodne przeszkody między bramkami (zawsze zostawiają bezpieczny korytarz!)
+      const obstacleCount = physicsLevel === 1 ? 3 : physicsLevel === 2 ? 4 : 5;
+      const obsLanes = shuffleArray([-5.0, -2.5, 0, 2.5, 5.0]);
+      const extraSkyEmojis = ['🪁', '🦅', '🛸'];
       for (let o = 0; o < obstacleCount; o++) {
         const ox = obsLanes[o % obsLanes.length];
-        const oy = o % 2 === 0 ? 1.5 : -1.4;
-        const oz = 18 + o * 18;
+        const oy = o % 3 === 0 ? 1.85 : o % 3 === 1 ? -1.45 : 0.25;
+        const oz = 24 + o * (92 / Math.max(1, obstacleCount));
         const obsGrp = new THREE.Group();
+        const obsKind = o % 3;
 
-        if (physicsLevel === 1 || o % 2 === 1) {
+        if (obsKind === 0) {
           // Kolorowy balon
           const bColor = balloonColors[o % balloonColors.length];
           const bulb = new THREE.Mesh(
@@ -666,7 +670,7 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
           );
           basket.position.y = -1.75;
           obsGrp.add(basket);
-        } else {
+        } else if (obsKind === 1) {
           // Chmura burzowa ⚡
           for (let c = 0; c < 3; c++) {
             const puff = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 10), stormMat);
@@ -681,6 +685,24 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
           bolt.scale.set(1.8, 1.15, 1);
           bolt.position.set(0, -1.15, 0.2);
           obsGrp.add(bolt);
+        } else {
+          // Dodatkowa powietrzna przeszkoda (latawiec / orzeł / spodek)
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(1.15, 0.14, 10, 24),
+            new THREE.MeshLambertMaterial({
+              color: 0xf43f5e,
+              emissive: 0xbe123c,
+              emissiveIntensity: 0.3,
+            })
+          );
+          obsGrp.add(ring);
+          const skyTex = makeEmojiSpriteTexture(extraSkyEmojis[o % extraSkyEmojis.length]);
+          activeTextures.push(skyTex);
+          const skySprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: skyTex, transparent: true })
+          );
+          skySprite.scale.set(2.3, 2.3, 1);
+          obsGrp.add(skySprite);
         }
 
         obsGrp.position.set(ox, oy, oz);
@@ -690,7 +712,7 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
           x: ox,
           y: oy,
           z: oz,
-          radius: 1.45,
+          radius: 1.4,
           hit: false,
         });
       }

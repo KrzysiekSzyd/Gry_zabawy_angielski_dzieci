@@ -72,6 +72,8 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
   const [mistakenWordIds, setMistakenWordIds] = useState<string[]>([]);
   const [totalMistakes, setTotalMistakes] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bonusStars, setBonusStars] = useState(0);
   const [transitionLock, setTransitionLock] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
   const [finished, setFinished] = useState<MiniGameResult | null>(null);
@@ -91,6 +93,12 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
       setTransitionLock(true);
       playSfx('star');
 
+      const nextStreak = streak + 1;
+      const earnedComboStar = nextStreak % 3 === 0 && bonusStars < 2;
+      const nextBonusStars = earnedComboStar ? bonusStars + 1 : bonusStars;
+      setStreak(nextStreak);
+      setBonusStars(nextBonusStars);
+
       recordAttempt(leftWord.id, {
         outcome: mistakenWordIds.includes(leftWord.id)
           ? 'correct_after_mistake'
@@ -103,7 +111,9 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
       setSelectedRightId(null);
       setFeedback({
         type: 'ok',
-        text: `🦋 Para złapana! „${leftWord.en}” = ${leftWord.emoji} (${leftWord.pl})!`,
+        text: earnedComboStar
+          ? `🔥 Seria ×${nextStreak}! „${leftWord.en}” = ${leftWord.emoji} (+1 ⭐ bonus)!`
+          : `🦋 Para złapana! „${leftWord.en}” = ${leftWord.emoji} (${leftWord.pl})!`,
       });
 
       scheduleTimeout(() => {
@@ -123,7 +133,7 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
             playSfx('win');
             const masteryStars: 1 | 2 | 3 =
               totalMistakes === 0 ? 3 : totalMistakes <= 2 ? 2 : 1;
-            const starsEarned = 4 + (masteryStars === 3 ? 2 : 0);
+            const starsEarned = 4 + (masteryStars === 3 ? 2 : 0) + nextBonusStars;
 
             const result = grantCompletionReward({
               starsEarned,
@@ -137,6 +147,7 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
     } else {
       setTransitionLock(true);
       playSfx('wrong');
+      setStreak(0);
       setTotalMistakes((prev) => prev + 1);
       setMistakenWordIds((prev) =>
         Array.from(new Set([...prev, leftWord.id, rightWord.id]))
@@ -217,10 +228,20 @@ export const MeadowButterfliesGame: React.FC<StopoverMiniGameProps> = ({
 
         {!finished ? (
           <>
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center">
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2 text-center">
               <p className="text-xs sm:text-sm font-bold text-amber-900">
                 🦋 Kliknij motylka z obrazkiem i dopasuj go do kwiatka z angielską nazwą!
               </p>
+              {streak >= 2 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-orange-100 border border-orange-300 text-orange-800 text-[11px] font-black">
+                  🔥 Seria ×{streak}
+                </span>
+              )}
+              {bonusStars > 0 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-yellow-100 border border-yellow-400 text-amber-900 text-[11px] font-black">
+                  +{bonusStars} ⭐ bonus
+                </span>
+              )}
             </div>
 
             <div

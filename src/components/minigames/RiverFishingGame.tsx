@@ -17,14 +17,16 @@ import { MiniGameResult, StopoverMiniGameProps } from './types';
 
 interface Swimmer {
   id: string;
-  word: WordItem | null; // null = stary but (przeszkoda)
+  word: WordItem | null; // null = stary but lub złota rybka
   emoji: string;
   isTarget: boolean;
   isBoot: boolean;
+  isGoldenFish: boolean;
   lane: number; // 0, 1, 2
   dir: 1 | -1;
   speed: number;
   xPct: number;
+  phase: number;
 }
 
 const LANE_Y_PCT = [34, 58, 80];
@@ -56,12 +58,14 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
   const [hintStage, setHintStage] = useState<0 | 1 | 2>(0);
   const [usedFullHintOnRound, setUsedFullHintOnRound] = useState(false);
   const [fullHintsUsed, setFullHintsUsed] = useState(0);
+  const [goldenCaughtIds, setGoldenCaughtIds] = useState<string[]>([]);
   const [transitionLock, setTransitionLock] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
   const [castLine, setCastLine] = useState<{ xPct: number; yPct: number; emoji: string } | null>(
     null
   );
   const [finished, setFinished] = useState<MiniGameResult | null>(null);
+  const bonusStarsRef = useRef(0);
 
   const { recordAttempt, grantCompletionReward } = useMiniGameProfile(
     player,
@@ -70,7 +74,7 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
 
   const currentTarget = targets[roundIdx];
 
-  const baseSpeed = physicsLevel === 1 ? 13 : physicsLevel === 2 ? 18 : 24;
+  const baseSpeed = physicsLevel === 1 ? 14 : physicsLevel === 2 ? 21 : 28;
 
   const initialSwimmers = useMemo<Swimmer[]>(() => {
     if (!currentTarget) return [];
@@ -80,32 +84,52 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
       3,
       new Set(['clo_boots'])
     );
-    const items: { word: WordItem | null; emoji: string; isTarget: boolean; isBoot: boolean }[] = [
-      { word: currentTarget, emoji: currentTarget.emoji, isTarget: true, isBoot: false },
+    const items: {
+      word: WordItem | null;
+      emoji: string;
+      isTarget: boolean;
+      isBoot: boolean;
+      isGoldenFish: boolean;
+    }[] = [
+      { word: currentTarget, emoji: currentTarget.emoji, isTarget: true, isBoot: false, isGoldenFish: false },
       ...distractors.map((w) => ({
         word: w,
         emoji: w.emoji,
         isTarget: false,
         isBoot: false,
+        isGoldenFish: false,
       })),
-      { word: null, emoji: '🥾', isTarget: false, isBoot: true },
+      { word: null, emoji: '🥾', isTarget: false, isBoot: true, isGoldenFish: false },
     ];
 
+    // W rundzie 2 i 4 przepływa bonusowa złota rybka (+1 ⭐)
+    if (roundIdx === 1 || roundIdx === 3) {
+      items.push({
+        word: null,
+        emoji: '🐠',
+        isTarget: false,
+        isBoot: false,
+        isGoldenFish: true,
+      });
+    }
+
     // Rozłóż równomiernie na starcie, żeby elementy nie nachodziły na siebie
-    const lanes = [0, 1, 2, 0, 1];
+    const lanes = [0, 1, 2, 0, 1, 2];
     return items.map((item, idx) => {
       const lane = lanes[idx % lanes.length];
       const dir: 1 | -1 = lane % 2 === 0 ? 1 : -1;
       return {
-        id: `${roundIdx}_${idx}_${item.word?.id || 'boot'}`,
+        id: `${roundIdx}_${idx}_${item.isGoldenFish ? 'gold' : item.word?.id || 'boot'}`,
         word: item.word,
         emoji: item.emoji,
         isTarget: item.isTarget,
         isBoot: item.isBoot,
+        isGoldenFish: item.isGoldenFish,
         lane,
         dir,
-        speed: baseSpeed + (idx % 3) * 2.5,
-        xPct: (idx * 20 + 10) % 92,
+        speed: item.isGoldenFish ? baseSpeed * 1.28 : baseSpeed + (idx % 3) * 2.8,
+        xPct: (idx * 17 + 10) % 92,
+        phase: idx * 1.3,
       };
     });
   }, [currentTarget, player.englishLevel, roundIdx, baseSpeed]);
@@ -125,7 +149,7 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
     }
   }, [roundIdx, finished, currentTarget]);
 
-  // Płynna pętla animacji płynących rybek/przedmiotów przez bezpośredni DOM transform
+  // Płynna pętla animacji płynących rybek z falowaniem góra-dół
   useEffect(() => {
     if (finished) return;
     let rafId = 0;
@@ -143,8 +167,9 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
         }
         const el = swimmerElsRef.current[s.id];
         if (el) {
+          const bob = Math.sin(now * 0.004 + s.phase) * 3.1;
           el.style.left = `${s.xPct}%`;
-          el.style.top = `${LANE_Y_PCT[s.lane]}%`;
+          el.style.top = `${LANE_Y_PCT[s.lane] + bob}%`;
         }
       }
 
@@ -167,6 +192,19 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
     scheduleTimeout(() => {
       setCastLine(null);
     }, 520);
+
+    if (swimmer.isGoldenFish) {
+      if (!goldenCaughtIds.includes(swimmer.id)) {
+        playSfx('star');
+        bonusStarsRef.current = Math.min(2, bonusStarsRef.current + 1);
+        setGoldenCaughtIds((prev) => [...prev, swimmer.id]);
+        setFeedback({
+          type: 'ok',
+          text: `✨ Złota rybka złowiona (+1 ⭐)! Teraz złów „${currentTarget.en}”!`,
+        });
+      }
+      return;
+    }
 
     if (swimmer.isBoot) {
       playSfx('mud');
@@ -207,7 +245,8 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
           const effectiveMistakes = totalMistakes + fullHintsUsed;
           const masteryStars: 1 | 2 | 3 =
             effectiveMistakes === 0 ? 3 : effectiveMistakes <= 2 ? 2 : 1;
-          const starsEarned = 4 + (masteryStars === 3 ? 2 : 0);
+          const starsEarned =
+            4 + (masteryStars === 3 ? 2 : 0) + bonusStarsRef.current;
 
           const result = grantCompletionReward({
             starsEarned,
@@ -390,33 +429,43 @@ export const RiverFishingGame: React.FC<StopoverMiniGameProps> = ({
                 </svg>
               )}
 
-              {/* Płynące bąbelki z obrazkami i stary but */}
-              {initialSwimmers.map((s) => (
-                <button
-                  key={s.id}
-                  ref={(el) => {
-                    swimmerElsRef.current[s.id] = el;
-                  }}
-                  type="button"
-                  disabled={transitionLock}
-                  onClick={() => handleCatch(s)}
-                  style={{
-                    left: `${s.xPct}%`,
-                    top: `${LANE_Y_PCT[s.lane]}%`,
-                  }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-18 sm:h-18 rounded-full border-3 flex flex-col items-center justify-center shadow-lg transition-transform active:scale-90 cursor-pointer z-10 ${
-                    s.isBoot
-                      ? 'bg-amber-100/90 border-amber-400 hover:scale-105'
-                      : 'bg-white/95 border-sky-200 hover:border-amber-400 hover:scale-110'
-                  }`}
-                  aria-label={s.isBoot ? 'Stary but' : s.word?.pl || 'Obiekt'}
-                >
-                  <span className="text-3xl sm:text-4xl leading-none select-none">{s.emoji}</span>
-                  <span className="text-[10px] font-black text-sky-900/70 leading-none mt-0.5">
-                    {s.isBoot ? '🥾' : '🐟'}
-                  </span>
-                </button>
-              ))}
+              {/* Płynące bąbelki z obrazkami, stary but i złota rybka */}
+              {initialSwimmers
+                .filter((s) => !s.isGoldenFish || !goldenCaughtIds.includes(s.id))
+                .map((s) => (
+                  <button
+                    key={s.id}
+                    ref={(el) => {
+                      swimmerElsRef.current[s.id] = el;
+                    }}
+                    type="button"
+                    disabled={transitionLock}
+                    onClick={() => handleCatch(s)}
+                    style={{
+                      left: `${s.xPct}%`,
+                      top: `${LANE_Y_PCT[s.lane]}%`,
+                    }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-18 sm:h-18 rounded-full border-3 flex flex-col items-center justify-center shadow-lg transition-transform active:scale-90 cursor-pointer z-10 ${
+                      s.isGoldenFish
+                        ? 'bg-gradient-to-br from-yellow-100 to-amber-200 border-amber-400 shadow-amber-300/80 ring-2 ring-yellow-300 hover:scale-110'
+                        : s.isBoot
+                          ? 'bg-amber-100/90 border-amber-400 hover:scale-105'
+                          : 'bg-white/95 border-sky-200 hover:border-amber-400 hover:scale-110'
+                    }`}
+                    aria-label={
+                      s.isGoldenFish
+                        ? 'Złota rybka bonusowa'
+                        : s.isBoot
+                          ? 'Stary but'
+                          : s.word?.pl || 'Obiekt'
+                    }
+                  >
+                    <span className="text-3xl sm:text-4xl leading-none select-none">{s.emoji}</span>
+                    <span className="text-[10px] font-black text-sky-900/70 leading-none mt-0.5">
+                      {s.isGoldenFish ? '+1⭐' : s.isBoot ? '🥾' : '🐟'}
+                    </span>
+                  </button>
+                ))}
             </div>
 
             {feedback && (

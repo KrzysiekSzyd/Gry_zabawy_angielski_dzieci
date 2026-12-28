@@ -6,14 +6,18 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-26 — Przebudowa *Labiryntu Zamku Skarbów* (`D-023`)**
-- Rozbudowano [`castleMazeGenerator.ts`](src/components/minigames/castleMazeGenerator.ts): większe siatki (`13×9` / `15×11` / `17×13`), **4 strefy tematyczne** (*Dziedziniec Wejściowy*, *Stara Biblioteka*, *Komnaty Kryształów*, *Sala Tronowa*), dodatkowe pętle wewnątrz stref (testowane, że nie omijają bram), runy przyspieszenia `⚡`, latarnie `🕯️` (L2–L3), dekoracje zamkowe i 2 spokojne duszki wyłącznie na L3.
-- Przebudowano [`CastleMazeCanvas.tsx`](src/components/minigames/CastleMazeCanvas.tsx): duże okno gry (`h-[50svh] sm:h-[52svh]`) z **płynną kamerą śledzącą bohatera**, kompaktową **minimapą** w prawym górnym rogu, kolorowymi strefami i **okrągłym kółkiem sterowania POD planszą** (jak w Kuchennym Rajdzie; 0% zasłaniania labiryntu) + dotyk mapy + strzałki/`WASD`.
-- Zaktualizowano [`CastleMazeGame.tsx`](src/components/minigames/CastleMazeGame.tsx): **3 różne obowiązkowe zagadki-pułapki** dopasowane do typów pytań (`🔒 Zamek Słowny` — wybór, `🪞 Płyta Zaklęć` — zdanie, `🛡️ Tajne Hasło` — pisownia), wskaźnik bieżącej strefy i komunikaty dla `⚡`/`🕯️`.
-- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS, w tym rozszerzone `castleMazeGenerator.test.ts`), `npx tsc --noEmit && npm run build` (kod `0`, chunk `CastleMazeGame-be9g2Sd-.js` = `43,58 kB` / `15,13 kB` gzip).
+**2026-12-28 — Rozbudowa pozostałych 7 mini-gier (`D-024`)**
+- [`PineBasketGame.tsx`](src/components/minigames/PineBasketGame.tsx): naprawiono błąd `step % 2 === 0` (cel zawsze spadał pierwszy) — tasowane paczki dropów (w 1. paczce cel nigdy nie jest pierwszy), losowe tory bez powtórek oraz bonusowe złote gwiazdki `⭐` (`+1 ⭐`, do `+3 ⭐` na grę).
+- [`FlightCanvas3D.tsx`](src/components/minigames/FlightCanvas3D.tsx): wydłużono odcinki między bramkami (`waveZ: -88 → -148`, `camera.far = 260`, lżejsza mgła `0.0062`), falująca wstęga `5–6` złotych gwiazdek `⭐` oraz `3–5` zróżnicowanych przeszkód (balony, chmury burzowe, latawce/orły/spodki).
+- [`SnowballBattleGame.tsx`](src/components/minigames/SnowballBattleGame.tsx) + [`SnowballPhysicsCanvas.tsx`](src/components/minigames/SnowballPhysicsCanvas.tsx): **6 naprzemiennych rund** (`4` słówkowe + `2` zręcznościowe **`🧺 Wrzuć śnieżkę do koszyczka (+2 ⭐)`** z U-kształtnym koszyczkiem schowanym za murkiem śnieżno-lodowym).
+- [`RiverFishingGame.tsx`](src/components/minigames/RiverFishingGame.tsx): bonusowa **złota rybka `🐠` (`+1 ⭐`)** w rundach 2 i 4, szybszy nurt na L2/L3 i falowanie góra-dół.
+- [`OwlFlashlightGame.tsx`](src/components/minigames/OwlFlashlightGame.tsx): księżyc, 6 migoczących świetlików tła i **bonusowy złoty świetlik `✨` (`+1 ⭐`)**.
+- [`MeadowButterfliesGame.tsx`](src/components/minigames/MeadowButterfliesGame.tsx): **seria combo (`🔥 Seria ×3 → +1 ⭐ bonus`, do `+2 ⭐`)** z odznakami w nagłówku.
+- [`BridgePhysicsCanvas.tsx`](src/components/minigames/BridgePhysicsCanvas.tsx) + [`BridgeBuilderGame.tsx`](src/components/minigames/BridgeBuilderGame.tsx): **3 złote gwiazdki `⭐` do zebrania nad jezdnią** podczas testowego przejazdu autem.
+- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS), `npx tsc --noEmit && npm run build` (kod `0`).
 
 ## ➡️ Następne kroki (w kolejności)
-1. 🟡 Test na fizycznym telefonie (iOS/Android) przebudowanego **Labiryntu Zamku Skarbów** (kamera, minimapa, kółko sterowania, 3 zagadki-pułapki) oraz zatwierdzenie wysłania na GitHub Pages.
+1. 🟡 Test na fizycznym telefonie wszystkich rozbudowanych mini-gier po wdrożeniu na GitHub Pages.
 2. 💡 **Multiplayer wielourządzeniowy (Etap 2 / LIVE) + przenoszenie profilu kodem/QR** (wg `D-003`, `D-004`).
 
 ---

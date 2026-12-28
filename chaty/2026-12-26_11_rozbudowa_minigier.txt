@@ -1,0 +1,40 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-26 09:55
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/ee514a40-d1ce-4b18-81f2-3a74edb328ff
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-26 09:55]
+--------------------------------------------------------------------------------
+Teraz pozostałe gry, trzeba je rozbudować. Można pomyśleć też nad graniem większych lepszych lub atrakcyjniejszych silników. 
+Np samoloty są ok, ale między odpowiedzialni mogą być większe przerwy i można zbierać gwiazdki a dodatkowo omijać jakieś inne przeszkody. 
+Bitwa na śnieżki też może być bardziej rozbudowana, że raz się trafia to co z angielskiego trzeba a innym razem trzeba rzucić do koszyczka który jest delikatnie schowany ale tak żeby dało się tam rzucić. 
+Zbieranie spadających obrazków jest zbyt łatwe bo zawsze spadają pierwsze poprawne odpowiedzi, też można to poprawić. 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-26 09:58]
+--------------------------------------------------------------------------------
+Rozbudowano 3 wskazane mini-gry (z zachowaniem lekkich, sprawdzonych silników Three.js WebGL / Phaser 4 + Matter.js / Canvas 2D — najlepszych pod mobilną PWA):
+1. **Leśny Koszyk (`PineBasketGame.tsx`):** usunięto błąd `step % 2 === 0` (poprawna odpowiedź zawsze spadała pierwsza); wdrożono tasowane paczki dropów (w 1. paczce cel nigdy nie spada jako pierwszy), losowe tory bez powtórek oraz bonusowe złote gwiazdki `⭐` (do +3 ⭐ na grę).
+2. **Chmurne Lotnisko 3D (`FlightCanvas3D.tsx`):** wydłużono odcinek między bramkami ze słówkami (`waveZ: -88 → -148`, lżejsza mgła `0.0062`, `camera.far = 260`), dodano falującą wstęgę `5–6` złotych gwiazdek `⭐` oraz `3–5` różnorodnych przeszkód powietrznych (balony, chmury burzowe, latawce/orły/spodki).
+3. **Śnieżne Wzgórze (`SnowballBattleGame.tsx` + `SnowballPhysicsCanvas.tsx`):** wprowadzono 6 naprzemiennych rund (`4` rundy z bałwankami EN + `2` rundy zręcznościowe **`🧺 Wrzuć śnieżkę do koszyczka (+2 ⭐)`** z U-kształtnym koszyczkiem schowanym za niskim murkiem śnieżno-lodowym do przerzucenia łukiem).
+Zaproponowano również kolejne ulepszenia dla pozostałych gier (*Łowienie Rybek*, *Polana Sowy*, *Motylkowe Pary*, *Most nad Rzeką*).
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-28 18:28]
+--------------------------------------------------------------------------------
+Możesz zrobić kolejne gry a dopiero później comit i wypchnij na pages
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-28 18:31]
+--------------------------------------------------------------------------------
+Rozbudowano 4 pozostałe mini-gry:
+- `RiverFishingGame.tsx`: bonusowa złota rybka 🐠 (`+1 ⭐` w rundach 2 i 4), szybszy nurt L2/L3 i falowanie góra-dół.
+- `OwlFlashlightGame.tsx`: księżyc, 6 świetlików tła i złoty świetlik bonusowy ✨ (`+1 ⭐`).
+- `MeadowButterfliesGame.tsx`: seria combo (`🔥 Seria ×3 → +1 ⭐ bonus`, do `+2 ⭐`) i odznaki serii.
+- `BridgePhysicsCanvas.tsx` + `BridgeBuilderGame.tsx`: 3 złote gwiazdki ⭐ do zebrania nad jezdnią mostu podczas testowego przejazdu autem.
+
+Weryfikacja: `npm test` (8 plików, 33/33 PASS), `npx tsc --noEmit && npm run build` (kod 0).
+Zaktualizowano: POSTEP.md, main.md, DECYZJE.md, chaty/2026-12-26_11_rozbudowa_minigier.txt.
+Zacommitowano całość (`D-024`) i wypchnięto na `origin/main` (wdrożenie GitHub Pages).

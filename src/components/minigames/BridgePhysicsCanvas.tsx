@@ -27,7 +27,7 @@ interface BridgePhysicsCanvasProps {
   physicsLevel: PhysicsLevel;
   roadBudget: number;
   strutBudget: number;
-  onCrossSuccess: (stats: { attempts: number; beamsUsed: number }) => void;
+  onCrossSuccess: (stats: { attempts: number; beamsUsed: number; starsCollected?: number }) => void;
   onAttemptFailed: (reason: string) => void;
 }
 
@@ -185,6 +185,11 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
       wheelFront?: Phaser.Physics.Matter.Image;
       testFrames = 0;
       stuckFrames = 0;
+      bridgeStars: { x: number; y: number; collected: boolean }[] = [
+        { x: 325, y: 248, collected: false },
+        { x: 430, y: 242, collected: false },
+        { x: 535, y: 248, collected: false },
+      ];
       testFinished = false;
       waterPhase = 0;
 
@@ -403,6 +408,9 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
         this.dragHoverPos = null;
         this.testFrames = 0;
         this.stuckFrames = 0;
+        this.bridgeStars.forEach((s) => {
+          s.collected = false;
+        });
         this.testFinished = false;
 
         // 1. Tworzenie fizycznych pinów dla węzłów mostu
@@ -759,6 +767,23 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
             cg.fillCircle(w.x, w.y, 7);
           }
 
+          // Rysowanie i zbieranie 3 złotych gwiazdek nad jezdnią mostu
+          for (const st of this.bridgeStars) {
+            if (st.collected) continue;
+            if (!this.testFinished && Math.hypot(cx - st.x, cy - st.y) < 42) {
+              st.collected = true;
+              playSfx('star');
+              continue;
+            }
+            const sy = st.y + Math.sin(this.testFrames * 0.08 + st.x) * 4;
+            cg.fillStyle(0xfef08a, 0.35);
+            cg.fillCircle(st.x, sy, 18);
+            cg.fillStyle(0xfacc15, 1);
+            cg.lineStyle(2, 0xb45309, 1);
+            cg.fillCircle(st.x, sy, 10);
+            cg.strokeCircle(st.x, sy, 10);
+          }
+
           if (!this.testFinished) {
             this.testFrames += 1;
 
@@ -787,9 +812,11 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
             if (cx >= 685 && cy < 320) {
               this.testFinished = true;
               playSfx('win');
+              const starsCollected = this.bridgeStars.filter((s) => s.collected).length;
               callbacksRef.current.onCrossSuccess({
                 attempts: attemptsRef.current,
                 beamsUsed: beamsRef.current.length,
+                starsCollected,
               });
               return;
             }

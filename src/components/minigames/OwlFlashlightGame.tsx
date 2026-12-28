@@ -54,10 +54,12 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
   const [transitionLock, setTransitionLock] = useState(false);
   const [focusedSpotId, setFocusedSpotId] = useState<string | null>(null);
   const [revealedWrongIds, setRevealedWrongIds] = useState<string[]>([]);
+  const [bonusFireflyCaught, setBonusFireflyCaught] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'hint'; text: string } | null>(null);
   const [finished, setFinished] = useState<MiniGameResult | null>(null);
 
   const { scheduleTimeout } = useSafeTimeouts();
+  const bonusStarsRef = useRef(0);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const beamOverlayRef = useRef<HTMLDivElement | null>(null);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -162,7 +164,7 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
           playSfx('win');
           const masteryStars: 1 | 2 | 3 =
             totalMistakes === 0 ? 3 : totalMistakes <= 2 ? 2 : 1;
-          const starsEarned = 4 + (masteryStars === 3 ? 2 : 0);
+          const starsEarned = 4 + (masteryStars === 3 ? 2 : 0) + bonusStarsRef.current;
 
           const result = grantCompletionReward({
             starsEarned,
@@ -304,11 +306,51 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
               className="touch-none relative h-[300px] sm:h-[340px] w-full rounded-3xl overflow-hidden border-2 border-indigo-900 bg-gradient-to-b from-slate-900 via-emerald-950 to-slate-950 select-none cursor-crosshair"
               style={{ touchAction: 'none' }}
             >
-              {/* Nocne tło: krzaki i świetliki */}
+              {/* Nocne tło: księżyc, drzewa i świetliki */}
+              <div className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full bg-amber-100/20 blur-md" />
+              <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 text-2xl opacity-75">🌙</div>
               <div className="pointer-events-none absolute top-3 left-4 text-2xl opacity-75">🌲</div>
-              <div className="pointer-events-none absolute top-3 right-4 text-2xl opacity-75">🦉</div>
+              <div className="pointer-events-none absolute top-3 right-4 text-2xl opacity-80">🦉</div>
               <div className="pointer-events-none absolute bottom-3 left-6 text-2xl opacity-70">🌿</div>
               <div className="pointer-events-none absolute bottom-3 right-6 text-2xl opacity-70">🌲</div>
+
+              {/* Migoczące leśne świetliki (klimat) */}
+              {[
+                { left: '14%', top: '48%', delay: '0s' },
+                { left: '34%', top: '16%', delay: '0.6s' },
+                { left: '66%', top: '19%', delay: '1.1s' },
+                { left: '88%', top: '52%', delay: '0.3s' },
+                { left: '38%', top: '86%', delay: '0.9s' },
+                { left: '64%', top: '84%', delay: '1.4s' },
+              ].map((f, idx) => (
+                <span
+                  key={idx}
+                  style={{ left: f.left, top: f.top, animationDelay: f.delay }}
+                  className="pointer-events-none absolute w-2 h-2 rounded-full bg-amber-200/80 shadow-[0_0_10px_3px_rgba(253,224,71,0.75)] animate-pulse"
+                />
+              ))}
+
+              {/* Złoty świetlik bonusowy do złapania (+1 ⭐, raz na grę) */}
+              {!bonusFireflyCaught && roundIdx >= 1 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playSfx('star');
+                    bonusStarsRef.current = 1;
+                    setBonusFireflyCaught(true);
+                    setFeedback({
+                      type: 'ok',
+                      text: '✨ Złapałeś magicznego świetlika (+1 ⭐)!',
+                    });
+                  }}
+                  style={{ left: '50%', top: '48%' }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-amber-300/35 border border-yellow-200/80 shadow-[0_0_16px_5px_rgba(253,224,71,0.65)] flex items-center justify-center animate-bounce cursor-pointer"
+                  aria-label="Złap magicznego świetlika bonusowego"
+                >
+                  <span className="text-lg leading-none">✨</span>
+                </button>
+              )}
 
               {/* 6 ukrytych obiektów */}
               {spots.map((spot) => {

@@ -239,10 +239,10 @@ src/
 **Dostępny od:** Przycisk `Zagraj w mini-grę (1⚡)` po wejściu na jedno z 4 pól w `AdventureBoardScreen.tsx`.
 | Pole mapy | Mini-gra i mechanika | Plik | Status |
 | :--- | :--- | :--- | :--- |
-| 🌊 **Brzeg Rzeki** (`river_bend`) | **Łowienie Rybek:** zarzuć wędkę na przepływające po rzece bąbelki ze słówkami z lektorem i stanem wyciszenia; omijaj stare buty `🥾` (`clo_boots` wykluczone); 2-etapowa podpowiedź bez auto-PL na Poz. 1; bezpieczne timery `useSafeTimeouts` | `RiverFishingGame.tsx` | ✅ |
-| 🦉 **Polana Sowy** (`owl_crossroad`) | **Nocna Latarka:** tasowanie Fishera-Yatesa, ukrycie emoji w ciemności (`opacity-0`), ochrona przed ślepym kliknięciem (wymaga podświetlenia `>= 180 ms` lub drugiego tapnięcia / przycisku `Złap w świetle latarki`), `Napis` + fallback braku głosu i `useSafeTimeouts` | `OwlFlashlightGame.tsx` | ✅ |
-| 🌲 **Sosnowy Zakręt** (`pine_trail`) | **Leśny Koszyk:** przesuwaj koszyk palcem, przyciskami `W lewo`/`W prawo` lub strzałkami, łapiąc właściwe słówka i unikając szyszek `🌰`; 2-etapowa podpowiedź (`Podpowiedź` → `Znaczenie PL`) bez auto-PL na Poziomie 1 | `PineBasketGame.tsx` | ✅ |
-| 🌻 **Słoneczna Łąka** (`sunny_meadow`) | **Motylkowe Pary:** gwarantowane `6` (L1–L2, 2×3) lub `8` (L3, 2×4) unikalnych emoji, animacja `.butterfly-drift-gentle` (L2) i `.butterfly-drift-fast` (L3), obustronna rejestracja błędu dla obu słów pary (`leftWord` i `rightWord`) oraz `useSafeTimeouts` | `MeadowButterfliesGame.tsx` | ✅ |
+| 🌊 **Brzeg Rzeki** (`river_bend`) | **Łowienie Rybek:** zarzuć wędkę na falujące bąbelki ze słówkami z lektorem i stanem wyciszenia; omijaj stare buty `🥾` (`clo_boots` wykluczone); łów bonusowe **złote rybki `🐠` (`+1 ⭐`, rundy 2 i 4)**; szybszy nurt na L2/L3 i 2-etapowa podpowiedź | `RiverFishingGame.tsx` | ✅ |
+| 🦉 **Polana Sowy** (`owl_crossroad`) | **Nocna Latarka:** tasowanie Fishera-Yatesa, księżyc i **świetliki tła + złoty świetlik bonusowy `✨` (`+1 ⭐`)**, ukrycie emoji w ciemności (`opacity-0`), ochrona przed ślepym kliknięciem (`>= 180 ms`) i `Napis` | `OwlFlashlightGame.tsx` | ✅ |
+| 🌲 **Sosnowy Zakręt** (`pine_trail`) | **Leśny Koszyk:** przesuwaj koszyk palcem, przyciskami `W lewo`/`W prawo` lub strzałkami, łapiąc właściwe słówka i unikając szyszek `🌰`; **tasowane paczki dropów (cel nigdy nie spada pierwszy!)**, losowe tory, bonusowe złote gwiazdki `⭐` (do `+3 ⭐`) i 2-etapowa podpowiedź | `PineBasketGame.tsx` | ✅ |
+| 🌻 **Słoneczna Łąka** (`sunny_meadow`) | **Motylkowe Pary:** gwarantowane `6` (L1–L2, 2×3) lub `8` (L3, 2×4) unikalnych emoji, animacja lotu na L2/L3, obustronna rejestracja błędu oraz **seria combo (`🔥 Seria ×3 → +1 ⭐ bonus`, do `+2 ⭐`)** | `MeadowButterfliesGame.tsx` | ✅ |
 **Dane:** czyta `VOCABULARY_POOL`, `player.wordStats`, `physicsLevel` / aktualizuje `wordStats`, `stars`, `missionsCompleted` i zwraca `masteryStars` (1–3 ⭐) na planszę.
 
 ### 3.11. Osobisty Słowniczek gracza (`WordDictionaryModal.tsx`)

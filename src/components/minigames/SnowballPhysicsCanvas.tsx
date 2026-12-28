@@ -12,6 +12,7 @@ interface SnowballPhysicsCanvasProps {
   playerAvatar: AvatarConfig;
   physicsLevel: PhysicsLevel;
   roundIndex: number;
+  mode?: 'words' | 'basket';
   targets: SnowballTargetOption[];
   windForce: number; // np. -0.18 .. +0.18 (0 na poziomie 1)
   ammoLeft: number;
@@ -19,6 +20,7 @@ interface SnowballPhysicsCanvasProps {
   showPolishLabels: boolean;
   onSnowballLaunched: () => void;
   onTargetHit: (word: WordItem, isTarget: boolean) => void;
+  onBasketScore?: () => void;
   onSnowballSettled: () => void;
 }
 
@@ -157,6 +159,7 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
   playerAvatar,
   physicsLevel,
   roundIndex,
+  mode = 'words',
   targets,
   windForce,
   ammoLeft,
@@ -164,11 +167,13 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
   showPolishLabels,
   onSnowballLaunched,
   onTargetHit,
+  onBasketScore,
   onSnowballSettled,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const propsRef = useRef({
+    mode,
     targets,
     windForce,
     ammoLeft,
@@ -177,6 +182,7 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
     roundIndex,
   });
   propsRef.current = {
+    mode,
     targets,
     windForce,
     ammoLeft,
@@ -188,11 +194,13 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
   const callbacksRef = useRef({
     onSnowballLaunched,
     onTargetHit,
+    onBasketScore,
     onSnowballSettled,
   });
   callbacksRef.current = {
     onSnowballLaunched,
     onTargetHit,
+    onBasketScore,
     onSnowballSettled,
   };
 
@@ -218,6 +226,9 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
       snowmen: SnowmanActor[] = [];
       particles: SnowParticle[] = [];
       flakes: { x: number; y: number; r: number; spd: number }[] = [];
+      basketGoal: { x: number; y: number; halfW: number; h: number } | null = null;
+      basketLabelTxt?: Phaser.GameObjects.Text;
+      basketScored = false;
 
       activeSnowball: MatterJS.BodyType | null = null;
       snowballAgeMs = 0;
@@ -390,6 +401,13 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
         }
         this.particles = [];
 
+        if (this.basketLabelTxt && this.basketLabelTxt.scene) {
+          this.basketLabelTxt.destroy();
+        }
+        this.basketLabelTxt = undefined;
+        this.basketGoal = null;
+        this.basketScored = false;
+
         this.hasThrownInRound = false;
         this.roundSolvedLocal = false;
         this.roundAgeMs = 0;
@@ -400,6 +418,64 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
 
       buildRound() {
         this.clearRoundObjects();
+
+        if (propsRef.current.mode === 'basket') {
+          const variant = propsRef.current.roundIndex % 2;
+          const bX = variant === 0 ? 668 : 716;
+          const bY = variant === 0 ? 336 : 308;
+          const halfW = 48;
+          const bH = 54;
+
+          // Lekka osłona przed koszyczkiem — wystarczy rzucić ładnym łukiem nad murkiem!
+          const barrierSpecs: FortBlockSpec[] =
+            variant === 0
+              ? [
+                  { x: 548, y: 318, w: 30, h: 100, material: 'snow' },
+                  { x: 500, y: 344, w: 58, h: 48, material: 'ice' },
+                ]
+              : [
+                  { x: 598, y: 302, w: 28, h: 132, material: 'ice' },
+                  { x: 716, y: 352, w: 122, h: 34, material: 'snow' },
+                  { x: 525, y: 344, w: 56, h: 48, material: 'snow' },
+                ];
+
+          for (const spec of barrierSpecs) {
+            const body = this.matter.add.rectangle(spec.x, spec.y, spec.w, spec.h, {
+              isStatic: true,
+              friction: 0.7,
+              restitution: 0.25,
+              label: `fort_${spec.material}`,
+            });
+            this.roundBodies.push(body);
+            this.blocks.push({
+              body,
+              w: spec.w,
+              h: spec.h,
+              material: spec.material,
+            });
+          }
+
+          // U-kształtny koszyczek (lewa ścianka, prawa ścianka, dno)
+          const wallOpts = { isStatic: true, friction: 0.5, restitution: 0.22, label: 'basket_wall' };
+          const leftWall = this.matter.add.rectangle(bX - halfW, bY - bH * 0.1, 10, bH, wallOpts);
+          const rightWall = this.matter.add.rectangle(bX + halfW, bY - bH * 0.1, 10, bH, wallOpts);
+          const bottomWall = this.matter.add.rectangle(bX, bY + bH * 0.38, halfW * 2, 12, wallOpts);
+          this.roundBodies.push(leftWall, rightWall, bottomWall);
+
+          this.basketGoal = { x: bX, y: bY, halfW, h: bH };
+          this.basketLabelTxt = this.add
+            .text(bX, bY - bH - 18, '🧺 CEL +2⭐', {
+              fontSize: '15px',
+              fontStyle: 'bold',
+              color: '#92400e',
+              backgroundColor: '#fef3c7',
+              padding: { x: 8, y: 4 },
+            })
+            .setOrigin(0.5)
+            .setDepth(10);
+          return;
+        }
+
         const layout =
           FORT_LAYOUTS[propsRef.current.roundIndex % FORT_LAYOUTS.length];
 
@@ -782,6 +858,51 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
           }
         }
 
+        // Rysowanie i sprawdzanie koszyczka w trybie 'basket'
+        if (this.basketGoal) {
+          const { x: bx, y: by, halfW, h: bh } = this.basketGoal;
+          // Złota poświata nad otworem koszyczka
+          this.fortGfx.fillStyle(0xfef08a, 0.25);
+          this.fortGfx.fillEllipse(bx, by - bh * 0.52, halfW * 1.9, 18);
+
+          // Wiklinowy korpus koszyczka
+          this.fortGfx.fillStyle(0xb45309, 1);
+          this.fortGfx.lineStyle(3, 0x78350f, 1);
+          this.fortGfx.fillRoundedRect(bx - halfW, by - bh * 0.55, halfW * 2, bh * 0.96, 8);
+          this.fortGfx.strokeRoundedRect(bx - halfW, by - bh * 0.55, halfW * 2, bh * 0.96, 8);
+
+          // Plecionka (paski)
+          this.fortGfx.lineStyle(2, 0xd97706, 0.9);
+          for (let py = by - bh * 0.3; py < by + bh * 0.3; py += 12) {
+            this.fortGfx.lineBetween(bx - halfW + 4, py, bx + halfW - 4, py);
+          }
+          for (let px = bx - halfW + 16; px <= bx + halfW - 16; px += 18) {
+            this.fortGfx.lineBetween(px, by - bh * 0.52, px, by + bh * 0.36);
+          }
+
+          // Jasna obręcz górna
+          this.fortGfx.lineStyle(4, 0xfbbf24, 1);
+          this.fortGfx.lineBetween(bx - halfW - 4, by - bh * 0.55, bx + halfW + 4, by - bh * 0.55);
+
+          if (
+            this.activeSnowball &&
+            !this.basketScored &&
+            !this.roundSolvedLocal &&
+            !propsRef.current.roundSolved
+          ) {
+            const ballPos = this.activeSnowball.position;
+            const inX = Math.abs(ballPos.x - bx) < halfW - 8;
+            const inY = ballPos.y > by - bh * 0.45 && ballPos.y < by + bh * 0.32;
+            if (inX && inY) {
+              this.basketScored = true;
+              this.roundSolvedLocal = true;
+              playSfx('star');
+              this.spawnSnowBurst(bx, by - bh * 0.4, 0xfacc15, 24);
+              callbacksRef.current.onBasketScore?.();
+            }
+          }
+        }
+
         // Cząsteczki śniegu
         for (let i = this.particles.length - 1; i >= 0; i--) {
           const p = this.particles[i];
@@ -829,7 +950,7 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
 
   useEffect(() => {
     rebuildRoundRef.current?.();
-  }, [roundIndex, targets]);
+  }, [roundIndex, mode, targets]);
 
   useEffect(() => {
     updateLabelsRef.current?.();
