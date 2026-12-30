@@ -933,7 +933,7 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
             }}
             className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl font-bold text-xs transition ${
               tool === 'erase'
-                ? 'bg-rose-500 text-white shadow'
+                ? 'bg-rose-600 text-white shadow'
                 : 'bg-white text-slate-700 border border-slate-200'
             } disabled:opacity-45`}
           >
@@ -976,7 +976,7 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
           <button
             type="button"
             onClick={handleStartTest}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm shadow-md active:scale-95"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-md active:scale-95"
           >
             <Play className="w-4 h-4 fill-current" />
             🚗 TESTUJ MOST!
@@ -985,7 +985,7 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
           <button
             type="button"
             onClick={handleBackToBuild}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm shadow-md"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs sm:text-sm shadow-md"
           >
             <Wrench className="w-4 h-4" />
             🔧 Popraw most
@@ -1005,7 +1005,7 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
           <button
             type="button"
             onClick={handleBackToBuild}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow"
+            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow"
           >
             🔧 Popraw most
           </button>

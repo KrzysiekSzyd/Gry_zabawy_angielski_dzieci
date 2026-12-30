@@ -324,7 +324,7 @@ export const AirportFlightGame: React.FC<StopoverMiniGameProps> = ({
                   playSfx('whoosh');
                   setPhase('flying');
                 }}
-                className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg active:scale-95 transition"
+                className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg active:scale-95 transition"
               >
                 🛫 Startuj w chmury!
               </button>

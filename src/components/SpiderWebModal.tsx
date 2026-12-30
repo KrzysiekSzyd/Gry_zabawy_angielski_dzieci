@@ -167,7 +167,7 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs shadow-xs ${
               muted
                 ? 'bg-slate-200 text-slate-600'
-                : 'bg-sky-500 hover:bg-sky-600 text-white'
+                : 'bg-sky-600 hover:bg-sky-700 text-white'
             }`}
           >
             <Volume2 className="w-3.5 h-3.5" />
@@ -266,7 +266,7 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
                           ? 'border-indigo-500 bg-white text-indigo-700 shadow-xs'
                           : hinted
                             ? 'border-amber-300 bg-amber-50 text-amber-600'
-                            : 'border-slate-300 bg-white/70 text-slate-300'
+                            : 'border-slate-400 bg-white text-slate-500'
                     }`}
                   >
                     {typedChar || (hinted ? ch : '')}
@@ -346,7 +346,7 @@ export const QuestionSolver: React.FC<QuestionSolverProps> = ({
           <button
             type="submit"
             disabled={disabled || typedAnswer.trim().length === 0}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-white font-black text-base shadow-md transition disabled:opacity-45"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-base shadow-md transition disabled:opacity-45"
           >
             <Check className="w-5 h-5" />
             Sprawdź odpowiedź
@@ -688,7 +688,7 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
                 <span
                   className={`mt-1 text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full whitespace-nowrap shadow ${
                     isEscaped
-                      ? 'bg-emerald-500 text-white'
+                      ? 'bg-emerald-600 text-white'
                       : 'bg-slate-900/85 text-white border border-white/25'
                   }`}
                 >
@@ -789,7 +789,7 @@ export const SpiderWebModal: React.FC<SpiderWebModalProps> = ({
                     playSfx('click');
                     onEscaped(5);
                   }}
-                  className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+                  className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg"
                 >
                   Idziemy dalej!
                 </button>

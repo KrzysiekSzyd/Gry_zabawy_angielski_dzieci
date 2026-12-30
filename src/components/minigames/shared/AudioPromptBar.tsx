@@ -29,7 +29,7 @@ const THEME_CLASSES: Record<
 > = {
   sky: {
     container: 'bg-sky-50 border border-sky-200',
-    listenBtn: 'bg-sky-500 hover:bg-sky-600 text-white',
+    listenBtn: 'bg-sky-600 hover:bg-sky-700 text-white',
     slowBtn:
       'bg-white border border-sky-200 hover:bg-sky-100 text-sky-800',
   },
@@ -53,7 +53,7 @@ const THEME_CLASSES: Record<
   },
   amber: {
     container: 'bg-amber-50 border border-amber-200',
-    listenBtn: 'bg-amber-500 hover:bg-amber-600 text-white',
+    listenBtn: 'bg-amber-600 hover:bg-amber-700 text-white',
     slowBtn:
       'bg-white border border-amber-200 hover:bg-amber-100 text-amber-800',
   },

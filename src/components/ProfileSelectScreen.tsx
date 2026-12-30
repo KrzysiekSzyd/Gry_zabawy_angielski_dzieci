@@ -164,7 +164,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                   setModalInitialTab('profile');
                   setModalOpen(true);
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow"
               >
                 <Plus className="w-4 h-4" />
                 Nowy Bohater
@@ -185,7 +185,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                   setModalInitialTab('profile');
                   setModalOpen(true);
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 text-white font-extrabold shadow"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 text-white font-extrabold shadow"
               >
                 <Plus className="w-5 h-5" />
                 Stwórz Bohatera
@@ -214,7 +214,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                     }`}
                   >
                     {isSelected && (
-                      <span className="absolute -top-2.5 -left-2.5 bg-emerald-500 text-white text-xs font-black px-2.5 py-1 rounded-full shadow">
+                      <span className="absolute -top-2.5 -left-2.5 bg-emerald-600 text-white text-xs font-black px-2.5 py-1 rounded-full shadow">
                         Gracz {orderIdx + 1}
                       </span>
                     )}
@@ -304,7 +304,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                             onDeleteProfile(profile.id);
                           }
                         }}
-                        className="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-400 hover:text-rose-600"
+                        className="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700"
                         title="Usuń profil"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -341,7 +341,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                 playSfx('win');
                 onResumeSavedExpedition();
               }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm sm:text-base shadow-md active:scale-95 transition shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm sm:text-base shadow-md active:scale-95 transition shrink-0"
             >
               <Play className="w-4 h-4 fill-current" />
               Kontynuuj zapisaną wyprawę
@@ -393,7 +393,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                 className={`w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl text-lg font-black shadow-lg transition ${
                   selectedIds.length > 0
                     ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-amber-200 active:scale-95'
-                    : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
+                    : 'bg-slate-200 text-slate-600 cursor-not-allowed border border-slate-300 shadow-none'
                 }`}
               >
                 <Play className="w-6 h-6 fill-current" />
@@ -442,7 +442,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
                       selectedIds.length > 0
                         ? 'border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-900 active:scale-95'
-                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed'
                     }`}
                     title="Przetestuj od razu: Kuchenny Rajd (3 okrążenia po stole kuchennym)"
                   >
@@ -459,7 +459,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
                       selectedIds.length > 0
                         ? 'border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-900 active:scale-95'
-                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed'
                     }`}
                     title="Przetestuj: Chmurne Lotnisko 3D"
                   >
@@ -476,7 +476,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
                       selectedIds.length > 0
                         ? 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 active:scale-95'
-                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed'
                     }`}
                     title="Przetestuj: Most nad Rzeką"
                   >
@@ -493,7 +493,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
                       selectedIds.length > 0
                         ? 'border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-cyan-900 active:scale-95'
-                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed'
                     }`}
                     title="Przetestuj: Śnieżne Wzgórze"
                   >
@@ -510,7 +510,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
                       selectedIds.length > 0
                         ? 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 active:scale-95'
-                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed'
                     }`}
                     title="Poćwicz bez skrzyń: Etap 2 — Angielska Pajęczyna"
                   >
@@ -527,7 +527,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition ${
                       selectedIds.length > 0
                         ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 active:scale-95'
-                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed'
                     }`}
                     title="Poćwicz bez skrzyń: Labirynt Zamku Skarbów"
                   >
@@ -615,7 +615,7 @@ export const ProfileSelectScreen: React.FC<ProfileSelectScreenProps> = ({
                   setConfirmOverwriteOpen(false);
                   onResumeSavedExpedition();
                 }}
-                className="w-full px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow"
+                className="w-full px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow"
               >
                 ◀️ Kontynuuj zapisaną wyprawę
               </button>

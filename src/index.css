@@ -1,10 +1,29 @@
 @import "tailwindcss";
 
 @layer base {
+  :root,
   html,
   body {
+    color-scheme: light only;
+    forced-color-adjust: none;
+    background-color: #ecfdf5;
+    color: #1e293b;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  select,
+  textarea {
+    color-scheme: light only;
+    color: #1e293b;
+    background-color: #ffffff;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #64748b;
+    opacity: 1;
   }
 }
 

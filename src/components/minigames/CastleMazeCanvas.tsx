@@ -1230,7 +1230,7 @@ export const CastleMazeCanvas: React.FC<CastleMazeCanvasProps> = ({
         {(speedBoostActive || lanternBoostActive) && (
           <div className="pointer-events-none absolute top-2 left-2 flex flex-col gap-1">
             {speedBoostActive && (
-              <span className="px-2.5 py-1 rounded-full bg-sky-500/90 text-white text-[11px] font-black shadow-md">
+              <span className="px-2.5 py-1 rounded-full bg-sky-600/95 text-white text-[11px] font-black shadow-md">
                 ⚡ Szybki bieg!
               </span>
             )}

@@ -1,0 +1,49 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-30 13:03
+ID Konwersacji:   f2ff3c56-75c3-4f47-943c-d8615ef19a15
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-30 13:03]
+--------------------------------------------------------------------------------
+Niektóre telefonumy które mają ustawiony jasny obraz mają problemy z dobrym wyświetlanie kolorów aplikacji. Czasem nie widać przycisków i takie tam. Możesz to poprawić? 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-30 13:05]
+--------------------------------------------------------------------------------
+Zdiagnozowano i poprawiono 3 główne przyczyny problemów z kolorami i czytelnością przycisków na telefonach:
+1. Brak jawnej blokady automatycznego przekolorowywania przez przeglądarki mobilne:
+   - `index.html`: dodano `<meta name="color-scheme" content="light only" />` oraz `<meta name="supported-color-schemes" content="light" />`.
+   - `src/index.css`: w `@layer base` dodano `color-scheme: light only; forced-color-adjust: none;` dla `:root, html, body` oraz jawne domyślne kolory `background-color: #ecfdf5`, `color: #1e293b`, a dla `input, select, textarea` jawne `color-scheme: light only; color: #1e293b; background-color: #ffffff;` i `placeholder` `#64748b` (`opacity: 1`).
+2. Niski kontrast przycisków i odznak z białym tekstem (`text-white`):
+   - W 18 komponentach w `src/components/` przyciemniono tła o jeden stopień: `bg-emerald-500` → `bg-emerald-600 hover:bg-emerald-700`, `bg-sky-500` → `bg-sky-600 hover:bg-sky-700`, `bg-amber-500` → `bg-amber-600 hover:bg-amber-700`, `bg-rose-500` → `bg-rose-600 hover:bg-rose-700` (oraz `bg-sky-500/90` → `bg-sky-600/95`).
+3. Słabo widoczne nieaktywne przyciski, etykiety i pole imienia:
+   - `src/components/AvatarCreatorModal.tsx`: dodano jawne `text-slate-800 placeholder:text-slate-500` oraz ciemniejsze obramowanie `border-emerald-300 focus:border-emerald-600` w polu imienia gracza.
+   - Nieaktywne przyciski (`cursor-not-allowed`) i pomocnicze etykiety wzmocniono z `text-slate-300`/`text-slate-400` do `text-slate-500`/`text-slate-600` z wyraźniejszym obramowaniem `border-slate-300`.
+   - W `src/components/ProfileSelectScreen.tsx` usunięto zduplikowane klasy obramowań na 6 przyciskach Strefy Treningowej.
+
+Zmienione pliki: `index.html`, `src/index.css` oraz 18 plików `.tsx` w `src/components/` (`AdventureBoardScreen.tsx`, `AvatarCreatorModal.tsx`, `KitchenRaceGame.tsx`, `LocationChallengeModal.tsx`, `MiniGameErrorBoundary.tsx`, `Mission1Flow.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx`, `MushroomModal.tsx`, `ProfileBackupModal.tsx`, `ProfileSelectScreen.tsx`, `SpiderWebModal.tsx`, `minigames/AirportFlightGame.tsx`, `minigames/BridgePhysicsCanvas.tsx`, `minigames/CastleMazeCanvas.tsx`, `minigames/OwlFlashlightGame.tsx`, `minigames/shared/AudioPromptBar.tsx`, `minigames/shared/MiniGameRewardScreen.tsx`).
+
+Weryfikacja: `npm ci && npm test && npx tsc --noEmit && npm run build` — kod `0` (`8` plików testowych, `33/33` PASS, build Vite + PWA wygenerowany bez błędów).
+Uwaga: warto zweryfikować na fizycznych telefonach (szczególnie tych, na których występował problem).
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-30 13:06]
+--------------------------------------------------------------------------------
+Czy zostało to Wysłane na pages? 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-30 13:06]
+--------------------------------------------------------------------------------
+Potwierdzono, że zmiany są jeszcze tylko lokalnie na gałęzi `main` (niezacommitowane i niewypchnięte na `origin/main`). Zaproponowano commit i push uruchamiający wdrożenie na GitHub Pages.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-30 13:37]
+--------------------------------------------------------------------------------
+Ok to wyślij na pages j zrób comit 
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-30 13:37]
+--------------------------------------------------------------------------------
+Wykonano commit i push zmian na gałąź `main` (`origin/main`), co uruchamia automatyczne wdrożenie przez GitHub Actions na GitHub Pages.

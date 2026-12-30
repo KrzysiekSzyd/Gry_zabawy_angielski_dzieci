@@ -80,7 +80,7 @@ export const MiniGameRewardScreen: React.FC<MiniGameRewardScreenProps> = ({
             playSfx('click');
             onContinue();
           }}
-          className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base sm:text-lg shadow-lg"
+          className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base sm:text-lg shadow-lg"
         >
           {continueLabel}
         </button>

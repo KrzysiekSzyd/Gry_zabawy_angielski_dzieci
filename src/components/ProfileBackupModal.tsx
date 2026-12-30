@@ -171,7 +171,7 @@ export const ProfileBackupModal: React.FC<ProfileBackupModalProps> = ({
             type="button"
             onClick={handleExportAll}
             disabled={profiles.length === 0}
-            className="w-full py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-black text-sm shadow transition flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-black text-sm shadow transition flex items-center justify-center gap-2"
           >
             📥 Pobierz kopię wszystkich bohaterów (.json)
           </button>

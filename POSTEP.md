@@ -6,19 +6,15 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-28 — Rozbudowa pozostałych 7 mini-gier (`D-024`)**
-- [`PineBasketGame.tsx`](src/components/minigames/PineBasketGame.tsx): naprawiono błąd `step % 2 === 0` (cel zawsze spadał pierwszy) — tasowane paczki dropów (w 1. paczce cel nigdy nie jest pierwszy), losowe tory bez powtórek oraz bonusowe złote gwiazdki `⭐` (`+1 ⭐`, do `+3 ⭐` na grę).
-- [`FlightCanvas3D.tsx`](src/components/minigames/FlightCanvas3D.tsx): wydłużono odcinki między bramkami (`waveZ: -88 → -148`, `camera.far = 260`, lżejsza mgła `0.0062`), falująca wstęga `5–6` złotych gwiazdek `⭐` oraz `3–5` zróżnicowanych przeszkód (balony, chmury burzowe, latawce/orły/spodki).
-- [`SnowballBattleGame.tsx`](src/components/minigames/SnowballBattleGame.tsx) + [`SnowballPhysicsCanvas.tsx`](src/components/minigames/SnowballPhysicsCanvas.tsx): **6 naprzemiennych rund** (`4` słówkowe + `2` zręcznościowe **`🧺 Wrzuć śnieżkę do koszyczka (+2 ⭐)`** z U-kształtnym koszyczkiem schowanym za murkiem śnieżno-lodowym).
-- [`RiverFishingGame.tsx`](src/components/minigames/RiverFishingGame.tsx): bonusowa **złota rybka `🐠` (`+1 ⭐`)** w rundach 2 i 4, szybszy nurt na L2/L3 i falowanie góra-dół.
-- [`OwlFlashlightGame.tsx`](src/components/minigames/OwlFlashlightGame.tsx): księżyc, 6 migoczących świetlików tła i **bonusowy złoty świetlik `✨` (`+1 ⭐`)**.
-- [`MeadowButterfliesGame.tsx`](src/components/minigames/MeadowButterfliesGame.tsx): **seria combo (`🔥 Seria ×3 → +1 ⭐ bonus`, do `+2 ⭐`)** z odznakami w nagłówku.
-- [`BridgePhysicsCanvas.tsx`](src/components/minigames/BridgePhysicsCanvas.tsx) + [`BridgeBuilderGame.tsx`](src/components/minigames/BridgeBuilderGame.tsx): **3 złote gwiazdki `⭐` do zebrania nad jezdnią** podczas testowego przejazdu autem.
-- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS), `npx tsc --noEmit && npm run build` (kod `0`).
+**2026-12-30 — Poprawka schematu kolorów i kontrastu przycisków na telefonach**
+- [`index.html`](index.html) i [`src/index.css`](src/index.css): wymuszono jasny schemat kolorów (`<meta name="color-scheme" content="light only" />`, `supported-color-schemes`, `color-scheme: light only; forced-color-adjust: none;` dla `:root, html, body` oraz jawne kontrastowe kolory dla `input`, `select`, `textarea` i `placeholder`).
+- **18 komponentów w `src/components/`:** przyciemniono kolorowe przyciski i odznaki z białym tekstem (`bg-emerald-500` → `bg-emerald-600`, `bg-sky-500` → `bg-sky-600`, `bg-amber-500` → `bg-amber-600`, `bg-rose-500` → `bg-rose-600`), wzmocniono nieaktywne przyciski/etykiety (`text-slate-300`/`400` → `text-slate-500`/`600`, `border-slate-300`) oraz dodano jawne `text-slate-800 placeholder:text-slate-500` w polu imienia w [`AvatarCreatorModal.tsx`](src/components/AvatarCreatorModal.tsx).
+- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS), `npx tsc --noEmit && npm run build` (kod `0`, PWA wygenerowane).
 
 ## ➡️ Następne kroki (w kolejności)
-1. 🟡 Test na fizycznym telefonie wszystkich rozbudowanych mini-gier po wdrożeniu na GitHub Pages.
-2. 💡 **Multiplayer wielourządzeniowy (Etap 2 / LIVE) + przenoszenie profilu kodem/QR** (wg `D-003`, `D-004`).
+1. 🟡 Test na fizycznych telefonach (szczególnie z jasnym motywem / problemami z kolorami) po wdrożeniu na GitHub Pages.
+2. 🟡 Test na fizycznym telefonie wszystkich rozbudowanych mini-gier po wdrożeniu na GitHub Pages.
+3. 💡 **Multiplayer wielourządzeniowy (Etap 2 / LIVE) + przenoszenie profilu kodem/QR** (wg `D-003`, `D-004`).
 
 ---
 
@@ -70,6 +66,7 @@
 ## 📜 Historia sesji (starsze wpisy)
 | Data | Temat | Chat | Efekt |
 | :--- | :--- | :--- | :--- |
+| 2026-12-28 | Rozbudowa pozostałych 7 mini-gier (`D-024`) | `chaty/2026-12-26_11_rozbudowa_minigier.txt` | Commit `bcddde4`: rozbudowa Koszyka, Lotniska 3D, Śnieżek, Rybek, Sowy, Motylków i Mostu (`33/33` testów PASS, build `0`) |
 | 2026-12-14 | Wdrożenie `PACZKA-Q4` (wydajność, `React.lazy`, PWA, refaktoryzacja, kopia profili `.json` i Sklepik za `⭐`) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P2-12`, `P3-01`, `P3-02`, `P3-04` + Sklepik (`D-021`): commit `beb04fc`, build `0`, `30/30` testów `Vitest`, deploy na GitHub Pages |
 | 2026-12-14 | Wdrożenie `PACZKA-Q3` (dopieszczanie gier, `useSafeTimeouts`, WebGL cleanup, balans Mostu/Śnieżek/Motylków/Sowy/Labiryntu/Rajdu i Strefa Treningowa) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P2-04`..`P2-11` (`D-020`): build `0`, `21/21` testów `Vitest`, QA na portach `4175`–`4176` |
 | 2026-12-14 | Wdrożenie `PACZKA-Q2` (czystość słownika, zdania, algorytm `60/20/20`, statystyki i testy `Vitest`) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P1-06`, `P2-01`..`P2-03`, `P3-03` (`D-019`): 174 unikalnych emoji, `prepositions`, 49 słów poz. 3, `firstTryCorrect`, 18 testów `Vitest` + CI; build `0`, przetestowano w przeglądarce |

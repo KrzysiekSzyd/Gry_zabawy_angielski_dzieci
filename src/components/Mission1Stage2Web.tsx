@@ -219,7 +219,7 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
           )}
 
           <div className="text-right hidden sm:block">
-            <p className="text-xs font-bold text-slate-400 uppercase">Misja 1 • Etap 2</p>
+            <p className="text-xs font-bold text-slate-600 uppercase">Misja 1 • Etap 2</p>
             <p className="text-sm font-extrabold text-emerald-700">🕸️ Pajęczyna pająka Gitgita</p>
           </div>
         </header>
@@ -358,7 +358,7 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
                 <span
                   className={`mt-1 text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full whitespace-nowrap shadow ${
                     phase === 'rescued'
-                      ? 'bg-emerald-500 text-white'
+                      ? 'bg-emerald-600 text-white'
                       : 'bg-slate-900/85 text-white border border-white/25'
                   }`}
                 >
@@ -429,7 +429,7 @@ export const Mission1Stage2Web: React.FC<Mission1Stage2WebProps> = ({
                           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm shadow ${
                             muted
                               ? 'bg-slate-200 text-slate-600'
-                              : 'bg-sky-500 hover:bg-sky-600 text-white'
+                              : 'bg-sky-600 hover:bg-sky-700 text-white'
                           }`}
                         >
                           <Volume2 className="w-4 h-4" />

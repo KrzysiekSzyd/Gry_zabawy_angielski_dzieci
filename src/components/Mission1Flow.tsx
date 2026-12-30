@@ -192,7 +192,7 @@ export const Mission1Flow: React.FC<Mission1FlowProps> = ({
             playSfx('click');
             onExitToMenu();
           }}
-          className="px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+          className="px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg"
         >
           {isTraining ? 'Wróć do Menu Drużyny' : 'Wróć do Drużyny i Przymierz Nagrody!'}
         </button>

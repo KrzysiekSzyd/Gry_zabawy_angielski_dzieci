@@ -382,7 +382,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="np. Lili, Laura lub Kacper"
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-emerald-200 focus:border-emerald-500 outline-none text-lg font-bold bg-white"
+                  className="w-full px-4 py-2.5 rounded-xl border-2 border-emerald-300 focus:border-emerald-600 outline-none text-lg font-bold bg-white text-slate-800 placeholder:text-slate-500"
                 />
               </div>
 
@@ -539,7 +539,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
                           }}
                           className={`w-full py-2 px-3 rounded-xl font-extrabold text-xs transition ${
                             isEquipped
-                              ? 'bg-emerald-500 text-white cursor-default'
+                              ? 'bg-emerald-600 text-white cursor-default'
                               : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900'
                           }`}
                         >
@@ -565,7 +565,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
                             className={`px-3 py-2 rounded-xl font-black text-xs shadow-xs transition shrink-0 ${
                               canAfford
                                 ? 'bg-amber-400 hover:bg-amber-300 text-amber-950'
-                                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                : 'bg-slate-100 text-slate-600 cursor-not-allowed border border-slate-300'
                             }`}
                           >
                             {canAfford
@@ -715,7 +715,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
                         }}
                         className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
                           avatar.hairStyle === h.id
-                            ? 'bg-emerald-500 text-white border-emerald-500'
+                            ? 'bg-emerald-600 text-white border-emerald-500'
                             : 'bg-white text-slate-600 border-slate-200'
                         }`}
                       >
@@ -763,7 +763,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
           </button>
           <button
             type="submit"
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl font-extrabold text-white bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-200"
+            className="flex items-center gap-2 px-6 py-3 rounded-2xl font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200"
           >
             <Check className="w-5 h-5" />
             Zapisz Bohatera

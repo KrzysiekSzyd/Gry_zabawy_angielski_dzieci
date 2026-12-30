@@ -49,7 +49,7 @@ export class MiniGameErrorBoundary extends React.Component<
                 this.setState({ hasError: false });
                 this.props.onExit();
               }}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base shadow-md"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base shadow-md"
             >
               <ArrowLeft className="w-4 h-4" />
               Wróć na Planszę

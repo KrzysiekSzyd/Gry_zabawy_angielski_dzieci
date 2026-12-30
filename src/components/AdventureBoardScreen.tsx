@@ -937,7 +937,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
               onClick={handleToggleFullMap}
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-extrabold transition ${
                 isFullMapMode
-                  ? 'bg-emerald-500 text-white'
+                  ? 'bg-emerald-600 text-white'
                   : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
               }`}
               title="Pokaż całą mapę krainy"
@@ -1235,7 +1235,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                           title={`Grzybek od ${nodeMushrooms[0].authorName}`}
                         >
                           <span className="text-2xl drop-shadow animate-bounce">🍄</span>
-                          <span className="px-1.5 py-0 rounded-full bg-rose-500 text-white text-[10px] font-black shadow">
+                          <span className="px-1.5 py-0 rounded-full bg-rose-600 text-white text-[10px] font-black shadow">
                             {nodeMushrooms.length > 1
                               ? `×${nodeMushrooms.length}`
                               : nodeMushrooms[0].authorName}
@@ -1383,7 +1383,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                   playSfx('star');
                   setOpeningMushroom(collectibleMushroomHere);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-sm shadow-md animate-pulse"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow-md animate-pulse"
               >
                 🍄 Otwórz Grzybek od {collectibleMushroomHere.authorName}!
               </button>
@@ -1399,8 +1399,8 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                   castleLocked
                     ? 'bg-slate-200 text-slate-600'
                     : session.energyLeft > 0
-                      ? 'bg-emerald-500 hover:bg-emerald-600 text-white active:scale-95'
-                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95'
+                      : 'bg-slate-200 text-slate-600 cursor-not-allowed border border-slate-300'
                 }`}
               >
                 {castleLocked ? (
@@ -1452,7 +1452,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
               className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-black text-sm shadow transition ${
                 session.energyLeft === 0
                   ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 ring-4 ring-amber-200 animate-pulse'
-                  : 'bg-sky-500 hover:bg-sky-600 text-white'
+                  : 'bg-sky-600 hover:bg-sky-700 text-white'
               }`}
             >
               {team.length > 1 ? (
@@ -1743,7 +1743,7 @@ export const AdventureBoardScreen: React.FC<AdventureBoardScreenProps> = ({
                 playSfx('win');
                 setHandoffPlayer(null);
               }}
-              className="w-full px-6 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+              className="w-full px-6 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg"
             >
               Zaczynam moją turę!
             </button>

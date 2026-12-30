@@ -127,7 +127,7 @@ export const PlantMushroomModal: React.FC<PlantMushroomModalProps> = ({
           </button>
           <button
             type="submit"
-            className="px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-sm shadow"
+            className="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow"
           >
             🍄 Posadź Grzybek!
           </button>
@@ -182,7 +182,7 @@ export const OpenMushroomModal: React.FC<OpenMushroomModalProps> = ({
             <button
               type="button"
               onClick={() => speakEnglish(mushroom.textEn!, 0.9)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-xs"
             >
               <Volume2 className="w-3.5 h-3.5" />
               Posłuchaj
@@ -196,7 +196,7 @@ export const OpenMushroomModal: React.FC<OpenMushroomModalProps> = ({
             playSfx('star');
             onCollect();
           }}
-          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base shadow-lg"
+          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base shadow-lg"
         >
           <Sparkles className="w-5 h-5" />
           Super! (+1 ⭐) — Grzybek znika

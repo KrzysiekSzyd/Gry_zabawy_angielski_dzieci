@@ -291,7 +291,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm shadow ${
                   muted
                     ? 'bg-slate-200 text-slate-600'
-                    : 'bg-sky-500 hover:bg-sky-600 text-white'
+                    : 'bg-sky-600 hover:bg-sky-700 text-white'
                 }`}
               >
                 <Volume2 className="w-4 h-4" />
@@ -398,7 +398,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
           )}
 
           <div className="text-right hidden sm:block">
-            <p className="text-xs font-bold text-slate-400 uppercase">
+            <p className="text-xs font-bold text-slate-600 uppercase">
               {onCompleteSinglePlayer ? 'Lokacja na Planszy' : 'Misja 1 • Etap 1'}
             </p>
             <p className="text-sm font-extrabold text-emerald-700">Kuchenny Rajd</p>
@@ -508,7 +508,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                 playSfx('click');
                 startTurnForPlayer(turnIndex + 1);
               }}
-              className="inline-flex items-center gap-2 px-7 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+              className="inline-flex items-center gap-2 px-7 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg"
             >
               Zaczynamy kolejną turę
               <ArrowRight className="w-5 h-5" />
@@ -547,7 +547,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                 playSfx('click');
                 onStageComplete(stage1Stars);
               }}
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg"
             >
               Idź do Etapu 2: Angielska Pajęczyna 🕸️
               <ArrowRight className="w-5 h-5" />
@@ -627,7 +627,7 @@ export const Mission1Stage1: React.FC<Mission1Stage1Props> = ({
                   onExitToMenu();
                 }
               }}
-              className="px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg"
+              className="px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg"
             >
               {onCompleteSinglePlayer
                 ? 'Wróć na Planszę Przygody!'

@@ -426,7 +426,7 @@ export const OwlFlashlightGame: React.FC<StopoverMiniGameProps> = ({
                 className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl font-black text-base shadow transition ${
                   focusedSpot
                     ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 active:scale-95'
-                    : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                    : 'bg-slate-100 text-slate-600 cursor-not-allowed border border-slate-300'
                 }`}
               >
                 <Flashlight className="w-5 h-5" />
