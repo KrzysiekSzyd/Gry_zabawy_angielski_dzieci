@@ -443,8 +443,20 @@ export const FlightCanvas3D: React.FC<FlightCanvas3DProps> = ({
 
     // Portret pilota w kokpicie
     let pilotTex: THREE.Texture;
-    if (playerAvatar.characterPreset === 'lili' || playerAvatar.characterPreset === 'laura') {
-      const headFile = playerAvatar.characterPreset === 'laura' ? 'laura_head.png' : 'lili_head.png';
+    if (
+      playerAvatar.characterPreset === 'lili' ||
+      playerAvatar.characterPreset === 'laura' ||
+      playerAvatar.characterPreset === 'koniczynka' ||
+      playerAvatar.characterPreset === 'kotek'
+    ) {
+      const headFile =
+        playerAvatar.characterPreset === 'laura'
+          ? 'laura_head.png'
+          : playerAvatar.characterPreset === 'koniczynka'
+            ? 'koniczynka_head.png'
+            : playerAvatar.characterPreset === 'kotek'
+              ? 'kotek_head.png'
+              : 'lili_head.png';
       pilotTex = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}avatars/${headFile}`);
       pilotTex.colorSpace = THREE.SRGBColorSpace;
     } else {

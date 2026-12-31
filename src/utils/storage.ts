@@ -10,6 +10,8 @@ import { AVATAR_ITEMS, STARTER_ITEMS } from '../data/avatarItems';
 
 const STORAGE_KEY = 'druzyna_slow_profiles_v1';
 const SEEDED_LAURA_KEY = 'druzyna_slow_seeded_laura_v1';
+const SEEDED_KONICZYNKA_KEY = 'druzyna_slow_seeded_koniczynka_v1';
+const SEEDED_KOTEK_KEY = 'druzyna_slow_seeded_kotek_v1';
 const BOARD_STORAGE_KEY = 'druzyna_slow_board_v1';
 const SETTINGS_STORAGE_KEY = 'druzyna_slow_settings_v1';
 
@@ -46,12 +48,62 @@ export const LAURA_DEFAULT_AVATAR: AvatarConfig = {
   pet: 'pet_none',
 };
 
+export const KONICZYNKA_DEFAULT_AVATAR: AvatarConfig = {
+  characterPreset: 'koniczynka',
+  skinColor: '#fed7aa',
+  hairStyle: 'short',
+  hairColor: '#c3c867',
+  outfit: 'outfit_koniczynka',
+  hat: 'hat_none',
+  accessory: 'acc_none',
+  pet: 'pet_none',
+};
+
+export const KOTEK_DEFAULT_AVATAR: AvatarConfig = {
+  characterPreset: 'kotek',
+  skinColor: '#fed7aa',
+  hairStyle: 'pigtails',
+  hairColor: '#784c2c',
+  outfit: 'outfit_kotek',
+  hat: 'hat_none',
+  accessory: 'acc_none',
+  pet: 'pet_none',
+};
+
 function createStarterLaura(): PlayerProfile {
   return {
     id: 'starter_laura',
     name: 'Laura',
     englishLevel: 2,
     avatar: { ...LAURA_DEFAULT_AVATAR },
+    unlockedItems: [...STARTER_ITEMS],
+    stars: 0,
+    reviewWords: [],
+    wordStats: {},
+    missionsCompleted: 0,
+  };
+}
+
+function createStarterKoniczynka(): PlayerProfile {
+  return {
+    id: 'starter_koniczynka',
+    name: 'Koniczynka',
+    englishLevel: 2,
+    avatar: { ...KONICZYNKA_DEFAULT_AVATAR },
+    unlockedItems: [...STARTER_ITEMS],
+    stars: 0,
+    reviewWords: [],
+    wordStats: {},
+    missionsCompleted: 0,
+  };
+}
+
+function createStarterKotek(): PlayerProfile {
+  return {
+    id: 'starter_kotek',
+    name: 'Kotek',
+    englishLevel: 2,
+    avatar: { ...KOTEK_DEFAULT_AVATAR },
     unlockedItems: [...STARTER_ITEMS],
     stars: 0,
     reviewWords: [],
@@ -110,7 +162,7 @@ function normalizeWordStats(
 }
 
 const HAIR_STYLE_SET = new Set(['short', 'long', 'spiky', 'pigtails']);
-const CHARACTER_PRESET_SET = new Set(['custom', 'lili', 'laura']);
+const CHARACTER_PRESET_SET = new Set(['custom', 'lili', 'laura', 'koniczynka', 'kotek']);
 
 function isValidSlotItem(
   slot: 'outfit' | 'hat' | 'accessory' | 'pet',
@@ -235,13 +287,17 @@ export function loadProfiles(): PlayerProfile[] {
         missionsCompleted: 0,
       };
       const starterLaura = createStarterLaura();
-      saveProfiles([starterLili, starterLaura]);
+      const starterKoniczynka = createStarterKoniczynka();
+      const starterKotek = createStarterKotek();
+      saveProfiles([starterLili, starterLaura, starterKoniczynka, starterKotek]);
       try {
         window.localStorage.setItem(SEEDED_LAURA_KEY, '1');
+        window.localStorage.setItem(SEEDED_KONICZYNKA_KEY, '1');
+        window.localStorage.setItem(SEEDED_KOTEK_KEY, '1');
       } catch {
         // Ignoruj błędy zapisu flagi migracji
       }
-      return [starterLili, starterLaura];
+      return [starterLili, starterLaura, starterKoniczynka, starterKotek];
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -266,6 +322,53 @@ export function loadProfiles(): PlayerProfile[] {
       }
       try {
         window.localStorage.setItem(SEEDED_LAURA_KEY, '1');
+      } catch {
+        // Ignoruj błędy zapisu flagi migracji
+      }
+    }
+
+    let seededKoniczynka = false;
+    try {
+      seededKoniczynka = window.localStorage.getItem(SEEDED_KONICZYNKA_KEY) === '1';
+    } catch {
+      seededKoniczynka = true;
+    }
+
+    if (!seededKoniczynka) {
+      const hasKoniczynka = normalized.some(
+        (p) =>
+          p.id === 'starter_koniczynka' ||
+          p.avatar.characterPreset === 'koniczynka'
+      );
+      if (!hasKoniczynka) {
+        normalized.push(createStarterKoniczynka());
+        saveProfiles(normalized);
+      }
+      try {
+        window.localStorage.setItem(SEEDED_KONICZYNKA_KEY, '1');
+      } catch {
+        // Ignoruj błędy zapisu flagi migracji
+      }
+    }
+
+    let seededKotek = false;
+    try {
+      seededKotek = window.localStorage.getItem(SEEDED_KOTEK_KEY) === '1';
+    } catch {
+      seededKotek = true;
+    }
+
+    if (!seededKotek) {
+      const hasKotek = normalized.some(
+        (p) =>
+          p.id === 'starter_kotek' || p.avatar.characterPreset === 'kotek'
+      );
+      if (!hasKotek) {
+        normalized.push(createStarterKotek());
+        saveProfiles(normalized);
+      }
+      try {
+        window.localStorage.setItem(SEEDED_KOTEK_KEY, '1');
       } catch {
         // Ignoruj błędy zapisu flagi migracji
       }

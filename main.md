@@ -31,6 +31,8 @@ public/
 ├── pwa-512-maskable.png            # Ikona maskable Android/PWA 512×512
 ├── apple-touch-icon.png            # Ikona iOS Safari 180×180
 ├── avatars/
+│   ├── koniczynka_head.png         # Wycięty portret (głowa i pomarańczowe spinki) postaci Koniczynki na przezroczystym tle
+│   ├── kotek_head.png              # Wycięty portret (głowa z kocimi uszkami i kucykami) postaci Kotka na przezroczystym tle
 │   ├── laura_head.png              # Wycięty portret (głowa i koczek) postaci Laury na przezroczystym tle
 │   └── lili_head.png               # Wycięty portret (głowa i włosy) postaci Lili na przezroczystym tle
 └── images/
@@ -44,7 +46,7 @@ src/
 ├── index.css                       # Tailwind CSS v4 + style dotykowe, 3D Pop-up (`will-change: transform`), `animate-spelling-shake` i `.butterfly-drift-*`
 ├── types/game.ts                   # Typy (profile, WordMasteryStat z `firstTryCorrect`, `WordCategory` z `prepositions`, `showPolishInSpelling`, plansza, grzybki)
 ├── data/
-│   ├── avatarItems.ts              # 37 elementów (10 startowych + 11 skrzyń + 16 ze Sklepiku za ⭐ `shopPrice`), izolowany `getRewardableItems` oraz `getShopItems`/`purchaseShopItem`
+│   ├── avatarItems.ts              # 39 elementów (12 startowych + 11 skrzyń + 16 ze Sklepiku za ⭐ `shopPrice`), izolowany `getRewardableItems` oraz `getShopItems`/`purchaseShopItem`
 │   ├── boardMap.ts                 # Definicja dużej planszy 2.5D (10 węzłów, ścieżki, dekoracje)
 │   ├── vocabulary.ts               # Części auta (7), 3 auta, 167 słów Tiger & Friends 1–3 (z `prepositions` i 49 słowami poz. 3), 36 zdań, generatory z unikalnymi emoji i `shuffleArray`
 │   └── __tests__/
@@ -105,12 +107,12 @@ src/
 ### 1.2. Model danych
 | Kolekcja / tabela / plik | Zawartość | Kto czyta / pisze |
 | :--- | :--- | :--- |
-| `localStorage` (`druzyna_slow_profiles_v1`, `druzyna_slow_seeded_laura_v1`) | Lista `PlayerProfile`: `id`, `name`, `englishLevel`, `avatar`, `unlockedItems`, `stars`, `reviewWords`, `wordStats` (`Record<string, WordMasteryStat>` z `seen`, `correct`, `firstTryCorrect`, `mistakes`, `spellingMistakes`, `streak`, `mastery`, `lastSeenAt`), `missionsCompleted` | `src/utils/storage.ts` (normalizacja `normalizeProfile`, eksport/import kopii `.json` `ProfilesBackupPayload` i scalanie `mergeImportedProfiles`) + `src/utils/wordMastery.ts` |
+| `localStorage` (`druzyna_slow_profiles_v1`, `druzyna_slow_seeded_laura_v1`, `druzyna_slow_seeded_koniczynka_v1`, `druzyna_slow_seeded_kotek_v1`) | Lista `PlayerProfile`: `id`, `name`, `englishLevel`, `avatar`, `unlockedItems`, `stars`, `reviewWords`, `wordStats` (`Record<string, WordMasteryStat>` z `seen`, `correct`, `firstTryCorrect`, `mistakes`, `spellingMistakes`, `streak`, `mastery`, `lastSeenAt`), `missionsCompleted` | `src/utils/storage.ts` (normalizacja `normalizeProfile`, eksport/import kopii `.json` `ProfilesBackupPayload` i scalanie `mergeImportedProfiles`) + `src/utils/wordMastery.ts` |
 | `localStorage` (`druzyna_slow_settings_v1`) | `AppSettings`: wybrana drużyna (`selectedIds`), trudność fizyki (`physicsLevel`) oraz wyciszenie (`muted`) | `src/utils/storage.ts` (`loadAppSettings`, `saveAppSettings`), `src/App.tsx` |
 | `localStorage` (`druzyna_slow_board_v1`) | `BoardSessionState`: pozycje pionków graczy, aktywna tura, `energyLeft`, gwiazdki/wizyty/klucze na lokacjach, aktywne `mushrooms` (wznawiane niezależnie od kolejności wyboru tej samej drużyny wg `isSameTeamSet`) | `src/utils/storage.ts`, `AdventureBoardScreen.tsx`, `ProfileSelectScreen.tsx` |
 | `src/data/boardMap.ts` | `BOARD_NODES` (10 lokacji), `BOARD_EDGES`, `BOARD_DECORATIONS`, `DEFAULT_TURN_ENERGY` (`3`), `KEYS_REQUIRED_FOR_CASTLE` (`3`) | `AdventureBoardScreen.tsx`, `App.tsx` (czyta) |
 | `src/data/vocabulary.ts` | `CAR_PARTS_POOL` (7), `VOCABULARY_POOL` (167 w 14 kategoriach z `prepositions` i 49 słowami poz. 3), `ALL_DICTIONARY_WORDS` (174 unikalne emoji), `SENTENCE_QUESTIONS_POOL` (36), `CATEGORY_LABELS_PL`, `MUSHROOM_PRESETS`, `CAR_OPTIONS`, generatory 60/20/20 i `selectMiniGameWords` | Wszystkie quizy, Pajęczyna, `WordDictionaryModal.tsx` i mini-gry w `minigames/` |
-| `src/data/avatarItems.ts` | Lista 37 pozycji `AVATAR_ITEMS` (10 startowych, 11 nagród ze skrzyń oraz 16 przedmiotów Sklepiku z `shopPrice`) + `getRewardableItems` (wyłącznie ze skrzyń!), `getShopItems` i `purchaseShopItem` | `AvatarView.tsx`, `AvatarCreatorModal.tsx`, `LocationChallengeModal.tsx`, `AirportFlightGame.tsx`, `BridgeBuilderGame.tsx`, `SnowballBattleGame.tsx`, `CastleMazeGame.tsx`, `Mission1Flow.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx` |
+| `src/data/avatarItems.ts` | Lista 39 pozycji `AVATAR_ITEMS` (12 startowych, 11 nagród ze skrzyń oraz 16 przedmiotów Sklepiku z `shopPrice`) + `getRewardableItems` (wyłącznie ze skrzyń!), `getShopItems` i `purchaseShopItem` | `AvatarView.tsx`, `AvatarCreatorModal.tsx`, `LocationChallengeModal.tsx`, `AirportFlightGame.tsx`, `BridgeBuilderGame.tsx`, `SnowballBattleGame.tsx`, `CastleMazeGame.tsx`, `Mission1Flow.tsx`, `Mission1Stage1.tsx`, `Mission1Stage2Web.tsx` |
 
 ---
 
@@ -144,17 +146,17 @@ src/
 **Dane:** czyta `profiles`, `AppSettings` (`druzyna_slow_settings_v1`) i podgląd `savedBoardSession` z `localStorage` / zapisuje zmiany przez `storage.ts`.
 
 ### 3.2. Kreator Awatara i Sklepik Leśnego Kupca (`AvatarCreatorModal.tsx` + `AvatarView.tsx`)
-**Cel:** Tworzenie i edycja postaci (imię, poziom angielskiego 1–3, styl „Lili (Ilustracja)”, „Laura (Ilustracja)” lub „Własny Awatar”, pełne przebieranie strojów, czapek, dodatków i zwierzaków) oraz zakup 16 unikalnych przedmiotów za zebrane gwiazdki `⭐` z żywą przymiarką i angielskim lektorem.
+**Cel:** Tworzenie i edycja postaci (imię, poziom angielskiego 1–3, styl „Lili (Ilustracja)”, „Laura (Ilustracja)”, „Koniczynka (Ilustracja)”, „Kotek (Ilustracja)” lub „Własny Awatar”, pełne przebieranie strojów, czapek, dodatków i zwierzaków) oraz zakup 16 unikalnych przedmiotów za zebrane gwiazdki `⭐` z żywą przymiarką i angielskim lektorem.
 **Dostępny od:** Kliknięcie `+ Nowy Bohater`, ikony edycji (`✏️`) lub koszyka (`🛒`) na kafelku.
 | Element / przycisk | Co robi | Funkcja / plik | Status |
 | :--- | :--- | :--- | :--- |
 | Zakładki `🎨 Profil i Garderoba` / `🛒 Sklepik ({stars} ⭐)` | Przełącza widok edycji profilu i Sklepiku Leśnego Kupca; powrót na `Profil` czyści niekupioną przymiarkę (`previewOverrides`) | `handleSwitchTab` (`AvatarCreatorModal.tsx`) | ✅ |
-| Przełącznik `Styl bohatera` | Przełącza między oryginalnymi portretami Lili (`lili_head.png`), Laury (`laura_head.png`) a własnym awatarem SVG | `handleSelectPreset` (`AvatarCreatorModal.tsx`) | ✅ |
+| Przełącznik `Styl bohatera` | Przełącza między oryginalnymi portretami Lili (`lili_head.png`), Laury (`laura_head.png`), Koniczynki (`koniczynka_head.png`), Kotka (`kotek_head.png`) a własnym awatarem SVG | `handleSelectPreset` (`AvatarCreatorModal.tsx`) | ✅ |
 | Kafelki przedmiotów w Garderobie | Zmienia odblokowane stroje/czapki/dodatki/zwierzaki (`AVATAR_ITEMS`); zablokowane przedmioty ze sklepiku pokazują cenę `🛒 X ⭐` i przenoszą do Sklepiku, a 11 nagród ze skrzyń ma `🔒` | `renderSlotItems` (`AvatarCreatorModal.tsx`) | ✅ |
 | Karty w Sklepiku + filtry kategorii + przycisk `🔊` | Filtruje 16 przedmiotów sklepowych (`Wszystkie`, `Stroje`, `Czapki`, `Dodatki`, `Zwierzaki`), po kliknięciu przymierza rzecz na podglądzie `<AvatarView />` i wymawia nazwę EN (`speakEnglish`) | `handleTryShopItem` (`AvatarCreatorModal.tsx` / `AvatarView.tsx`) | ✅ |
 | `Kup za X ⭐` / `Załóż` / `Zdejmij przymiarkę` | Wywołuje `purchaseShopItem` (odejmuje `⭐`, dopisuje do `unlockedItems` i zakłada), odtwarza fanfary + lektora EN oraz zapisuje natychmiast przez `onPurchaseItem` (`onUpdateProfile`) | `handleBuyShopItem` (`AvatarCreatorModal.tsx` / `avatarItems.ts`) | ✅ |
 | `Zapisz Bohatera` | Tworzy lub aktualizuje `PlayerProfile`, dodatkowo upewniając się przez `getSafeOwnedAvatar`, że żaden nieposiadany slot z przymiarki nie zostanie zapisany | `handleSubmit` / `getSafeOwnedAvatar` (`AvatarCreatorModal.tsx`) | ✅ |
-**Dane:** czyta `AVATAR_ITEMS`, `public/avatars/lili_head.png` i `public/avatars/laura_head.png` / zapisuje `PlayerProfile` (`stars`, `unlockedItems`, `avatar`).
+**Dane:** czyta `AVATAR_ITEMS`, `public/avatars/lili_head.png`, `public/avatars/laura_head.png`, `public/avatars/koniczynka_head.png` i `public/avatars/kotek_head.png` / zapisuje `PlayerProfile` (`stars`, `unlockedItems`, `avatar`).
 
 ### 3.3. Duża Plansza Przygody 2.5D „Pop-up” (`AdventureBoardScreen.tsx`)
 **Cel:** Główna nieliniowa plansza turowa (1200×860 px) zoptymalizowana pod telefon (płynny gest dotykowy `touch-none` + `rAF`, auto-skala `0.62`, zoom, pasek sąsiednich pól), osobnymi pionkami, energią tury (`3⚡`), Grzybkami i wielokrotnym wejściem; wznawia zapisaną sesję niezależnie od kolejności wyboru tej samej drużyny (`isSameTeamSet`).

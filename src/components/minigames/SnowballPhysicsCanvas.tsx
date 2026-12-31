@@ -211,7 +211,10 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
     if (!containerRef.current) return;
 
     const isIllustrated =
-      playerAvatar.characterPreset === 'lili' || playerAvatar.characterPreset === 'laura';
+      playerAvatar.characterPreset === 'lili' ||
+      playerAvatar.characterPreset === 'laura' ||
+      playerAvatar.characterPreset === 'koniczynka' ||
+      playerAvatar.characterPreset === 'kotek';
 
     class SnowballScene extends Phaser.Scene {
       bgGfx!: Phaser.GameObjects.Graphics;
@@ -249,7 +252,13 @@ export const SnowballPhysicsCanvas: React.FC<SnowballPhysicsCanvasProps> = ({
       preload() {
         if (isIllustrated) {
           const headFile =
-            playerAvatar.characterPreset === 'laura' ? 'laura_head.png' : 'lili_head.png';
+            playerAvatar.characterPreset === 'laura'
+              ? 'laura_head.png'
+              : playerAvatar.characterPreset === 'koniczynka'
+                ? 'koniczynka_head.png'
+                : playerAvatar.characterPreset === 'kotek'
+                  ? 'kotek_head.png'
+                  : 'lili_head.png';
           this.load.image('snow_hero', `${import.meta.env.BASE_URL}avatars/${headFile}`);
         }
       }

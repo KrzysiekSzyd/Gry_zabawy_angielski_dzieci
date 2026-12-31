@@ -1,0 +1,64 @@
+================================================================================
+ARCHIWUM KONWERSACJI PROJEKTU: Gry_zabawy_angielski_dzieci
+Data rozpoczęcia: 2026-12-31 17:38
+ID Konwersacji:   v1/default/jetski_remote_agents_3p_devbox/3070471d-7365-446e-912c-6a16dc402b8b
+================================================================================
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-31 17:38]
+--------------------------------------------------------------------------------
+Dodaj ta postać do gry jako jedna z wyboru jak poprzednie Lili i Laura, ta postać ma nazywać się Koniczynka
+
+Attached files available in the workspace:
+- file:///home/antigravity/upload/af33eabe-25f5-4cd4-bbe6-0510040dd8c2/1798738624113.jpg
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-31 17:43]
+--------------------------------------------------------------------------------
+Dodano nową postać **Koniczynka** w modelu hybrydowym (analogicznie do Lili `D-006` i Laury `D-010`, zapisano jako `D-025`):
+- Wyizolowano i zapisano przezroczysty portret głowy `public/avatars/koniczynka_head.png` (256×256 RGBA, bez baloników i tła).
+- Zmienione pliki kodu:
+  - `src/types/game.ts`: rozszerzono `characterPreset` o `'koniczynka'`.
+  - `src/data/avatarItems.ts`: dodano strój startowy `outfit_koniczynka` (*Sukienka Koniczynki* / *Clover Dress*, łącznie 38 elementów).
+  - `src/utils/storage.ts`: dodano `KONICZYNKA_DEFAULT_AVATAR`, `createStarterKoniczynka()`, `SEEDED_KONICZYNKA_KEY` (`druzyna_slow_seeded_koniczynka_v1`) oraz jednorazową migrację dla istniejących graczy.
+  - `src/components/AvatarView.tsx`: dodano tło zielonej łąki, SVG sukienki-ogrodniczki z pomarańczowymi guzikami, dopasowane okulary/akcesoria/czapki oraz portret `koniczynka_head.png`.
+  - `src/components/AvatarCreatorModal.tsx`: dodano kartę wyboru stylu `Koniczynka (Ilustracja)`, domyślne imię/strój oraz komunikat informacyjny.
+  - `src/components/minigames/BridgePhysicsCanvas.tsx`, `SnowballPhysicsCanvas.tsx`, `FlightCanvas3D.tsx`, `CastleMazeCanvas.tsx`: podpięto portret Koniczynki (oraz tło `#ecfccb` żetonu w Labiryncie Zamku).
+  - `src/data/__tests__/avatarShop.test.ts`, `src/utils/__tests__/storage.test.ts`: zaktualizowano testy jednostkowe.
+- Weryfikacja: `npm test` (8 plików, 33/33 PASS), `npx tsc --noEmit && npm run build` (kod 0, PWA wygenerowane).
+- Zaktualizowano dokumentację: `DECYZJE.md`, `main.md`, `POSTEP.md`, `chaty/2026-12-31_13_postac_koniczynka.txt`.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-31 17:45]
+--------------------------------------------------------------------------------
+Teraz dodaj ta poza stać jak poprzednia i nazwij ja Kotek
+
+Attached files available in the workspace:
+- file:///home/antigravity/upload/1bcc5ab3-fe66-4c7d-9ae5-c0aca2676c6f/1798739061958.jpg
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-31 17:49]
+--------------------------------------------------------------------------------
+Dodano nową postać **Kotek** w modelu hybrydowym (analogicznie do Lili, Laury i Koniczynki, zapisano jako `D-026`):
+- Wyizolowano i zapisano przezroczysty portret głowy `public/avatars/kotek_head.png` (256×256 RGBA, opaska z kocimi uszkami i brązowe kucyki).
+- Zmienione pliki kodu:
+  - `src/types/game.ts`: rozszerzono `characterPreset` o `'kotek'`.
+  - `src/data/avatarItems.ts`: dodano strój startowy `outfit_kotek` (*Koszulka z Chmurkami* / *Cloudy Rainbow Tee*, łącznie 39 elementów).
+  - `src/utils/storage.ts`: dodano `KOTEK_DEFAULT_AVATAR`, `createStarterKotek()`, `SEEDED_KOTEK_KEY` (`druzyna_slow_seeded_kotek_v1`) oraz jednorazową migrację dla istniejących graczy.
+  - `src/components/AvatarView.tsx`: dodano tło słonecznego parku, SVG tęczowej koszulki z chmurkami, dopasowane okulary/akcesoria/czapki oraz portret `kotek_head.png`.
+  - `src/components/AvatarCreatorModal.tsx`: dodano kartę wyboru stylu `Kotek (Ilustracja)`, domyślne imię/strój oraz komunikat informacyjny.
+  - `src/components/minigames/BridgePhysicsCanvas.tsx`, `SnowballPhysicsCanvas.tsx`, `FlightCanvas3D.tsx`, `CastleMazeCanvas.tsx`: podpięto portret Kotka (oraz tło `#e0f2fe` żetonu w Labiryncie Zamku).
+  - `src/data/__tests__/avatarShop.test.ts`, `src/utils/__tests__/storage.test.ts`: zaktualizowano testy jednostkowe.
+- Weryfikacja: `npm test` (8 plików, 33/33 PASS), `npx tsc --noEmit && npm run build` (kod 0, PWA wygenerowane).
+- Zaktualizowano dokumentację: `DECYZJE.md`, `main.md`, `POSTEP.md`, `chaty/2026-12-31_13_postac_koniczynka.txt`.
+
+--------------------------------------------------------------------------------
+[UŻYTKOWNIK — 2026-12-31 17:50]
+--------------------------------------------------------------------------------
+Zrób comit i wyślij zmiany na pages.
+Wprowadź zmiany na github
+
+--------------------------------------------------------------------------------
+[ASYSTENT — 2026-12-31 17:51]
+--------------------------------------------------------------------------------
+Wykonano commit wszystkich zmian dla postaci Koniczynka (D-025) i Kotek (D-026) wraz z dokumentacją oraz wysłano na `origin/main` (uruchomienie wdrożenia GitHub Pages).

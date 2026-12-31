@@ -37,6 +37,8 @@ export const AVATAR_ITEMS: AvatarItemDef[] = [
   // Stroje (outfits)
   { id: 'outfit_lili', slot: 'outfit', labelPl: 'Sweterek Lili', labelEn: 'Purple Sweater', emoji: '👚', color: '#b084cc', starter: true },
   { id: 'outfit_laura', slot: 'outfit', labelPl: 'Sweterek ze Słońcem', labelEn: 'Sun Sweater', emoji: '☀️', color: '#fbbf24', starter: true },
+  { id: 'outfit_koniczynka', slot: 'outfit', labelPl: 'Sukienka Koniczynki', labelEn: 'Clover Dress', emoji: '🍀', color: '#84cc16', starter: true },
+  { id: 'outfit_kotek', slot: 'outfit', labelPl: 'Koszulka z Chmurkami', labelEn: 'Cloudy Rainbow Tee', emoji: '☁️', color: '#7dd3fc', starter: true },
   { id: 'outfit_green', slot: 'outfit', labelPl: 'Koszulka Odkrywcy', labelEn: 'Green T-shirt', emoji: '👕', color: '#10b981', starter: true },
   { id: 'outfit_blue', slot: 'outfit', labelPl: 'Bluza Pilota', labelEn: 'Blue Jacket', emoji: '🧥', color: '#3b82f6', starter: true },
   { id: 'outfit_red', slot: 'outfit', labelPl: 'Kombinezon Rajdowy', labelEn: 'Racing Suit', emoji: '🏎️', color: '#ef4444' },

@@ -151,7 +151,10 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
     if (!containerRef.current) return;
 
     const isIllustratedDriver =
-      playerAvatar.characterPreset === 'lili' || playerAvatar.characterPreset === 'laura';
+      playerAvatar.characterPreset === 'lili' ||
+      playerAvatar.characterPreset === 'laura' ||
+      playerAvatar.characterPreset === 'koniczynka' ||
+      playerAvatar.characterPreset === 'kotek';
 
     interface SimConstraintItem {
       beam: BridgeBeamDef;
@@ -200,7 +203,13 @@ export const BridgePhysicsCanvas: React.FC<BridgePhysicsCanvasProps> = ({
       preload() {
         if (isIllustratedDriver) {
           const headFile =
-            playerAvatar.characterPreset === 'laura' ? 'laura_head.png' : 'lili_head.png';
+            playerAvatar.characterPreset === 'laura'
+              ? 'laura_head.png'
+              : playerAvatar.characterPreset === 'koniczynka'
+                ? 'koniczynka_head.png'
+                : playerAvatar.characterPreset === 'kotek'
+                  ? 'kotek_head.png'
+                  : 'lili_head.png';
           this.load.image('bridge_driver', `${import.meta.env.BASE_URL}avatars/${headFile}`);
         }
       }

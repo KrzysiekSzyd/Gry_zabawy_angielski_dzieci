@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
+  Cat,
   Check,
+  Clover,
   Lock,
   Palette,
   ShoppingBag,
@@ -21,6 +23,8 @@ import {
 } from '../data/avatarItems';
 import {
   DEFAULT_AVATAR,
+  KONICZYNKA_DEFAULT_AVATAR,
+  KOTEK_DEFAULT_AVATAR,
   LAURA_DEFAULT_AVATAR,
   LILI_DEFAULT_AVATAR,
 } from '../utils/storage';
@@ -82,25 +86,44 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
 
   const isLili = avatar.characterPreset === 'lili';
   const isLaura = avatar.characterPreset === 'laura';
-  const isIllustrated = isLili || isLaura;
+  const isKoniczynka = avatar.characterPreset === 'koniczynka';
+  const isKotek = avatar.characterPreset === 'kotek';
+  const isIllustrated = isLili || isLaura || isKoniczynka || isKotek;
 
   const displayAvatar: AvatarConfig =
     activeTab === 'shop' ? { ...avatar, ...previewOverrides } : avatar;
 
-  const handleSelectPreset = (preset: 'lili' | 'laura' | 'custom') => {
+  const handleSelectPreset = (
+    preset: 'lili' | 'laura' | 'koniczynka' | 'kotek' | 'custom'
+  ) => {
     playSfx('click');
+    const isStarterName = (n: string) => {
+      const trimmed = n.trim();
+      return (
+        !trimmed ||
+        trimmed === 'Lili' ||
+        trimmed === 'Laura' ||
+        trimmed === 'Koniczynka' ||
+        trimmed === 'Kotek'
+      );
+    };
+    const isStarterOutfit = (outfit: string) =>
+      outfit === DEFAULT_AVATAR.outfit ||
+      outfit === LILI_DEFAULT_AVATAR.outfit ||
+      outfit === LAURA_DEFAULT_AVATAR.outfit ||
+      outfit === KONICZYNKA_DEFAULT_AVATAR.outfit ||
+      outfit === KOTEK_DEFAULT_AVATAR.outfit;
+
     if (preset === 'lili') {
       setAvatar((prev) => ({
         ...prev,
         characterPreset: 'lili',
         outfit:
-          !existingProfile &&
-          (prev.outfit === DEFAULT_AVATAR.outfit ||
-            prev.outfit === LAURA_DEFAULT_AVATAR.outfit)
+          !existingProfile && isStarterOutfit(prev.outfit)
             ? LILI_DEFAULT_AVATAR.outfit
             : prev.outfit,
       }));
-      if (!existingProfile && (!name.trim() || name.trim() === 'Laura')) {
+      if (!existingProfile && isStarterName(name)) {
         setName('Lili');
       }
     } else if (preset === 'laura') {
@@ -108,18 +131,46 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
         ...prev,
         characterPreset: 'laura',
         outfit:
-          !existingProfile &&
-          (prev.outfit === DEFAULT_AVATAR.outfit ||
-            prev.outfit === LILI_DEFAULT_AVATAR.outfit)
+          !existingProfile && isStarterOutfit(prev.outfit)
             ? LAURA_DEFAULT_AVATAR.outfit
             : prev.outfit,
       }));
-      if (!existingProfile && (!name.trim() || name.trim() === 'Lili')) {
+      if (!existingProfile && isStarterName(name)) {
         setName('Laura');
+      }
+    } else if (preset === 'koniczynka') {
+      setAvatar((prev) => ({
+        ...prev,
+        characterPreset: 'koniczynka',
+        outfit:
+          !existingProfile && isStarterOutfit(prev.outfit)
+            ? KONICZYNKA_DEFAULT_AVATAR.outfit
+            : prev.outfit,
+      }));
+      if (!existingProfile && isStarterName(name)) {
+        setName('Koniczynka');
+      }
+    } else if (preset === 'kotek') {
+      setAvatar((prev) => ({
+        ...prev,
+        characterPreset: 'kotek',
+        outfit:
+          !existingProfile && isStarterOutfit(prev.outfit)
+            ? KOTEK_DEFAULT_AVATAR.outfit
+            : prev.outfit,
+      }));
+      if (!existingProfile && isStarterName(name)) {
+        setName('Kotek');
       }
     } else {
       setAvatar((prev) => ({ ...prev, characterPreset: 'custom' }));
-      if (!existingProfile && (name.trim() === 'Lili' || name.trim() === 'Laura')) {
+      if (
+        !existingProfile &&
+        (name.trim() === 'Lili' ||
+          name.trim() === 'Laura' ||
+          name.trim() === 'Koniczynka' ||
+          name.trim() === 'Kotek')
+      ) {
         setName('');
       }
     }
@@ -154,7 +205,17 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
     e.preventDefault();
     playSfx('correct');
     onSave({
-      name: name.trim() || (isLili ? 'Lili' : isLaura ? 'Laura' : 'Bohater'),
+      name:
+        name.trim() ||
+        (isLili
+          ? 'Lili'
+          : isLaura
+            ? 'Laura'
+            : isKoniczynka
+              ? 'Koniczynka'
+              : isKotek
+                ? 'Kotek'
+                : 'Bohater'),
       englishLevel,
       avatar: getSafeOwnedAvatar(),
     });
@@ -381,7 +442,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
                   maxLength={16}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="np. Lili, Laura lub Kacper"
+                  placeholder="np. Lili, Laura, Koniczynka, Kotek lub Kacper"
                   className="w-full px-4 py-2.5 rounded-xl border-2 border-emerald-300 focus:border-emerald-600 outline-none text-lg font-bold bg-white text-slate-800 placeholder:text-slate-500"
                 />
               </div>
@@ -582,12 +643,12 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
           </div>
         ) : (
           <>
-            {/* Styl bohatera: Lili (Ilustracja) vs Laura (Ilustracja) vs Własny Awatar */}
+            {/* Styl bohatera: Lili, Laura, Koniczynka (Ilustracje) vs Własny Awatar */}
             <div className="space-y-2">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 Styl bohatera
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => handleSelectPreset('lili')}
@@ -640,8 +701,58 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => handleSelectPreset('custom')}
+                  onClick={() => handleSelectPreset('koniczynka')}
                   className={`flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition ${
+                    isKoniczynka
+                      ? 'border-lime-600 bg-lime-50 shadow-sm'
+                      : 'border-slate-200 bg-white hover:border-lime-400'
+                  }`}
+                >
+                  <img
+                    src={`${import.meta.env.BASE_URL}avatars/koniczynka_head.png`}
+                    alt="Koniczynka"
+                    className="w-11 h-11 rounded-full bg-lime-100 object-contain shrink-0 border border-lime-300"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-extrabold text-sm text-slate-800 flex items-center gap-1">
+                      <Clover className="w-3.5 h-3.5 text-lime-700 shrink-0" />
+                      <span className="truncate">Koniczynka (Ilustracja)</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-medium leading-tight">
+                      Spinki z kulek + przebieranie
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectPreset('kotek')}
+                  className={`flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition ${
+                    isKotek
+                      ? 'border-sky-500 bg-sky-50 shadow-sm'
+                      : 'border-slate-200 bg-white hover:border-sky-300'
+                  }`}
+                >
+                  <img
+                    src={`${import.meta.env.BASE_URL}avatars/kotek_head.png`}
+                    alt="Kotek"
+                    className="w-11 h-11 rounded-full bg-sky-100 object-contain shrink-0 border border-sky-200"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-extrabold text-sm text-slate-800 flex items-center gap-1">
+                      <Cat className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                      <span className="truncate">Kotek (Ilustracja)</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-medium leading-tight">
+                      Kocie uszka + przebieranie
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectPreset('custom')}
+                  className={`flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition sm:col-span-2 ${
                     !isIllustrated
                       ? 'border-emerald-500 bg-emerald-50 shadow-sm'
                       : 'border-slate-200 bg-white hover:border-emerald-300'
@@ -662,7 +773,7 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
               </div>
             </div>
 
-            {/* Skóra i włosy (tylko dla Własnego Awatara) lub info dla Lili / Laury */}
+            {/* Skóra i włosy (tylko dla Własnego Awatara) lub info dla ilustrowanych postaci */}
             {isLili ? (
               <div className="bg-purple-50 border border-purple-200 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-purple-900">
                 ✨ Lili ma swój oryginalny rysunek twarzy i ciemnych włosów — poniżej możesz dowolnie
@@ -672,6 +783,16 @@ export const AvatarCreatorModal: React.FC<AvatarCreatorModalProps> = ({
               <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-amber-950">
                 ☀️ Laura ma swój oryginalny rysunek buzi z koczkiem — poniżej możesz dowolnie
                 zmieniać jej stroje, czapki, dodatki i zwierzaki!
+              </div>
+            ) : isKoniczynka ? (
+              <div className="bg-lime-50 border border-lime-300 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-lime-950">
+                🍀 Koniczynka ma swój oryginalny rysunek buzi z pomarańczowymi spinkami — poniżej
+                możesz dowolnie zmieniać jej stroje, czapki, dodatki i zwierzaki!
+              </div>
+            ) : isKotek ? (
+              <div className="bg-sky-50 border border-sky-200 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-sky-950">
+                🐱 Kotek ma swój oryginalny rysunek buzi z kocimi uszkami i kucykami — poniżej
+                możesz dowolnie zmieniać jej stroje, czapki, dodatki i zwierzaki!
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 gap-4">

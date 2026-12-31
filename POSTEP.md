@@ -6,10 +6,11 @@
 ---
 
 ## 📍 Ostatnia sesja
-**2026-12-30 — Poprawka schematu kolorów i kontrastu przycisków na telefonach**
-- [`index.html`](index.html) i [`src/index.css`](src/index.css): wymuszono jasny schemat kolorów (`<meta name="color-scheme" content="light only" />`, `supported-color-schemes`, `color-scheme: light only; forced-color-adjust: none;` dla `:root, html, body` oraz jawne kontrastowe kolory dla `input`, `select`, `textarea` i `placeholder`).
-- **18 komponentów w `src/components/`:** przyciemniono kolorowe przyciski i odznaki z białym tekstem (`bg-emerald-500` → `bg-emerald-600`, `bg-sky-500` → `bg-sky-600`, `bg-amber-500` → `bg-amber-600`, `bg-rose-500` → `bg-rose-600`), wzmocniono nieaktywne przyciski/etykiety (`text-slate-300`/`400` → `text-slate-500`/`600`, `border-slate-300`) oraz dodano jawne `text-slate-800 placeholder:text-slate-500` w polu imienia w [`AvatarCreatorModal.tsx`](src/components/AvatarCreatorModal.tsx).
-- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS), `npx tsc --noEmit && npm run build` (kod `0`, PWA wygenerowane).
+**2026-12-31 — Dodanie nowych postaci do wyboru: Koniczynka (`D-025`) i Kotek (`D-026`)**
+- **Koniczynka (`D-025`):** wyizolowany portret `public/avatars/koniczynka_head.png` (`256×256` RGBA, bez baloników), strój startowy `Sukienka Koniczynki` (`outfit_koniczynka`), profil startowy z migracją `druzyna_slow_seeded_koniczynka_v1`, tło łąki w [`AvatarView.tsx`](src/components/AvatarView.tsx), karta `Koniczynka (Ilustracja)` w [`AvatarCreatorModal.tsx`](src/components/AvatarCreatorModal.tsx) oraz portret w 4 mini-grach.
+- **Kotek (`D-026`):** wyizolowany portret `public/avatars/kotek_head.png` (`256×256` RGBA, kocie uszka i kucyki), strój startowy `Koszulka z Chmurkami` (`outfit_kotek` — łącznie `39` pozycji: `12` startowych + `11` ze skrzyń + `16` ze sklepiku), profil startowy z migracją `druzyna_slow_seeded_kotek_v1`, tęczowa koszulka i tło słonecznego parku w [`AvatarView.tsx`](src/components/AvatarView.tsx), karta `Kotek (Ilustracja)` w [`AvatarCreatorModal.tsx`](src/components/AvatarCreatorModal.tsx) oraz portret w 4 mini-grach: [`BridgePhysicsCanvas.tsx`](src/components/minigames/BridgePhysicsCanvas.tsx), [`SnowballPhysicsCanvas.tsx`](src/components/minigames/SnowballPhysicsCanvas.tsx), [`FlightCanvas3D.tsx`](src/components/minigames/FlightCanvas3D.tsx) i [`CastleMazeCanvas.tsx`](src/components/minigames/CastleMazeCanvas.tsx).
+- Zaktualizowano testy w [`avatarShop.test.ts`](src/data/__tests__/avatarShop.test.ts) i [`storage.test.ts`](src/utils/__tests__/storage.test.ts).
+- **Weryfikacja:** `npm test` (`8` plików, **`33/33`** testów PASS), `npx tsc --noEmit && npm run build` (kod `0`, PWA wygenerowane — `35` wpisów precache).
 
 ## ➡️ Następne kroki (w kolejności)
 1. 🟡 Test na fizycznych telefonach (szczególnie z jasnym motywem / problemami z kolorami) po wdrożeniu na GitHub Pages.
@@ -66,6 +67,7 @@
 ## 📜 Historia sesji (starsze wpisy)
 | Data | Temat | Chat | Efekt |
 | :--- | :--- | :--- | :--- |
+| 2026-12-30 | Poprawka schematu kolorów i kontrastu przycisków na telefonach | `chaty/2026-12-30_12_poprawka_kontrastu_i_kolorow.txt` | Wymuszony jasny schemat kolorów w `index.html`/`index.css`, przyciemnione przyciski i etykiety w 18 komponentach (`33/33` testów PASS, build `0`) |
 | 2026-12-28 | Rozbudowa pozostałych 7 mini-gier (`D-024`) | `chaty/2026-12-26_11_rozbudowa_minigier.txt` | Commit `bcddde4`: rozbudowa Koszyka, Lotniska 3D, Śnieżek, Rybek, Sowy, Motylków i Mostu (`33/33` testów PASS, build `0`) |
 | 2026-12-14 | Wdrożenie `PACZKA-Q4` (wydajność, `React.lazy`, PWA, refaktoryzacja, kopia profili `.json` i Sklepik za `⭐`) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P2-12`, `P3-01`, `P3-02`, `P3-04` + Sklepik (`D-021`): commit `beb04fc`, build `0`, `30/30` testów `Vitest`, deploy na GitHub Pages |
 | 2026-12-14 | Wdrożenie `PACZKA-Q3` (dopieszczanie gier, `useSafeTimeouts`, WebGL cleanup, balans Mostu/Śnieżek/Motylków/Sowy/Labiryntu/Rajdu i Strefa Treningowa) | `chaty/2026-12-14_08_audyt_jakosci_aplikacji.txt` | Wdrożono `P2-04`..`P2-11` (`D-020`): build `0`, `21/21` testów `Vitest`, QA na portach `4175`–`4176` |

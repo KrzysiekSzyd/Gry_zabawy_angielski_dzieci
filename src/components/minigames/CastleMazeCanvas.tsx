@@ -278,14 +278,23 @@ export const CastleMazeCanvas: React.FC<CastleMazeCanvasProps> = ({
     compassUntilRef.current = performance.now() + 5500;
   }, [compassTrigger, layout]);
 
-  // Ładowanie portretu Lili / Laury
+  // Ładowanie portretu Lili / Laury / Koniczynki / Kotka
   useEffect(() => {
-    if (playerAvatar.characterPreset === 'lili' || playerAvatar.characterPreset === 'laura') {
+    if (
+      playerAvatar.characterPreset === 'lili' ||
+      playerAvatar.characterPreset === 'laura' ||
+      playerAvatar.characterPreset === 'koniczynka' ||
+      playerAvatar.characterPreset === 'kotek'
+    ) {
       const img = new Image();
       img.src =
         playerAvatar.characterPreset === 'lili'
           ? `${import.meta.env.BASE_URL}avatars/lili_head.png`
-          : `${import.meta.env.BASE_URL}avatars/laura_head.png`;
+          : playerAvatar.characterPreset === 'laura'
+            ? `${import.meta.env.BASE_URL}avatars/laura_head.png`
+            : playerAvatar.characterPreset === 'koniczynka'
+              ? `${import.meta.env.BASE_URL}avatars/koniczynka_head.png`
+              : `${import.meta.env.BASE_URL}avatars/kotek_head.png`;
       headImgRef.current = img;
     } else {
       headImgRef.current = null;
@@ -1408,7 +1417,14 @@ function drawPlayerToken(
   ctx.arc(cx, cy, r * 0.86, 0, Math.PI * 2);
   ctx.clip();
 
-  ctx.fillStyle = avatar.characterPreset === 'laura' ? '#fef3c7' : '#dbeafe';
+  ctx.fillStyle =
+    avatar.characterPreset === 'kotek'
+      ? '#e0f2fe'
+      : avatar.characterPreset === 'koniczynka'
+        ? '#ecfccb'
+        : avatar.characterPreset === 'laura'
+          ? '#fef3c7'
+          : '#dbeafe';
   ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 
   if (headImg && headImg.complete && headImg.naturalWidth > 0) {

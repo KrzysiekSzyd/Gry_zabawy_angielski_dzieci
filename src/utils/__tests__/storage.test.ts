@@ -45,11 +45,18 @@ describe('storage', () => {
     store = installMemoryWindowStorage();
   });
 
-  it('tworzy profile startowe Lili i Laury przy pierwszym uruchomieniu', () => {
+  it('tworzy profile startowe Lili, Laury, Koniczynki i Kotka przy pierwszym uruchomieniu', () => {
     const profiles = loadProfiles();
-    expect(profiles).toHaveLength(2);
-    expect(profiles.map((p) => p.id)).toEqual(['starter_lili', 'starter_laura']);
+    expect(profiles).toHaveLength(4);
+    expect(profiles.map((p) => p.id)).toEqual([
+      'starter_lili',
+      'starter_laura',
+      'starter_koniczynka',
+      'starter_kotek',
+    ]);
     expect(store.get('druzyna_slow_seeded_laura_v1')).toBe('1');
+    expect(store.get('druzyna_slow_seeded_koniczynka_v1')).toBe('1');
+    expect(store.get('druzyna_slow_seeded_kotek_v1')).toBe('1');
   });
 
   it('migruje stare reviewWords do wordStats oraz przycina legacy correct <= seen', () => {
@@ -87,6 +94,8 @@ describe('storage', () => {
     ];
     saveProfiles(legacyProfiles as unknown as PlayerProfile[]);
     store.set('druzyna_slow_seeded_laura_v1', '1');
+    store.set('druzyna_slow_seeded_koniczynka_v1', '1');
+    store.set('druzyna_slow_seeded_kotek_v1', '1');
 
     const loaded = loadProfiles();
     expect(loaded[0].wordStats.ani_cat).toMatchObject({
@@ -155,7 +164,7 @@ describe('storage', () => {
     const parsed = parseProfilesBackup(json);
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
-      expect(parsed.profiles).toHaveLength(2);
+      expect(parsed.profiles).toHaveLength(4);
       expect(parsed.profiles[0].stars).toBe(18);
       expect(parsed.profiles[0].unlockedItems).toContain('hat_wizard');
     }
@@ -232,6 +241,8 @@ describe('storage', () => {
     expect(merged.map((p) => p.id)).toEqual([
       'starter_lili',
       'starter_laura',
+      'starter_koniczynka',
+      'starter_kotek',
       'imported_kacper',
     ]);
     const lili = merged[0];

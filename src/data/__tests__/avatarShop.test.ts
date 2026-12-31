@@ -59,8 +59,8 @@ describe('avatarItems & Sklepik Leśnego Kupca', () => {
     const allChestIds = chestItems.map((i) => i.id);
     expect(getRewardableItems([...STARTER_ITEMS, ...allChestIds])).toEqual([]);
 
-    // Łącznie 10 startowych + 11 ze skrzyń + 16 ze sklepiku = 37 elementów
-    expect(AVATAR_ITEMS).toHaveLength(37);
+    // Łącznie 12 startowych + 11 ze skrzyń + 16 ze sklepiku = 39 elementów
+    expect(AVATAR_ITEMS).toHaveLength(39);
   });
 
   it('kupuje przedmiot ze sklepiku, odejmuje gwiazdki, odblokowuje i od razu zakłada', () => {

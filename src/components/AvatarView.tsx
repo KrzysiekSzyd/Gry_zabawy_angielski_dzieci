@@ -21,12 +21,16 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
 
   const isLili = avatar.characterPreset === 'lili';
   const isLaura = avatar.characterPreset === 'laura';
-  const isIllustrated = isLili || isLaura;
+  const isKoniczynka = avatar.characterPreset === 'koniczynka';
+  const isKotek = avatar.characterPreset === 'kotek';
+  const isIllustrated = isLili || isLaura || isKoniczynka || isKotek;
   const outfitItem = AVATAR_ITEMS.find((i) => i.id === avatar.outfit);
   const outfitColor = outfitItem?.color || '#10b981';
   const petItem = AVATAR_ITEMS.find((i) => i.id === avatar.pet);
   const liliHeadUrl = `${import.meta.env.BASE_URL}avatars/lili_head.png`;
   const lauraHeadUrl = `${import.meta.env.BASE_URL}avatars/laura_head.png`;
+  const koniczynkaHeadUrl = `${import.meta.env.BASE_URL}avatars/koniczynka_head.png`;
+  const kotekHeadUrl = `${import.meta.env.BASE_URL}avatars/kotek_head.png`;
 
   const renderOutfit = () => (
     <g>
@@ -54,6 +58,39 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
           />
           <path d="M19 89 L81 89 L82 96 L18 96 Z" fill="#b91c1c" />
           <path d="M28 89 L27 96 M39 89 L38 96 M50 89 L50 96 M61 89 L62 96 M72 89 L73 96" stroke="#7f1d1d" strokeWidth="1.4" />
+        </g>
+      )}
+      {avatar.outfit === 'outfit_koniczynka' && (
+        <g>
+          {/* Jasnozielona bluzeczka, zielone szelki ogrodniczki i pomarańczowe guziki Koniczynki */}
+          <path d="M20 82 Q28 67 50 67 Q72 67 80 82 Z" fill="#d9f99d" />
+          <path d="M35 68 L37 82 L63 82 L65 68 L58 68 L56 76 L44 76 L42 68 Z" fill="#65a30d" />
+          <path d="M20 96 L35 80 L65 80 L80 96 Z" fill="#65a30d" />
+          <path d="M44 80 L56 80 L58 96 L42 96 Z" fill="#bef264" />
+          <circle cx="40" cy="76" r="3" fill="#f59e0b" stroke="#c2410c" strokeWidth="1.1" />
+          <circle cx="60" cy="76" r="3" fill="#f59e0b" stroke="#c2410c" strokeWidth="1.1" />
+          <path d="M20 93 Q50 97 80 93" fill="none" stroke="#3f6212" strokeWidth="1.5" strokeLinecap="round" />
+        </g>
+      )}
+      {avatar.outfit === 'outfit_kotek' && (
+        <g>
+          {/* Tęczowa koszulka w ukośne pasy z białymi chmurkami Kotka */}
+          <path d="M25 69 L60 96" stroke="#fb923c" strokeWidth="4.2" opacity="0.9" />
+          <path d="M32 68 L68 96" stroke="#facc15" strokeWidth="3.8" opacity="0.9" />
+          <path d="M40 67 L75 94" stroke="#4ade80" strokeWidth="3.8" opacity="0.88" />
+          <path d="M20 83 L42 96" stroke="#f472b6" strokeWidth="4" opacity="0.85" />
+          <path d="M34 69 Q50 77 66 69" fill="none" stroke="#65a30d" strokeWidth="3.2" strokeLinecap="round" />
+          {/* Chmurki */}
+          <g fill="#ffffff">
+            <circle cx="42" cy="84" r="4.2" />
+            <circle cx="47" cy="82.5" r="4.8" />
+            <circle cx="53" cy="84" r="4" />
+            <circle cx="58" cy="88" r="3.8" />
+            <circle cx="63" cy="87" r="4.2" />
+          </g>
+          {/* Naszyjnik z kuleczką */}
+          <path d="M41 69 Q50 79 59 69" fill="none" stroke="#334155" strokeWidth="1.1" />
+          <circle cx="50" cy="75.5" r="2.2" fill="#94a3b8" stroke="#334155" strokeWidth="0.9" />
         </g>
       )}
       {avatar.outfit === 'outfit_green' && (
@@ -157,8 +194,9 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
     );
   };
 
-  const renderNeckAccessory = (variant: 'lili' | 'laura' | 'custom') => {
-    const neckY = variant === 'custom' ? 68 : 66;
+  const renderNeckAccessory = (variant: 'lili' | 'laura' | 'koniczynka' | 'kotek' | 'custom') => {
+    const neckY =
+      variant === 'custom' ? 68 : variant === 'koniczynka' || variant === 'kotek' ? 67 : 66;
     if (avatar.accessory === 'acc_scarf') {
       return (
         <path
@@ -182,11 +220,47 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
     return null;
   };
 
-  const renderEyeAccessory = (variant: 'lili' | 'laura' | 'custom') => {
-    const lx = variant === 'lili' ? 42.5 : variant === 'laura' ? 41 : 42;
-    const ly = variant === 'lili' ? 47 : variant === 'laura' ? 46.8 : 49;
-    const rx = variant === 'lili' ? 57.5 : variant === 'laura' ? 58.5 : 58;
-    const ry = variant === 'lili' ? 47 : variant === 'laura' ? 46.3 : 49;
+  const renderEyeAccessory = (variant: 'lili' | 'laura' | 'koniczynka' | 'kotek' | 'custom') => {
+    const lx =
+      variant === 'lili'
+        ? 42.5
+        : variant === 'laura'
+          ? 41
+          : variant === 'koniczynka'
+            ? 40.3
+            : variant === 'kotek'
+              ? 41.1
+              : 42;
+    const ly =
+      variant === 'lili'
+        ? 47
+        : variant === 'laura'
+          ? 46.8
+          : variant === 'koniczynka'
+            ? 47.7
+            : variant === 'kotek'
+              ? 49
+              : 49;
+    const rx =
+      variant === 'lili'
+        ? 57.5
+        : variant === 'laura'
+          ? 58.5
+          : variant === 'koniczynka'
+            ? 59
+            : variant === 'kotek'
+              ? 59.8
+              : 58;
+    const ry =
+      variant === 'lili'
+        ? 47
+        : variant === 'laura'
+          ? 46.3
+          : variant === 'koniczynka'
+            ? 48.3
+            : variant === 'kotek'
+              ? 48.6
+              : 49;
     const r = variant === 'custom' ? 6 : 7.5;
 
     if (avatar.accessory === 'acc_glasses') {
@@ -288,8 +362,17 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
     return null;
   };
 
-  const renderHat = (variant: 'lili' | 'laura' | 'custom') => {
-    const dy = variant === 'custom' ? 5 : variant === 'laura' ? -1 : 0;
+  const renderHat = (variant: 'lili' | 'laura' | 'koniczynka' | 'kotek' | 'custom') => {
+    const dy =
+      variant === 'custom'
+        ? 5
+        : variant === 'laura'
+          ? -1
+          : variant === 'koniczynka'
+            ? 1
+            : variant === 'kotek'
+              ? -2
+              : 0;
     const dxScale = variant === 'custom' ? 0.92 : 1;
     const transform =
       dxScale !== 1 || dy !== 0
@@ -380,7 +463,17 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
           cx="50"
           cy="50"
           r="46"
-          fill={isLaura ? '#fef3c7' : isLili ? '#dbeafe' : '#e0f2fe'}
+          fill={
+            isKotek
+              ? '#e0f2fe'
+              : isKoniczynka
+                ? '#ecfccb'
+                : isLaura
+                  ? '#fef3c7'
+                  : isLili
+                    ? '#dbeafe'
+                    : '#e0f2fe'
+          }
           stroke="#ffffff"
           strokeWidth="4"
         />
@@ -401,6 +494,29 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
               <ellipse cx="50" cy="92" rx="48" ry="18" fill="#a3e635" opacity="0.65" />
             </>
           )}
+          {isKoniczynka && (
+            <>
+              {/* Zielona łąka i jasne niebo w tle dla Koniczynki */}
+              <rect x="4" y="4" width="92" height="92" fill="#e0f2fe" />
+              <ellipse cx="22" cy="22" rx="14" ry="6" fill="#ffffff" opacity="0.85" />
+              <ellipse cx="78" cy="25" rx="12" ry="5" fill="#ffffff" opacity="0.8" />
+              <ellipse cx="50" cy="92" rx="48" ry="19" fill="#a3e635" opacity="0.72" />
+              <circle cx="24" cy="84" r="2.2" fill="#fb923c" />
+              <circle cx="76" cy="85" r="2" fill="#facc15" />
+            </>
+          )}
+          {isKotek && (
+            <>
+              {/* Słoneczny park z chmurkami w tle dla Kotka */}
+              <rect x="4" y="4" width="92" height="92" fill="#bae6fd" />
+              <circle cx="20" cy="20" r="11" fill="#fef08a" opacity="0.8" />
+              <ellipse cx="74" cy="22" rx="14" ry="6.5" fill="#ffffff" opacity="0.9" />
+              <ellipse cx="66" cy="20" rx="8" ry="5" fill="#ffffff" opacity="0.9" />
+              <ellipse cx="50" cy="92" rx="48" ry="18" fill="#86efac" opacity="0.78" />
+              <circle cx="22" cy="84" r="2.2" fill="#f472b6" />
+              <circle cx="78" cy="85" r="2" fill="#facc15" />
+            </>
+          )}
 
           {/* Włosy z tyłu (dla własnego awatara SVG) */}
           {!isIllustrated && avatar.hairStyle === 'long' && (
@@ -416,7 +532,7 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
           {/* Skrzydła wróżki (zawsze za tułowiem) */}
           {renderBackWings()}
 
-          {/* Strój (wspólny dla wszystkich postaci — dzieci mogą w pełni przebierać także Lili i Laurę!) */}
+          {/* Strój (wspólny dla wszystkich postaci — dzieci mogą w pełni przebierać także Lili, Laurę, Koniczynkę i Kotka!) */}
           {renderOutfit()}
 
           {isLili ? (
@@ -450,6 +566,38 @@ export const AvatarView: React.FC<AvatarViewProps> = ({ avatar, size = 'md', cla
               {renderNeckAccessory('laura')}
               {renderEyeAccessory('laura')}
               {renderHat('laura')}
+            </>
+          ) : isKoniczynka ? (
+            <>
+              {/* Oryginalna wycięta głowa i pomarańczowe spinki Koniczynki */}
+              <image
+                href={koniczynkaHeadUrl}
+                x="12"
+                y="8"
+                width="76"
+                height="76"
+                preserveAspectRatio="xMidYMid meet"
+              />
+
+              {renderNeckAccessory('koniczynka')}
+              {renderEyeAccessory('koniczynka')}
+              {renderHat('koniczynka')}
+            </>
+          ) : isKotek ? (
+            <>
+              {/* Oryginalna wycięta głowa z kocimi uszkami i kucykami Kotka */}
+              <image
+                href={kotekHeadUrl}
+                x="10"
+                y="8"
+                width="80"
+                height="80"
+                preserveAspectRatio="xMidYMid meet"
+              />
+
+              {renderNeckAccessory('kotek')}
+              {renderEyeAccessory('kotek')}
+              {renderHat('kotek')}
             </>
           ) : (
             <>
